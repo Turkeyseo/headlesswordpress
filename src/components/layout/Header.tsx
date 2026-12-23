@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
 import { Search, Menu, X, Loader2, Circle, Twitter, Facebook, Instagram, Youtube, Linkedin, ChevronDown } from 'lucide-react';
 import { SiteConfig, MenuItem } from '@/lib/config';
 import { debounce, stripHtml, truncate } from '@/lib/utils';
@@ -127,8 +127,9 @@ export default function Header({ config }: HeaderProps) {
                 <div className={styles.headerInner}>
                     <Link href="/" className={styles.logo}>
                         {config.logoUrl ? (
-                            <Image
+                            <SafeImage
                                 src={config.logoUrl}
+                                wordpressUrl={config.wordpressUrl}
                                 alt={config.siteName}
                                 width={120}
                                 height={36}

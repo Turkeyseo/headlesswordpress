@@ -1,7 +1,9 @@
 /**
  * The image hosts `next/image` is allowed to optimize.
  *
- * This is the single source of truth for two consumers that must agree:
+ * The pure half; `image-hosts.server.ts` adds the parts that read disk.
+ *
+ * This is the single source of truth for the consumers that must agree:
  *
  *  - `next.config.ts`, which turns the list into `images.remotePatterns` at
  *    BUILD time;
@@ -16,12 +18,9 @@
  * Keeping both on one list is what makes the render-time check trustworthy; if
  * they drift, the renderer either throws or needlessly skips optimization.
  *
- * Must stay dependency-free (node built-ins and env only): `next.config.ts` is
- * evaluated by Node before the app is built.
+ * Must stay dependency-free: `next.config.ts` evaluates this before the app is
+ * built, and client components bundle it.
  */
-
-import fs from 'fs';
-import path from 'path';
 
 /** Hosts that are always allowed, independent of which WordPress is attached. */
 const STATIC_IMAGE_HOSTS = [
@@ -48,36 +47,14 @@ export function rootDomain(host: string): string {
 }
 
 /**
- * The attached WordPress host, from the environment or, failing that, the
- * runtime config the install wizard writes.
+ * Every host pattern the optimizer accepts, given the attached WordPress host.
+ *
+ * Pure so that client components can call it too — they get the host from the
+ * runtime config they already receive, which is the same value the server reads.
  */
-export function getWordPressImageHost(): string | null {
-    let url = process.env.WORDPRESS_URL || process.env.NEXT_PUBLIC_WORDPRESS_URL;
-
-    if (!url) {
-        try {
-            const cfgPath = path.join(process.cwd(), 'site-config.json');
-            if (fs.existsSync(cfgPath)) {
-                url = JSON.parse(fs.readFileSync(cfgPath, 'utf-8')).wordpressUrl;
-            }
-        } catch {
-            // Unreadable or malformed config: treat the host as unknown.
-        }
-    }
-
-    if (!url) return null;
-    try {
-        return new URL(url).hostname || null;
-    } catch {
-        return null;
-    }
-}
-
-/** Every host pattern the optimizer accepts, wildcards included. */
-export function getOptimizableImageHosts(): string[] {
+export function buildOptimizableImageHosts(wpHost: string | null | undefined): string[] {
     const hosts = new Set<string>(STATIC_IMAGE_HOSTS);
 
-    const wpHost = getWordPressImageHost();
     if (wpHost) {
         hosts.add(wpHost);
         // CDN / media subdomains of the same domain, e.g. media.example.com for
@@ -87,11 +64,20 @@ export function getOptimizableImageHosts(): string[] {
 
     (process.env.NEXT_PUBLIC_IMAGE_HOSTS || '')
         .split(',')
-        .map((s) => s.trim())
+        .map((x) => x.trim())
         .filter(Boolean)
         .forEach((h) => hosts.add(h));
 
     return [...hosts];
+}
+
+/** Host part of a URL, or null if it is not an absolute URL. */
+export function hostOf(src: string): string | null {
+    try {
+        return new URL(src).hostname || null;
+    } catch {
+        return null;
+    }
 }
 
 /** Matches a hostname against one pattern, supporting a leading `**.`. */
@@ -104,6 +90,6 @@ export function hostMatchesPattern(host: string, pattern: string): boolean {
 }
 
 /** Whether `next/image` will accept this hostname. */
-export function isOptimizableImageHost(host: string, hosts = getOptimizableImageHosts()): boolean {
+export function isOptimizableImageHost(host: string, hosts: string[]): boolean {
     return hosts.some((pattern) => hostMatchesPattern(host, pattern));
 }

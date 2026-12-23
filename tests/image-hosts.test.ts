@@ -5,6 +5,8 @@ import {
     isOptimizableImageHost,
     isIpLiteral,
     rootDomain,
+    buildOptimizableImageHosts,
+    hostOf,
 } from '../src/lib/image-hosts.ts';
 
 describe('hostMatchesPattern', () => {
@@ -54,5 +56,38 @@ describe('host helpers', () => {
         assert.equal(rootDomain('media.example.com'), 'example.com');
         assert.equal(rootDomain('example.com'), 'example.com');
         assert.equal(rootDomain('localhost'), 'localhost');
+    });
+});
+
+describe('buildOptimizableImageHosts', () => {
+    test('includes the attached WordPress host and its subdomains', () => {
+        const hosts = buildOptimizableImageHosts('example.com');
+        assert.ok(isOptimizableImageHost('example.com', hosts));
+        assert.ok(isOptimizableImageHost('media.example.com', hosts));
+    });
+
+    test('does not widen an IP literal into a nonsense wildcard', () => {
+        // `**.0.1` would be meaningless, and widening an address is not the same
+        // as widening a domain.
+        const hosts = buildOptimizableImageHosts('192.168.1.50');
+        assert.ok(isOptimizableImageHost('192.168.1.50', hosts));
+        assert.ok(!isOptimizableImageHost('10.0.0.1', hosts));
+    });
+
+    test('keeps the static hosts when no WordPress host is known', () => {
+        const hosts = buildOptimizableImageHosts(null);
+        assert.ok(isOptimizableImageHost('i0.wp.com', hosts));
+        assert.ok(!isOptimizableImageHost('anything.example', hosts));
+    });
+});
+
+describe('hostOf', () => {
+    test('returns the host of an absolute URL', () => {
+        assert.equal(hostOf('https://cdn.example.com/a.jpg'), 'cdn.example.com');
+    });
+
+    test('returns null for a path, so callers treat it as same-origin', () => {
+        assert.equal(hostOf('/uploads/a.jpg'), null);
+        assert.equal(hostOf('images/a.jpg'), null);
     });
 });

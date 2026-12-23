@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
 import parse from 'html-react-parser';
 import {
     HomepageSection,
@@ -165,7 +165,7 @@ function ImageTextRenderer({ section }: { section: ImageTextSection }) {
                 <div className={`${styles.imageTextGrid} ${section.imagePosition === 'left' ? styles.imageLeft : styles.imageRight}`}>
                     <div className={styles.imageTextImage}>
                         {section.imageUrl ? (
-                            <Image
+                            <SafeImage
                                 src={section.imageUrl}
                                 alt={section.title}
                                 width={600}
@@ -275,7 +275,7 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
                             </blockquote>
                             <div className={styles.testimonialAuthor}>
                                 {testimonial.avatar && (
-                                    <Image
+                                    <SafeImage
                                         src={testimonial.avatar}
                                         alt={testimonial.author}
                                         width={48}
@@ -444,7 +444,7 @@ function CtaSplitRenderer({ section }: { section: CtaSplitSection }) {
                     </div>
                     <div className={styles.ctaSplitImageWrapper}>
                         {section.imageUrl ? (
-                            <Image
+                            <SafeImage
                                 src={section.imageUrl}
                                 alt={section.title}
                                 width={600}
@@ -539,7 +539,7 @@ function LogosRenderer({ section }: { section: LogosSection }) {
                 <div className={styles.logosGrid}>
                     {section.logos.map((logo, index) => (
                         <Link href={logo.link || '#'} key={index} className={styles.logoItem}>
-                            <Image
+                            <SafeImage
                                 src={logo.url}
                                 alt={logo.alt || 'Logo'}
                                 width={120}
@@ -637,7 +637,7 @@ function TeamRenderer({ section }: { section: TeamSection }) {
                         <div key={index} className={styles.teamMember}>
                             <div className={styles.memberImageWrapper}>
                                 {member.image ? (
-                                    <Image
+                                    <SafeImage
                                         src={member.image}
                                         alt={member.name}
                                         width={300}
@@ -755,7 +755,7 @@ function ImageGalleryRenderer({ section }: { section: ImageGallerySection }) {
                 }}>
                     {section.images.map((img, index) => (
                         <div key={index} className={styles.galleryItem}>
-                            <Image
+                            <SafeImage
                                 src={typeof img === 'string' ? img : img.url}
                                 alt={typeof img === 'string' ? `Gallery ${index}` : img.caption || ''}
                                 width={400}

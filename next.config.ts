@@ -2,7 +2,7 @@ import type { NextConfig } from 'next';
 import {
   getOptimizableImageHosts,
   getWordPressImageHost,
-} from './src/lib/image-hosts';
+} from './src/lib/image-hosts.server';
 import type { RemotePattern } from 'next/dist/shared/lib/image-config';
 
 // Resolve the WordPress hostname from env or the saved site-config so the

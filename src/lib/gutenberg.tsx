@@ -4,7 +4,8 @@ import { Element, Text, domToReact, attributesToProps, HTMLReactParserOptions, D
 import ImageWithLightbox from '@/components/ui/ImageWithLightbox';
 import GalleryGrid, { GalleryImage } from '@/components/ui/GalleryGrid';
 import { isOptimizableSrc } from '@/lib/image-src';
-import { isOptimizableImageHost } from '@/lib/image-hosts';
+import { isOptimizableImageHost, hostOf } from '@/lib/image-hosts';
+import { getOptimizableImageHosts } from '@/lib/image-hosts.server';
 
 /**
  * Extracts column count from gallery classes
@@ -43,11 +44,8 @@ function findAllImages(node: DOMNode): Element[] {
 function canOptimize(src: string): boolean {
     if (!isOptimizableSrc(src)) return false;
     if (src.startsWith('/')) return true; // same-origin, always fine
-    try {
-        return isOptimizableImageHost(new URL(src).hostname);
-    } catch {
-        return false;
-    }
+    const host = hostOf(src);
+    return host !== null && isOptimizableImageHost(host, getOptimizableImageHosts());
 }
 
 /**

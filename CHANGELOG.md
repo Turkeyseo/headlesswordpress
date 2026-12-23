@@ -38,6 +38,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- **Setting a logo hosted anywhere unlisted took the whole site down.** The
+  header passed `config.logoUrl` straight to `next/image`, which throws during
+  render on a host missing from `images.remotePatterns` — and the header is in
+  the root layout, so every page returned HTTP 500: homepage, posts and search
+  alike. Pasting a logo URL in the manager is ordinary, and nothing in the UI
+  warned about it. The same applied to the homepage section images
+  (`imageUrl`, `coverImage` and friends). These now go through a `SafeImage`
+  component that degrades to a plain `<img>` for anything the optimizer would
+  reject, while still optimizing images on the configured host.
 - Every post containing a YouTube or Vimeo embed logged two React errors in the
   browser console. WordPress embeds carry HTML-cased attributes (`frameborder`,
   `allowfullscreen`) and these were spread into the iframe unchanged, which React

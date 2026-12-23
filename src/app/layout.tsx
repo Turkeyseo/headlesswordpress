@@ -3,6 +3,8 @@ import { Inter } from "next/font/google";
 import { getSiteConfig } from "@/lib/config";
 import { buildSiteSchema, getSiteUrl, clampDescription } from "@/lib/seo";
 import { isRTL } from "@/lib/languages";
+import { getOptimizableImageHosts } from "@/lib/image-hosts.server";
+import ImageHostsProvider from "@/components/ui/ImageHostsProvider";
 import ThemeInjector from "@/components/layout/ThemeInjector";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
@@ -92,7 +94,7 @@ export default function RootLayout({
         <JsonLd schema={buildSiteSchema(config)} />
       </head>
       <body className={inter.variable} suppressHydrationWarning>
-        {children}
+        <ImageHostsProvider hosts={getOptimizableImageHosts()}>{children}</ImageHostsProvider>
         {/* Operator-supplied snippets from the manager. These were editable
             and persisted but never rendered, so the setting did nothing. */}
         {config.codeInjection?.head ? (
