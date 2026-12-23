@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- `/api/search`, which is public and unauthenticated, returned the upstream
+  error message to the caller. Against a WordPress with no WPGraphQL that was
+  around 1,900 characters containing the upstream status, WordPress's own HTML
+  body and the complete GraphQL query -- the shape of the backend schema, handed
+  to anyone who asked; a PHP fatal error upstream would have added filesystem
+  paths. It now answers a fixed sentence and 503, with the actionable detail in
+  the server log. `/api/revalidate` answers generically too, though its caller
+  holds the shared secret.
+
+
 - The installer reported connection failures by handing `graphql-request`'s
   own message to the UI, which contains the response status, headers, body and
   the full query. Against four broken WordPress sites that was 342, 533, 55 and
@@ -519,6 +529,10 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   sitemap full of localhost URLs. Both now resolve the origin per request.
 
 ### Added
+
+- `tests/api-error-leaks.test.ts`, which reads every API route and fails if one
+  with no session or secret check hands an upstream error message to the caller.
+
 
 - A category index at `/category`, which `not-found.tsx` has always linked to
   with its "Browse Categories" button and which had no route -- so the 404

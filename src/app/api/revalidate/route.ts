@@ -81,10 +81,12 @@ export async function POST(request: Request) {
             message: `Revalidated ${path || 'all paths'}`,
         });
     } catch (error) {
-        return NextResponse.json(
-            { error: error instanceof Error ? error.message : 'Revalidation failed' },
-            { status: 500 }
-        );
+        // The caller holds the shared secret, so this is not the disclosure
+        // risk that /api/search was, but the message here comes from Next's
+        // cache internals and tells a webhook nothing it can act on. Log it,
+        // answer generically.
+        console.error('Revalidation failed:', error);
+        return NextResponse.json({ error: 'Revalidation failed' }, { status: 500 });
     }
 }
 

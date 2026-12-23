@@ -171,7 +171,38 @@ The alert should therefore be resolved in one of two ways, not by configuration:
   and only helps deployments that resolve names locally, so it is a deployment
   decision rather than a drive-by fix.
 
-### Who escapes what, on each output surface
+### An error message is an output surface too
+
+`graphql-request` puts the entire exchange into `error.message`: the upstream
+status, its headers, its response body and the full GraphQL query. Returning
+that to a caller is a disclosure, and it was being returned from
+`/api/search`, which is public and unauthenticated because it powers the
+header's search box. Measured against a WordPress with no WPGraphQL, the
+response was around 1,900 characters containing WordPress's own HTML and every
+field the app queries; a PHP fatal error upstream would have added absolute
+filesystem paths.
+
+The rule is per endpoint, by who can reach it:
+
+| Endpoint | Reachable by | What the caller gets on failure |
+| --- | --- | --- |
+| `/api/search` | anyone | a fixed sentence and 503; detail goes to the server log |
+| `/api/revalidate` | holder of `REVALIDATION_SECRET` | a fixed sentence; detail to the log |
+| `/api/health` | detail only with a manager session | status and timestamp when unauthenticated |
+| `/api/updates` | manager session | 401 without one |
+| Installer actions | anyone, until a site is installed | the classified message, which names a host but no internals |
+
+`describeWordPressError` in `src/lib/wordpress.ts` is what turns a thrown
+request into one actionable sentence. It is safe for the operator and for the
+installer, because it names a host the operator typed in; it is still not for a
+public endpoint, which gets the fixed sentence instead.
+
+`tests/api-error-leaks.test.ts` reads every file under `src/app/api/*/route.ts`
+and fails if one that has no session or secret check passes an upstream message
+to the caller. It found `/api/revalidate` on its first run, which a manual read
+of the same four files had passed over.
+
+## Who escapes what, on each output surface
 
 Five surfaces carry post content out of this app, and they do not share an
 escaping mechanism. Each was checked against the running production server with
