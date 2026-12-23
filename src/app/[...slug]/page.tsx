@@ -19,12 +19,14 @@ import AcfRenderer from '@/components/ui/AcfRenderer';
 import CategoryTemplate from '@/components/templates/CategoryTemplate';
 import AdUnit from '@/components/AdUnit';
 import JsonLd from '@/components/JsonLd';
+import ShareButtons from '@/components/ui/ShareButtons';
 import {
     buildArticleSchema,
     buildWebPageSchema,
     buildBreadcrumbSchema,
     clampDescription,
     pageTitle,
+    getSiteUrl,
 } from '@/lib/seo';
 import styles from './slug.module.css';
 import { isServableShape } from '@/lib/route-shape';
@@ -579,6 +581,18 @@ export default async function SlugPage({ params }: PageProps) {
                             </Link>
                         ))}
                     </div>
+                )}
+
+                {/* Sharing. The absolute URL is built the same way the canonical and
+                    the sitemap build theirs, so what gets shared is the URL this app
+                    actually serves -- not WordPress's `uri`, which can be a path that
+                    404s here. */}
+                {isPost && (
+                    <ShareButtons
+                        url={`${getSiteUrl()}/${post!.slug}`}
+                        title={content.title}
+                        label={strings.share}
+                    />
                 )}
 
                 {/* ACF Data */}

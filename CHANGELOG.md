@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- `uiStrings.share` was editable and labelled nothing: `getShareUrls` was
+  written, complete and exported, and no component used it, so posts had no
+  share links. A post now carries a share row built from that helper -- X,
+  Facebook, LinkedIn and WhatsApp as plain links, no JavaScript, each with
+  `rel="noopener noreferrer nofollow"` and an accessible name. This was the
+  last of the dead config keys found by the sweep.
+
+
 - Post cards linked to a 404 on any WordPress whose permalinks are not plain
   post names. `PostCard` preferred WordPress's own `uri`, which on a dated
   structure is `/2026/03/04/a-post/` -- a path this app does not serve. The
