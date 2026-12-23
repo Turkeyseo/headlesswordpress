@@ -28,6 +28,12 @@ const OPAQUE_ELEMENTS = new Set(['script', 'style', 'noscript', 'template']);
  *  - `<scr<script>x</script>ipt>` — removing one construct rejoins the text on
  *    either side of it, so a single pass can splice a live tag back together.
  *    Scanning left to right never revisits text it has already emitted.
+ *  - `a < b` — prose. A `<` with no name after it is text, not a tag start,
+ *    and a scan that assumed otherwise deleted everything up to the next `>`,
+ *    or the entire remainder when there was none.
+ *
+ * An unclosed opaque element swallows the rest of the input, which is what a
+ * browser does too: everything after an unterminated `<script>` is script.
  *
  * The result is PLAIN TEXT for a text node only. Callers must render it through
  * something that escapes — a JSX text child does — never
@@ -45,9 +51,28 @@ function textFromMarkup(html: string): string {
         }
         out += html.slice(i, lt);
 
-        // Comments, CDATA and doctypes carry no text.
+        // A `<` only opens a tag when a name, a solidus or a markup
+        // declaration follows it, which is what the HTML tokenizer does. Prose
+        // containing `a < b` is text: treating every `<` as a tag start ate
+        // from there to the next `>`, and with no `>` after it the whole
+        // remainder of the document was dropped.
+        const next = html[lt + 1];
+        if (!next || !/[a-zA-Z!/?]/.test(next)) {
+            out += '<';
+            i = lt + 1;
+            continue;
+        }
+
+        // Comments carry no text.
         if (html.startsWith('<!--', lt)) {
             const end = html.indexOf('-->', lt + 4);
+            i = end === -1 ? html.length : end + 3;
+            continue;
+        }
+
+        // Nor does a CDATA section, whose contents may contain `>`.
+        if (html.startsWith('<![', lt)) {
+            const end = html.indexOf(']]>', lt + 3);
             i = end === -1 ? html.length : end + 3;
             continue;
         }

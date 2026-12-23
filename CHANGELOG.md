@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Text containing a bare `<` lost content. The HTML-to-text scanner treated
+  every `<` as a tag start, so `Fiyat 5 < 10 ve 3 > 1` came out as
+  `Fiyat 5 1`, and with no `>` after the `<` the entire remainder of the
+  document was dropped -- one stray angle bracket emptied an excerpt, a meta
+  description and a reading time together. A `<` now opens a tag only when a
+  name, a solidus or a markup declaration follows it, as in the HTML tokenizer.
+- CDATA sections leaked their contents, which the scanner's own comment said
+  they did not.
+
+
 - Meta descriptions could contain script source. `toPlainText` in
   `src/lib/seo.ts` stripped tags with a `<[^>]*>` regex, so a post carrying an
   inline `<script>` or `<style>` had that body placed in
