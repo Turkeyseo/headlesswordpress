@@ -171,7 +171,42 @@ The alert should therefore be resolved in one of two ways, not by configuration:
   and only helps deployments that resolve names locally, so it is a deployment
   decision rather than a drive-by fix.
 
-### An error message is an output surface too
+### Theme colours are written into a stylesheet
+
+`ThemeInjector` publishes the palette as CSS custom properties inside a
+`<style>` element, so every value is written into CSS verbatim. Interpolated
+without validation, a colour of
+
+```
+red; } </style><script>...</script><style> .x {
+```
+
+closes the style element and opens a script element, and the browser runs it.
+That was measured on a production build, not inferred: the flag the injected
+script set was read back out of `window`, and the `<script>` was in the DOM.
+
+This is not an escalation of what an administrator may do -- the palette is
+written by an authenticated manager, and the code-injection feature exists
+precisely so an administrator can add scripts on purpose. It matters because it
+turns every other way a value can arrive into script that runs for every
+visitor and keeps running until someone edits the config: an imported theme, a
+restored backup, a stolen session, a future settings path that forgets to
+check.
+
+`safeCssColor` in `src/lib/css-color.ts` is the gate. It accepts hex, the
+colour functions including the modern `oklch()` and slash syntax, and a list of
+keywords; it rejects anything containing a character that could end a
+declaration, a rule, a comment or the element, and anything over 64 characters.
+A value that does not pass is omitted rather than repaired, so the
+stylesheet's own default for that property stays in effect. Validating where
+the value is rendered rather than where it is saved covers every writer at
+once, whoever wrote the file.
+
+Note that the palette also appears in Next's RSC payload inside a `<script>`.
+That is data, not code: React escapes `<` to `\u003c` there, which was checked
+on the same page.
+
+## An error message is an output surface too
 
 `graphql-request` puts the entire exchange into `error.message`: the upstream
 status, its headers, its response body and the full GraphQL query. Returning

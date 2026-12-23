@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Theme colours were interpolated into a `<style>` element with no validation,
+  so a palette value could close the element, open a `<script>` and run it --
+  measured, with the flag read back out of `window`. Only an authenticated
+  manager writes the palette and an administrator can already inject code
+  deliberately, so this is not an escalation; it matters because any other way
+  a value arrives (an imported theme, a restored backup, a stolen session) became
+  script running for every visitor. Values are now validated by `safeCssColor`,
+  and one that is not a colour is dropped so the stylesheet's default applies.
+
+
 - `/api/search`, which is public and unauthenticated, returned the upstream
   error message to the caller. Against a WordPress with no WPGraphQL that was
   around 1,900 characters containing the upstream status, WordPress's own HTML
