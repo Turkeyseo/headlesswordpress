@@ -49,11 +49,32 @@ export function getSiteUrl(): string {
 /** Emit the missing-origin warning at most once per process. */
 let warnedAboutMissingSiteUrl = false;
 
-/** Strip trailing slashes and any path/query noise from an origin. */
+/** Emit the dropped-path warning at most once per process. */
+let warnedAboutSiteUrlPath = false;
+
+/**
+ * Reduce a configured site URL to scheme and host.
+ *
+ * The app has no `basePath`, so it cannot serve from a subpath: a value like
+ * `https://example.com/blog` is reduced to `https://example.com`. That is the
+ * only coherent outcome, but it used to happen in silence, and the canonical
+ * tags, sitemap and feed then pointed somewhere the operator did not configure.
+ * Say so once instead.
+ */
 function normaliseOrigin(value: string): string {
     const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
     try {
         const url = new URL(withScheme);
+        const hasPath = url.pathname !== '/' && url.pathname !== '';
+        if ((hasPath || url.search) && !warnedAboutSiteUrlPath) {
+            warnedAboutSiteUrlPath = true;
+            console.warn(
+                `[seo] NEXT_PUBLIC_SITE_URL is set to "${value}" but this app has no ` +
+                `basePath, so everything after the host is ignored and URLs will be ` +
+                `built from ${url.protocol}//${url.host}. Serve the site from the root ` +
+                `of its own host, or configure basePath in next.config.ts as well.`
+            );
+        }
         return `${url.protocol}//${url.host}`;
     } catch {
         return withScheme.replace(/\/+$/, '');

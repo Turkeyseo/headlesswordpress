@@ -24,7 +24,12 @@ export default function robots(): MetadataRoute.Robots {
                 ],
             },
         ],
+        // No `host`. Next writes that field verbatim as `Host: <value>`, and the
+        // directive takes a bare hostname, so passing an origin emitted
+        // `Host: https://example.com`, which is malformed for the one directive
+        // it belongs to. Google has never documented it and Yandex's current
+        // robots.txt documentation no longer lists it, so a correct version
+        // would be dead weight rather than a fix.
         sitemap: `${baseUrl}/sitemap.xml`,
-        host: baseUrl,
     };
 }

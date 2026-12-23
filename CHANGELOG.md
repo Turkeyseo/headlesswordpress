@@ -10,6 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- `robots.txt` emitted a malformed `Host` directive. Next writes that field
+  verbatim, and the directive takes a bare hostname, so the app published
+  `Host: https://example.com`. Google has never documented it and Yandex's
+  current robots.txt documentation no longer lists it, so the line is gone
+  rather than corrected.
+- A `NEXT_PUBLIC_SITE_URL` with a path was silently reduced to its origin. The
+  app sets no `basePath`, so a site configured at `https://example.com/blog`
+  built every canonical tag, sitemap entry and feed link from
+  `https://example.com` without saying so. It now logs a warning once, and
+  `.env.example` states the behaviour.
+
+
 - One `&` in a slug made the whole sitemap invalid. Next writes sitemap entries
   with no escaping -- `content += `<loc>${item.url}</loc>`` in
   `resolve-route-data.js` -- so a post slugged `kahve-&-cay` produced a document
