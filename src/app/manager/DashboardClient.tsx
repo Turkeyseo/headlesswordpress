@@ -274,7 +274,7 @@ export default function DashboardClient() {
             setPrimaryMenu(cfg.menus.primary || []);
             setFooterMenu(cfg.menus.footer || []);
             setHomepageSections(cfg.homepageSections || []);
-            setTopBar(cfg.topBar || { enabled: true, statusText: '✨ New features available!', statusLinkText: 'Learn More', statusLinkUrl: '/about' });
+            setTopBar(cfg.topBar || { enabled: true, statusText: '', statusLinkText: '', statusLinkUrl: '' });
             setSocialLinks(cfg.socialLinks || []);
             setSeo({
                 homepageTitle: cfg.seo?.homepageTitle || '',

@@ -10,6 +10,22 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A site built with this project shipped someone else's social profiles. The
+  default `socialLinks` were `https://twitter.com`, `https://facebook.com` and
+  `https://instagram.com` -- the bare sites, not anybody's profile. The header
+  linked visitors to them, and `buildOrganizationSchema` published them as the
+  organisation's `sameAs`, which tells Google the brand is also those three
+  domains. The default is now empty, so no icons render and `sameAs` is omitted
+  until the operator adds their own.
+- The homepage's primary button linked to `/contact`, which a fresh install
+  does not have: a 404 as the site's main call to action. The default URL is
+  empty and the header renders the button only when there is somewhere to go.
+- The top bar announced "New features available! Explore now." on every new
+  site, from both the config default and a hardcoded fallback. Both are empty
+  now, and the bar renders only when there is status text or a social link to
+  show.
+
+
 - The contact form showed visitors WordPress's internals in the same way. With
   the Contact Form 7 route missing, a visitor read "No route was found matching
   the URL and request method"; with WordPress returning an error page, they read

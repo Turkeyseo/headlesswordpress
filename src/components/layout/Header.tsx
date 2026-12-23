@@ -91,12 +91,18 @@ export default function Header({ config }: HeaderProps) {
             />
 
             {/* Top Status Bar */}
-            {config.topBar?.enabled !== false && (
+            {/* Only when there is something in it. The fallback text below used
+                to put "New features available! Explore now." on every brand-new
+                site, above social icons pointing at bare twitter.com and
+                facebook.com -- an announcement the operator never wrote, next to
+                profiles that are not theirs. */}
+            {config.topBar?.enabled !== false &&
+                Boolean(config.topBar?.statusText || (config.socialLinks || []).length) && (
                 <div className={styles.topBar}>
                     <div className={styles.topBarInner}>
                         <div className={styles.topBarLeft}>
                             <span className={styles.topBarText}>
-                                {config.topBar?.statusText || '✨ New features available! Explore now.'}
+                                {config.topBar?.statusText}
                             </span>
                         </div>
                         <div className={styles.socialLinks}>
@@ -172,7 +178,9 @@ export default function Header({ config }: HeaderProps) {
                     </nav>
 
                     <div className={styles.headerActions}>
-                        {config.headerCta && (
+                        {/* A CTA with no URL is a dead button: the default pointed
+                            at /contact, which a fresh site does not have. */}
+                        {config.headerCta?.url && config.headerCta.text && (
                             <Link
                                 href={config.headerCta.url}
                                 className={styles.ctaButton}

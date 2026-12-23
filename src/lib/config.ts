@@ -39,20 +39,27 @@ const DEFAULT_CONFIG: SiteConfig = {
   menus: { primary: [], footer: [] },
   language: "en",
   topBar: {
+    // Enabled, but with nothing to announce, so the bar renders only once the
+    // operator writes something. It used to ship reading "New features
+    // available! Explore now." on every site built with this project, which is
+    // not an announcement anyone made.
     enabled: true,
-    statusText: "✨ New features available! Explore now.",
-    statusLinkText: "Learn More",
-    statusLinkUrl: "/about",
+    statusText: "",
+    statusLinkText: "",
+    statusLinkUrl: "",
   },
   headerCta: {
+    // No URL until the operator sets one. /contact does not exist on a fresh
+    // install, so the homepage's primary button was a link to a 404.
     text: "Get Started",
-    url: "/contact",
+    url: "",
   },
-  socialLinks: [
-    { platform: "twitter", url: "https://twitter.com" },
-    { platform: "facebook", url: "https://facebook.com" },
-    { platform: "instagram", url: "https://instagram.com" },
-  ],
+  // Empty on purpose. These used to default to https://twitter.com,
+  // https://facebook.com and https://instagram.com, which are not anyone's
+  // profile: the header linked a new site's visitors to the bare sites, and
+  // buildOrganizationSchema published them as the organisation's `sameAs`,
+  // telling Google the brand is also those three domains.
+  socialLinks: [],
   seo: {
     homepageTitle: '',
     homepageDescription: '',
