@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Publishing a page from the manager left it 404 at its own URL, and restarting
+  the server did not clear it. Three `revalidatePath` calls passed `'/[slug]'`,
+  a route this app does not have -- the route file is `src/app/[...slug]`. Next
+  reads that argument as the route path inside `app`, and a path matching no
+  route does nothing at all: no error, no warning. Saving and deleting a local
+  page and the WordPress revalidation webhook were all affected. A test now
+  checks that every route-scoped `revalidatePath` names a directory that
+  exists.
+
+
 - The admin password could not be changed from the manager at all. `getConfig`
   strips `auth` before returning -- correctly, since it carries the password
   hash and the session signing secret -- but the credentials form read the

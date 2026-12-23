@@ -21,7 +21,7 @@ export function revalidateSitePaths(path?: string): { success: boolean; message:
             revalidatePath(path);
         } else {
             revalidatePath('/');
-            revalidatePath('/[slug]', 'page');
+            revalidatePath('/[...slug]', 'page');
         }
         return { success: true, message: 'Cache revalidated' };
     } catch (error) {

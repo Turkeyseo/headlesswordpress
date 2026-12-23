@@ -442,7 +442,13 @@ export async function saveLocalPage(page: LocalPage): Promise<{ success: boolean
         }
 
         await writeLocalPages(pages);
-        revalidatePath('/[slug]', 'page');
+        // The route file is src/app/[...slug]/page.tsx, so with `type` the path
+        // has to be '/[...slug]'. It read '/[slug]', a route this app does not
+        // have, and the docs are explicit that such a call does nothing: a page
+        // published from the manager stayed 404 at its own URL, and a restart
+        // did not clear it either.
+        revalidatePath('/[...slug]', 'page');
+        revalidatePath(`/${page.slug}`);
         return { success: true, message: 'Page saved successfully' };
     } catch {
         return { success: false, message: 'Failed to save page' };
@@ -457,7 +463,7 @@ export async function deleteLocalPage(id: string): Promise<{ success: boolean; m
         const pages = await readLocalPages();
         const filtered = pages.filter(p => p.id !== id);
         await writeLocalPages(filtered);
-        revalidatePath('/[slug]', 'page');
+        revalidatePath('/[...slug]', 'page');
         return { success: true, message: 'Page deleted successfully' };
     } catch {
         return { success: false, message: 'Failed to delete page' };

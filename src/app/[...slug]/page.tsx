@@ -55,7 +55,7 @@ interface PageProps {
 // re-rendered from WordPress and nothing -- browser, CDN or back/forward cache
 // -- could keep a copy. Five minutes, because publishing already purges these
 // paths on demand: the revalidation webhook and the manager both call
-// revalidatePath('/[slug]', 'page') (src/lib/actions.ts). The window is the
+// revalidatePath('/[...slug]', 'page') (src/lib/actions.ts). The window is the
 // fallback for an install that never wires the webhook up, not the main path.
 export const revalidate = 300;
 
