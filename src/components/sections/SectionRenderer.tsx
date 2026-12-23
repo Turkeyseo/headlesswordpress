@@ -178,7 +178,7 @@ function ImageTextRenderer({ section }: { section: ImageTextSection }) {
                             </div>
                         )}
                     </div>
-                    <div className={styles.imageTextContent}>
+                    <div>
                         <h2 className={styles.imageTextTitle}>{section.title}</h2>
                         <div className={styles.imageTextBody}>
                             {parse(section.content)}
@@ -689,7 +689,7 @@ function ContactRenderer({ section }: { section: ContactSection }) {
                             )}
                         </div>
                     </div>
-                    <div className={styles.contactFormWrapper}>
+                    <div>
                         {/* Placeholder form since we don't have backend logic for it yet */}
                         <form className={styles.contactForm}>
                             <div className={styles.formGroup}>
@@ -724,7 +724,7 @@ function DividerRenderer({ section }: { section: DividerSection }) {
     return (
         <div className={styles.dividerSection}>
             {section.style === 'gradient' ? (
-                <div className={styles.dividerGradient} style={{ height: 2, background: 'linear-gradient(to right, transparent, var(--foreground), transparent)' }} />
+                <div style={{ height: 2, background: 'linear-gradient(to right, transparent, var(--foreground), transparent)' }} />
             ) : (
                 <hr
                     className={styles.divider}

@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Twelve class names were referenced from components with no rule behind them,
+  so `styles.x` was `undefined` and the elements rendered unstyled. The manager
+  carried the standard toggle-switch markup at two places with no CSS for it, so
+  the control appeared as a bare checkbox beside an empty span; public sections
+  lost their subtitle, contact heading and no-photo member placeholder styling,
+  and the `<hr>` divider kept the browser's default border on all four sides.
+  Each new rule is derived from its established sibling in the same stylesheet.
+  Three further references were dead rather than missing -- a grid child and two
+  fully inline-styled elements -- and were removed instead of invented for.
+
+
 - The SSRF guard refused public addresses. The reserved-range check tested
   `a === 192 && b === 0`, which is `192.0.0.0/16` -- 65,536 addresses -- while
   its comment, and the intent, named `192.0.0.0/24`. Everything in `192.0.x.x`
