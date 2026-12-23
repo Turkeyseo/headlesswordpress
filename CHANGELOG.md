@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- `npm test` could exit 0 while a suite had failed. When the error is thrown
+  inside a `describe` callback rather than inside a test, Node's runner reports
+  `not ok ... type: 'suite'` but counts `# fail 0` and exits 0, and the tests
+  registered in that callback never run. CI runs `npm test` and trusts its exit
+  code, so a contributor could push a file like that and watch the checks go
+  green. The suite now runs through a wrapper that fails when the runner
+  reports a failure it did not count. An ordinary failing assertion and a file
+  that throws while loading already exited 1 and still do.
+
+
 - The comment form showed visitors the inside of the WordPress install when a
   submission failed. `createComment` returned `error.message` as the message,
   and `graphql-request` puts the whole exchange there. Measured against a
