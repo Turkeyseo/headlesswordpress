@@ -15,32 +15,93 @@ export function formatDate(dateString: string, locale = 'en'): string {
     });
 }
 
+/** Elements whose contents are code, not prose, and so are dropped wholesale. */
+const OPAQUE_ELEMENTS = new Set(['script', 'style', 'noscript', 'template']);
+
 /**
- * Reduce HTML to plain text, for excerpts and card summaries.
+ * Walk markup and return its text, dropping tags and the contents of script,
+ * style and friends.
  *
- * As with `headingText`, the result is PLAIN TEXT for a text node only.
+ * This is a scanner rather than a regex on purpose. Tag filtering by regex is
+ * the thing CodeQL's `js/bad-tag-filter` and `js/incomplete-multi-character-sanitization`
+ * rules are about, and they are right: no `<[^>]*>` variant gets this correct.
+ * Two concrete ways it loses, both of which this handles:
  *
- * Every removal sits inside the loop, and the loop runs to a fixpoint. Removing
- * a construct can splice a new one out of the text on either side of it --
- * `<scr<x>ipt>` is the short example, and dropping a whole `<script>...</script>`
- * can rejoin its neighbours the same way -- so a removal that runs once, or one
- * that runs before the loop rather than within it, can hand markup back. An
- * unterminated trailing `<...` is dropped too, since `<[^>]*>` needs a closing
- * bracket and would otherwise pass it through untouched.
+ *  - `a <b c="<script>"> d` — a tag can carry `<` and `>` inside a quoted
+ *    attribute, so the first `>` is not the end of the tag. The regex cut the
+ *    tag short and left `"> d` in the output.
+ *  - `<scr<script>x</script>ipt>` — removing one construct rejoins the text on
+ *    either side of it, so a single pass can splice a live tag back together.
+ *    Scanning left to right never revisits text it has already emitted.
+ *
+ * The result is PLAIN TEXT for a text node only. Callers must render it through
+ * something that escapes — a JSX text child does — never
+ * `dangerouslySetInnerHTML` and never raw interpolation into markup.
  */
+function textFromMarkup(html: string): string {
+    let out = '';
+    let i = 0;
+
+    while (i < html.length) {
+        const lt = html.indexOf('<', i);
+        if (lt === -1) {
+            out += html.slice(i);
+            break;
+        }
+        out += html.slice(i, lt);
+
+        // Comments, CDATA and doctypes carry no text.
+        if (html.startsWith('<!--', lt)) {
+            const end = html.indexOf('-->', lt + 4);
+            i = end === -1 ? html.length : end + 3;
+            continue;
+        }
+
+        // Find the `>` that ends this tag, ignoring any inside a quoted value.
+        let cursor = lt + 1;
+        let quote = '';
+        let tagEnd = -1;
+        while (cursor < html.length) {
+            const ch = html[cursor];
+            if (quote) {
+                if (ch === quote) quote = '';
+            } else if (ch === '"' || ch === "'") {
+                quote = ch;
+            } else if (ch === '>') {
+                tagEnd = cursor;
+                break;
+            }
+            cursor += 1;
+        }
+
+        // An unterminated tag runs to the end of the input; it is not text.
+        if (tagEnd === -1) break;
+
+        const tag = html.slice(lt + 1, tagEnd);
+        const isClosing = tag.startsWith('/');
+        const name = (isClosing ? tag.slice(1) : tag).split(/[\s/]/, 1)[0].toLowerCase();
+        i = tagEnd + 1;
+
+        if (!isClosing && OPAQUE_ELEMENTS.has(name)) {
+            // Skip the element's contents as well as its tags.
+            const close = html.toLowerCase().indexOf(`</${name}`, i);
+            if (close === -1) break;
+            const closeEnd = html.indexOf('>', close);
+            i = closeEnd === -1 ? html.length : closeEnd + 1;
+            continue;
+        }
+
+        // A tag separates words: "<p>a</p><p>b</p>" must not read "ab".
+        out += ' ';
+    }
+
+    return out;
+}
+
+/** Reduce HTML to plain text, for excerpts and card summaries. */
 export function stripHtml(html: string): string {
     if (!html) return '';
-    let text = html;
-    for (let pass = 0; pass < 8; pass += 1) {
-        const stripped = text
-            .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') // Scripts, contents and all
-            .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')    // Styles, contents and all
-            .replace(/<[^>]*>/g, ' ')                                            // Any remaining tag
-            .replace(/<[^>]*$/, '');                                             // Unterminated trailing tag
-        if (stripped === text) break;
-        text = stripped;
-    }
-    return text.replace(/\s+/g, ' ').trim();
+    return textFromMarkup(html).replace(/\s+/g, ' ').trim();
 }
 
 // Truncate text to a certain length
@@ -66,35 +127,34 @@ export interface TocItem {
 const HEADING_RE = /<h([2-4])([^>]*)>([\s\S]*?)<\/h\1\s*>/gi;
 
 /**
- * Strip tags and decode the few entities WordPress emits inside headings.
+ * Heading text for the contents list: tags out, the few entities WordPress
+ * emits inside headings decoded.
  *
- * The return value is PLAIN TEXT, for use as a text node only — never as HTML.
- * It can legitimately contain `<` and `>`, because a heading reading
- * `5 &lt; 10` decodes to `5 < 10`, and because the decode has to run after the
- * tag strip: decoding first would make `a &lt; b &gt; c` look like a tag and
- * eat the middle of the sentence. Callers must therefore render it through a
- * mechanism that escapes (a JSX text child does), not `dangerouslySetInnerHTML`
- * and not raw interpolation into markup or a meta tag.
+ * Tag removal goes through `textFromMarkup`, so the scanner handles the awkward
+ * cases once for both helpers.
  *
- * The strip itself loops until the string stops changing. One pass is not
- * enough: removing `<x>` from `<scr<x>ipt>` can splice a fresh tag out of the
- * remaining halves, so a single `replace` leaves markup behind on input built
- * to do that. An unterminated trailing `<...` is dropped as well, since
- * `<[^>]*>` needs a closing bracket and would otherwise pass it straight
- * through.
+ * The decode runs AFTER the strip, which matters: decoding first would turn
+ * `a &lt; b &gt; c` into something shaped like a tag and eat the middle of the
+ * sentence. The consequence is that the result can legitimately contain `<` and
+ * `>` as text — a heading reading `5 &lt; 10` becomes `5 < 10`, which is what a
+ * reader expects. That is safe because the result is PLAIN TEXT for a text
+ * node, rendered through a JSX text child that escapes it; it must never reach
+ * `dangerouslySetInnerHTML`, a meta tag, or raw interpolation into markup.
  */
+const HEADING_ENTITIES: Record<string, string> = {
+    '&nbsp;': ' ',
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+    '&#039;': "'",
+    '&#8217;': '\u2019',
+};
+
 function headingText(innerHtml: string): string {
-    let text = innerHtml;
-    for (let pass = 0; pass < 8; pass += 1) {
-        const stripped = text.replace(/<[^>]*>/g, '');
-        if (stripped === text) break;
-        text = stripped;
-    }
-    return text
-        .replace(/<[^>]*$/, '')
-        .replace(/&(?:nbsp|amp|lt|gt|quot|#0?39|#8217);/g, (e) =>
-            ({ '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'", '&#8217;': '\u2019' }[e] ?? e)
-        )
+    return textFromMarkup(innerHtml)
+        .replace(/&(?:nbsp|amp|lt|gt|quot|#0?39|#8217);/g, (e) => HEADING_ENTITIES[e] ?? e)
         .replace(/\s+/g, ' ')
         .trim();
 }

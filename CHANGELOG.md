@@ -10,18 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
-- `stripHtml` and the heading-text helper now apply every removal inside a loop
-  that runs until the string stops changing, and drop an unterminated trailing
-  `<...`. A single `replace` pass left markup behind in two cases: input such as
-  `<scr<x>ipt>` or `<scr<script>x</script>ipt>`, where removing the inner
-  construct splices a new one out of the halves either side, and a tag with no
-  closing bracket, which `<[^>]*>` never matches at all. The script and style
-  removals in particular used to run once, ahead of the loop rather than within
-  it, so they could hand a tag back to text that nothing revisited.
+- `stripHtml` and the heading-text helper no longer strip tags with regexes.
+  Both now share a left-to-right scanner, which fixes cases no `<[^>]*>` variant
+  handles: a tag carrying angle brackets inside a quoted attribute
+  (`a <b c="<script>"> d` used to leak `"> d` into the text), markup where
+  removing one construct splices a new one out of the halves either side
+  (`<scr<script>x</script>ipt>`), an unterminated tag with no closing bracket,
+  and the contents of `noscript` and `template` alongside `script` and `style`.
   Both helpers produce plain text for a JSX text child, which escapes, so
-  nothing was exploitable through today's call sites; the loop makes that an
-  invariant of the helpers rather than a property of their current callers.
-  Comparison signs written as entities (`5 &lt; 10`) still decode to text.
+  nothing was exploitable through the existing call sites — all of which were
+  checked; the scanner makes correctness a property of the helpers rather than
+  of their callers. Comparison signs written as entities (`5 &lt; 10`) still
+  decode to text, because the decode deliberately runs after the strip.
 
 
 ### Security

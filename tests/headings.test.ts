@@ -114,6 +114,24 @@ describe('plain-text reduction', () => {
         assert.equal(stripHtml('<SCRIPT>alert(1)</SCRIPT>'), '');
     });
 
+    test('stripHtml honours a tag carrying angle brackets in an attribute', () => {
+        // The first `>` is inside a quoted value, so it does not end the tag.
+        // Every `<[^>]*>` variant cuts the tag short here and leaks `"> d`.
+        assert.equal(stripHtml('a <b c="<script>"> d'), 'a d');
+        assert.equal(stripHtml('<a title="a > b">link</a>'), 'link');
+    });
+
+    test('stripHtml drops comments and opaque element contents', () => {
+        // No separator for a comment: a browser renders `a<!-- c -->b` as "ab".
+        assert.equal(stripHtml('a<!-- <script>x</script> -->b'), 'ab');
+        assert.equal(stripHtml('<noscript>hidden</noscript>shown'), 'shown');
+        assert.equal(stripHtml('<template>t</template>shown'), 'shown');
+    });
+
+    test('stripHtml separates block content instead of running words together', () => {
+        assert.equal(stripHtml('<p>one</p><p>two</p>'), 'one two');
+    });
+
     test('heading text drops an unterminated tag', () => {
         const { toc } = process('<h2>Hi <img src=x onerror=alert(1)</h2>');
         assert.equal(toc[0].text, 'Hi');
