@@ -127,6 +127,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Changed
 
+- Password hashing and session tokens moved from `src/lib/auth.ts` into
+  `src/lib/auth-crypto.ts`, which imports no Next.js modules. `auth.ts` imports
+  `next/headers` for its cookie helpers, so the test runner could not import it
+  and the security-critical half of auth had no tests at all. `auth.ts`
+  re-exports everything, so no caller changes. Twelve tests now cover salting,
+  legacy-hash upgrade, signature tampering, payload forgery, expiry and
+  cross-secret rejection.
+
+
 - `updateSettings` now copies an explicit list of settable keys out of its
   argument instead of rest-spreading everything that is not `auth` or
   `installed`. It is a server action, so the argument is caller-supplied JSON;
