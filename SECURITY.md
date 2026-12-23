@@ -171,6 +171,26 @@ The alert should therefore be resolved in one of two ways, not by configuration:
   and only helps deployments that resolve names locally, so it is a deployment
   decision rather than a drive-by fix.
 
+### Who escapes what, on each output surface
+
+Five surfaces carry post content out of this app, and they do not share an
+escaping mechanism. Each was checked against the running production server with
+a mock WordPress serving `tirnak " ve tek ' ile 5 < 10 ve 3 > 1 ve A &amp; B`.
+
+| Surface | Escaped by | What the check showed |
+| --- | --- | --- |
+| JSX text children | React | `&`, `<`, `>` and quotes all escaped |
+| `<meta>` via Next `metadata` | React | `&quot;` `&#x27;` `&lt;` `&gt;` `&amp;` in the attribute |
+| JSON-LD | `src/components/JsonLd.tsx` | `<` served as a `\u003c` escape, parses back to `<` |
+| RSS | `src/lib/xml.ts` | CDATA, terminator split, forbidden control characters dropped |
+| Sitemap | **this app**, in `src/app/sitemap.ts` | slugs percent-encoded |
+
+The last row is the trap. Next does not escape sitemap entries: its serialiser
+appends the URL into `<loc>` with no escaping at all, so a slug containing `&`
+produces a document an XML parser rejects -- and a crawler that rejects a
+sitemap drops every URL in it, not the one post. Anything added to the sitemap
+has to be encoded in that file.
+
 ### Server actions are endpoints, so an unused one is still reachable
 
 Everything exported from a `'use server'` file is a callable HTTP endpoint, not
