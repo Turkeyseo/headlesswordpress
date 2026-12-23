@@ -11,6 +11,7 @@
  * see the commit for the measured before-and-after.
  */
 import { strict as assert } from 'node:assert';
+import { asArray } from '../src/lib/config-types.ts';
 import { readFileSync } from 'node:fs';
 import { describe, test } from 'node:test';
 
@@ -60,6 +61,21 @@ describe('homepage sections tolerate a config that is missing fields', () => {
             const source = readFileSync(file, 'utf8');
             assert.ok(source.includes('section.'), `${file} reads no section fields at all`);
             assert.ok(source.length > 1000, `${file} is too small to be the real file`);
+        }
+    });
+});
+
+describe('asArray', () => {
+    test('passes an array through', () => {
+        const input = [1, 2, 3];
+        assert.equal(asArray(input), input);
+    });
+
+    test('turns anything that is not an array into an empty one', () => {
+        // Each of these is what a hand-edited site-config.json actually produces
+        // when a field meant to hold a list is given something else.
+        for (const wrong of ['bir dizi degil', 42, { nesne: true }, null, undefined, true]) {
+            assert.deepEqual(asArray(wrong as never), [], `${JSON.stringify(wrong)} should become []`);
         }
     });
 });

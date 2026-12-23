@@ -590,6 +590,18 @@ export const generateSectionId = (): string => {
 };
 
 // Default section templates
+/**
+ * site-config.json is untyped JSON read at runtime, so a field typed as an
+ * array here can arrive as a string, an object or nothing at all -- from a
+ * hand edit, an older version of this project, or a restore. The homepage is a
+ * single render, so one such field used to throw and take the whole page, and
+ * with it the production build. A wrong type should cost that section, not the
+ * site.
+ */
+export function asArray<T>(value: readonly T[] | undefined | null): T[] {
+    return Array.isArray(value) ? (value as T[]) : [];
+}
+
 export const getDefaultSection = (type: SectionType): HomepageSection => {
     const id = generateSectionId();
 

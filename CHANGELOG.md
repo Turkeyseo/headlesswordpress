@@ -19,6 +19,9 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   exited non-zero with `Error occurred prerendering page "/"`. Every array and
   string a section reads is now guarded, `tests/section-guards.test.ts` fails if
   the pattern returns, and the same config now builds clean and renders all 31.
+  A wrong type was the same story: a field given a string where a list belongs
+  survived the `?? []` guard and threw `.map is not a function`, so the guards
+  now go through `asArray`, which keeps only an actual array.
 
 
 - A site built with this project shipped someone else's social profiles. The

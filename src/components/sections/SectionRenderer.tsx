@@ -29,6 +29,7 @@ import {
     TestimonialsSection,
     RichTextSection,
     VideoSection,
+    asArray,
 } from '@/lib/config-types';
 import { WPPost, WPCategory } from '@/lib/wordpress';
 import { useState, useEffect } from 'react';
@@ -250,7 +251,7 @@ function FeaturesRenderer({ section }: { section: FeaturesSection }) {
                     )}
                 </div>
                 <div className={styles.featuresGrid}>
-                    {(section.features ?? []).map((feature, index) => (
+                    {asArray(section.features).map((feature, index) => (
                         <div key={index} className={styles.featureCard}>
                             <span className={styles.featureIcon}>{feature.icon}</span>
                             <h3 className={styles.featureTitle}>{feature.title}</h3>
@@ -270,7 +271,7 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
             <div className={styles.container}>
                 <h2 className={styles.sectionTitle}>{section.title}</h2>
                 <div className={styles.testimonialsGrid}>
-                    {(section.testimonials ?? []).map((testimonial, index) => (
+                    {asArray(section.testimonials).map((testimonial, index) => (
                         <div key={index} className={styles.testimonialCard}>
                             <blockquote className={styles.testimonialQuote}>
                                 &ldquo;{testimonial.quote}&rdquo;
@@ -302,19 +303,19 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
 
 // Category Tabs Section
 function CategoryTabsRenderer({ section, posts, categories }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[] }) {
-    const [activeTab, setActiveTab] = useState<number>((section.categories ?? [])[0] || 0);
+    const [activeTab, setActiveTab] = useState<number>(asArray(section.categories)[0] || 0);
 
     const activePosts = posts.filter(post =>
         post.categories?.nodes.some(cat => cat.databaseId === activeTab)
     );
 
     // Get category objects for the tabs
-    const sectionCategories = (section.categories ?? [])
+    const sectionCategories = asArray(section.categories)
         .map(id => categories.find(c => c.databaseId === id))
         .filter((c): c is WPCategory => !!c);
 
     // If no categories found or no categories configured, don't render tabs properly or show empty
-    if (sectionCategories.length === 0 && (section.categories ?? []).length > 0) {
+    if (sectionCategories.length === 0 && asArray(section.categories).length > 0) {
         // Fallback if categories data isn't available but IDs are
         return null;
     }
@@ -381,7 +382,7 @@ function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
 // Hero Slider Section
 function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
     const [currentSlide, setCurrentSlide] = useState(0);
-    const slideCount = (section.slides ?? []).length;
+    const slideCount = asArray(section.slides).length;
 
     useEffect(() => {
         if (!section.autoPlay || slideCount === 0) return;
@@ -395,7 +396,7 @@ function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
 
     return (
         <section className={styles.heroSliderSection}>
-            {(section.slides ?? []).map((slide, index) => (
+            {asArray(section.slides).map((slide, index) => (
                 <div
                     key={index}
                     className={`${styles.heroSlide} ${index === currentSlide ? styles.activeSlide : ''}`}
@@ -415,9 +416,9 @@ function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
                     </div>
                 </div>
             ))}
-            {(section.slides ?? []).length > 1 && (
+            {asArray(section.slides).length > 1 && (
                 <div className={styles.sliderDots}>
-                    {(section.slides ?? []).map((_, index) => (
+                    {asArray(section.slides).map((_, index) => (
                         <button
                             key={index}
                             className={`${styles.sliderDot} ${index === currentSlide ? styles.activeDot : ''}`}
@@ -493,7 +494,7 @@ function FeaturesIconsRenderer({ section }: { section: FeaturesIconsSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.featuresIconsGrid}>
-                    {(section.items ?? []).map((item, index) => {
+                    {asArray(section.items).map((item, index) => {
                         const IconComponent = iconMap[item.icon] || (() => <span style={{ fontSize: '1.5rem' }}>{item.icon}</span>);
                         const isLucide = !!iconMap[item.icon];
 
@@ -519,7 +520,7 @@ function StatsRenderer({ section }: { section: StatsSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.statsGrid}>
-                    {(section.stats ?? []).map((stat, index) => (
+                    {asArray(section.stats).map((stat, index) => (
                         <div key={index} className={styles.statItem}>
                             <div className={styles.statValue}>
                                 {stat.prefix}{stat.value}{stat.suffix}
@@ -540,7 +541,7 @@ function LogosRenderer({ section }: { section: LogosSection }) {
             <div className={styles.container}>
                 {section.title && <h3 className={styles.logosTitle}>{section.title}</h3>}
                 <div className={styles.logosGrid}>
-                    {(section.logos ?? []).map((logo, index) => (
+                    {asArray(section.logos).map((logo, index) => (
                         <Link href={logo.link || '#'} key={index} className={styles.logoItem}>
                             <SafeImage
                                 src={logo.url}
@@ -569,7 +570,7 @@ function FaqRenderer({ section }: { section: FaqSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.faqList}>
-                    {(section.items ?? []).map((item, index) => (
+                    {asArray(section.items).map((item, index) => (
                         <div key={index} className={`${styles.faqItem} ${openIndex === index ? styles.faqOpen : ''}`}>
                             <button
                                 className={styles.faqQuestion}
@@ -599,7 +600,7 @@ function PricingRenderer({ section }: { section: PricingSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.pricingGrid}>
-                    {(section.plans ?? []).map((plan, index) => (
+                    {asArray(section.plans).map((plan, index) => (
                         <div key={index} className={`${styles.pricingCard} ${plan.highlighted ? styles.pricingPopular : ''}`}>
                             {plan.highlighted && <span className={styles.popularTag}>Most Popular</span>}
                             <h3 className={styles.planName}>{plan.name}</h3>
@@ -636,7 +637,7 @@ function TeamRenderer({ section }: { section: TeamSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.teamGrid} style={{ gridTemplateColumns: `repeat(${section.columns || 4}, 1fr)` }}>
-                    {(section.members ?? []).map((member, index) => (
+                    {asArray(section.members).map((member, index) => (
                         <div key={index} className={styles.teamMember}>
                             <div className={styles.memberImageWrapper}>
                                 {member.image ? (
@@ -756,7 +757,7 @@ function ImageGalleryRenderer({ section }: { section: ImageGallerySection }) {
                     gridTemplateColumns: `repeat(${section.columns || 3}, 1fr)`,
                     gap: section.gap || 16
                 }}>
-                    {(section.images ?? []).map((img, index) => (
+                    {asArray(section.images).map((img, index) => (
                         <div key={index} className={styles.galleryItem}>
                             <SafeImage
                                 src={typeof img === 'string' ? img : img.url}
@@ -822,7 +823,7 @@ function VideoRenderer({ section }: { section: VideoSection }) {
         <section className={styles.videoEmbedSection}>
             <div className={`${styles.container} ${section.fullWidth ? styles.fullWidthContainer : ''}`}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
-                <div className={styles.videoWrapper} style={{ aspectRatio: (section.aspectRatio ?? '16:9').replace(':', '/') }}>
+                <div className={styles.videoWrapper} style={{ aspectRatio: (typeof section.aspectRatio === 'string' ? section.aspectRatio : '16:9').replace(':', '/') }}>
                     {(isYoutube || isVimeo) ? (
                         <iframe
                             src={embedUrl}

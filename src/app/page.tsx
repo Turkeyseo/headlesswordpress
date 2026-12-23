@@ -10,6 +10,7 @@ import { getUiStrings } from '@/lib/ui-strings';
 import PostGrid from '@/components/ui/PostGrid';
 import AdUnit from '@/components/AdUnit';
 import styles from './page.module.css';
+import { asArray } from '@/lib/config-types';
 
 // `force-dynamic` used to sit here alongside `revalidate`, and the two
 // contradict each other: force-dynamic wins, so the 60 was dead and the
@@ -72,7 +73,7 @@ async function fetchAllSectionPosts(
         const allTabPosts: WPPost[] = [];
         // We fetching sequentially to avoid overwhelming server if many categories, or parallel?
         // Parallel is fine for a few categories.
-        await Promise.all((section.categories ?? []).map(async (catId) => {
+        await Promise.all(asArray(section.categories).map(async (catId) => {
           try {
             const { posts } = await getPosts(wordpressUrl, {
               first: section.postCount,
