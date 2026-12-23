@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The WordPress revalidation webhook was broken for its only intended caller.
+  `POST /api/revalidate` verified the shared secret and then called the
+  `revalidateContent` server action, which requires a manager session -- so a
+  request carrying the correct secret was answered with HTTP 500
+  `{"error":"Unauthorized"}`, and a headless site never refreshed when its
+  content changed. The revalidation work now lives in `src/lib/revalidate.ts`
+  with no authorisation of its own, and each entry point applies the check that
+  suits it: a manager session for the dashboard action, the shared secret for
+  the webhook.
+
+
 - Locally authored pages were served with `noindex, nofollow` and the title
   "Not Found". `generateMetadata` resolved posts and WordPress pages but never
   local ones, so every page written in the manager fell through to the

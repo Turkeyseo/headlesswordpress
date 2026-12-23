@@ -374,30 +374,19 @@ export async function revalidateContent(path?: string): Promise<{
 }> {
     // A Server Action is a public endpoint. Without this check anyone could
     // purge any path on demand, which is the same amplification that
-    // POST /api/revalidate is protected against with a shared secret — this was
-    // a second, unguarded door to it. Webhooks should use that route.
+    // POST /api/revalidate is protected against with a shared secret -- this
+    // was a second, unguarded door to it.
+    //
+    // The webhook route does NOT come through here: it authenticates with the
+    // shared secret and calls `revalidateSitePaths` directly. Routing it
+    // through this action made it inherit a session check no webhook can pass.
     if (!(await isManagerAuthenticated())) {
         return { success: false, message: 'Unauthorized' };
     }
 
-    try {
-        if (path) {
-            revalidatePath(path);
-        } else {
-            revalidatePath('/');
-            revalidatePath('/[slug]', 'page');
-        }
-
-        return { success: true, message: 'Cache revalidated' };
-    } catch (error) {
-        return {
-            success: false,
-            message: error instanceof Error ? error.message : 'Revalidation failed',
-        };
-    }
+    return revalidateSitePaths(path);
 }
 
-// Update admin credentials
 export async function updateAdminCredentials(data: { username: string; password?: string }): Promise<{ success: boolean; message: string }> {
     if (!(await isManagerAuthenticated())) {
         return { success: false, message: 'Unauthorized' };
@@ -424,6 +413,7 @@ export async function updateAdminCredentials(data: { username: string; password?
 // Local Page Management
 import { LocalPage } from './config-types';
 import { readLocalPages, writeLocalPages } from './local-pages';
+import { revalidateSitePaths } from './revalidate';
 import { getAllPages } from './wordpress';
 
 /**

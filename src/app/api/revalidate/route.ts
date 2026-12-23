@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
-import { revalidateContent } from '@/lib/actions';
+import { revalidateSitePaths } from '@/lib/revalidate';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,7 +68,9 @@ export async function POST(request: Request) {
     }
 
     try {
-        const result = await revalidateContent(path);
+        // Call the shared helper rather than the server action: the action
+        // requires a manager session, which a WordPress webhook never has.
+        const result = revalidateSitePaths(path);
         if (!result.success) {
             return NextResponse.json({ error: result.message }, { status: 500 });
         }
