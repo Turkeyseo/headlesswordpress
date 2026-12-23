@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The manager's uppercase labels were cased by the site's language. The
+  document language comes from the site config, so on a Turkish site the
+  browser applied Turkish casing to the manager's hardcoded English chrome and
+  `text-transform: uppercase` produced "CATEGORİES" and "ACTİONS". The manager
+  root is now marked `lang="en"`, which covers all twenty-seven labels and any
+  added later. Uppercase labels on the public site are unaffected and should not
+  be: those are category names and operator-authored headings, which belong in
+  the site's own language.
+
+
 - Three settings the site honours had no field in any screen: `footerText`,
   which the footer renders, and `homeTemplate` and `homeCategory`, which decide
   how the homepage is laid out and which category it draws from. The type

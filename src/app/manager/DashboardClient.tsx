@@ -502,7 +502,14 @@ export default function DashboardClient() {
     }
 
     return (
-        <div className={styles.managerPage}>
+        // lang="en" because every label in this chrome is a hardcoded English
+        // string. The document language comes from the site's own config, so on
+        // a Turkish site the browser applied Turkish casing to English words and
+        // `text-transform: uppercase` rendered "CATEGORIES" as "CATEGORİES" and
+        // "ACTIONS" as "ACTİONS" -- correct for Turkish, wrong for these words.
+        // Setting it here rather than on each label covers the twenty-seven that
+        // exist and any added later.
+        <div className={styles.managerPage} lang="en">
             {/* Sidebar */}
             <aside className={styles.sidebar}>
                 <div className={styles.sidebarHeader}>
