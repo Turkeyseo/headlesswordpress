@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question or idea
+    url: https://github.com/Turkeyseo/headlesswordpress/discussions
+    about: Ask how something works, share a site you built, or float an idea before filing an issue.
+  - name: Security vulnerability
+    url: https://github.com/Turkeyseo/headlesswordpress/security/advisories/new
+    about: Report privately. Please never file a public issue for a vulnerability.
+  - name: Setup documentation
+    url: https://github.com/Turkeyseo/headlesswordpress#readme
+    about: Installation, environment variables, deployment and troubleshooting.

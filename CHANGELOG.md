@@ -6,6 +6,89 @@ All notable changes to this project are documented here. The format is based on
 
 Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
+## [Unreleased]
+
+### Security
+- **Manager access could be fully open.** A site marked installed without an
+  admin account granted unrestricted dashboard access. Because `WORDPRESS_URL`
+  in the environment marks the site installed, and admin credentials are
+  optional in the wizard, env-configured deployments could ship with a
+  world-writable dashboard. Access is now classified and the "live but
+  unprotected" state is refused, redirecting to the wizard instead.
+- **Server-side request forgery.** The install-wizard probe actions
+  (`testWPConnection`, `analyzeWPSite`) are reachable before authentication by
+  design and made the server fetch an arbitrary URL, reaching cloud metadata
+  endpoints (`169.254.169.254`), loopback services and private networks. A new
+  `lib/url-guard` validates every outbound WordPress target, including
+  IPv4-mapped IPv6 forms, and the probes now require a session once the site is
+  protected.
+- **Unauthenticated cache purging.** `POST /api/revalidate` accepted anyone when
+  `REVALIDATION_SECRET` was unset, making a full-site re-render a free
+  origin-load amplifier. It now fails closed, compares the secret in constant
+  time, accepts it via header, and validates the requested path.
+- **Deployment fingerprinting.** `GET /api/health` disclosed the upstream
+  WordPress URL and install state, and `GET /api/updates` the exact running
+  version, to anonymous callers. Both now require a manager session;
+  `/api/health` keeps a public liveness response.
+- Manager logins are throttled (5 failures, then a 15-minute lockout per client).
+- Outbound WordPress requests have timeouts, so a black-holed origin can no
+  longer pin a server worker indefinitely.
+
+### Fixed
+- `getSiteConfig()` assigned the shared default config by reference and then
+  mutated it, so the first environment-configured request permanently poisoned
+  module state for the rest of the process.
+- Site config is now deep-merged with its defaults. A saved config containing
+  only one colour previously wiped the rest of the theme.
+- `compareVersions()` ran `Number()` over raw version segments, so `1.2.0-beta`
+  parsed as `[1, 2, NaN]` and compared equal to everything — installs on a
+  tagged pre-release never saw any update. Replaced with semver-correct
+  precedence handling.
+- The GA4 measurement ID and custom `<head>`/`<body>` code injection were
+  editable in the manager and saved, but never rendered, so both settings
+  silently did nothing. Injected `<script>` elements are now re-created so they
+  actually execute.
+- The RSS feed interpolated category names, author names and the site title
+  without escaping, so a single `&` produced malformed XML and readers rejected
+  the whole feed.
+- Missing posts and categories rendered a "not found" page with HTTP 200.
+  Google indexes those as soft 404s; both now return a real 404.
+- `sitemap.xml` was prerendered once at build time and then frozen, so posts
+  published afterwards never appeared in it.
+
+### Added
+- **Structured data (JSON-LD)** across the site: `Organization` + `WebSite`
+  site-wide, `BlogPosting`/`WebPage` on content, `BreadcrumbList` for the trail,
+  and `CollectionPage` on archives, cross-linked by `@id`.
+- `metadataBase`, canonical URLs, and complete Open Graph and Twitter Card
+  metadata on every route. Page titles are now bare so the site name is
+  appended once instead of being duplicated.
+- A `/search` results page (noindex, follow), which the `SearchAction` schema
+  targets — the markup now matches a route that exists.
+- Tags are included in the sitemap, which also tolerates partial upstream
+  failures and de-duplicates URLs.
+- A test suite using Node's built-in runner with native TypeScript stripping —
+  no new dependencies. Covers the SSRF guard, semver precedence and
+  structured-data output.
+- Project infrastructure: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`,
+  `SECURITY.md`, `.env.example`, `.editorconfig`, `.nvmrc`, issue and pull
+  request templates, GitHub Actions CI (lint, typecheck, test, build across
+  Node 20/22/24), CodeQL scanning and Dependabot.
+- `npm run typecheck`, `npm test`, `npm run test:watch` and `npm run verify`
+  scripts.
+- `WORDPRESS_TIMEOUT_MS` and `ALLOW_PRIVATE_WORDPRESS_URL` environment
+  variables.
+
+### Changed
+- `README.md` rewritten: accurate environment variable reference, deployment
+  guidance per platform, and an SEO overview.
+- The previous Vercel instructions told readers to commit `site-config.json`,
+  which contains the admin password hash and session signing secret and is
+  gitignored for that reason. The README now explains how to publish site
+  settings without the credentials.
+- Manual update instructions referenced `origin/main`; the default branch is
+  `master`.
+
 ## [1.2.0] - 2026-06-08
 
 ### Security
@@ -25,4 +108,5 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 ### Changed
 - Resolved all ESLint errors and warnings and replaced loose `any` types with concrete types across the codebase.
 
+[Unreleased]: https://github.com/Turkeyseo/headlesswordpress/compare/v1.2.0...HEAD
 [1.2.0]: https://github.com/Turkeyseo/headlesswordpress/releases/tag/v1.2.0

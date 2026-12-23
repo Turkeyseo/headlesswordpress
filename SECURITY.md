@@ -1,0 +1,99 @@
+# Security Policy
+
+## Supported versions
+
+| Version | Supported |
+| ------- | --------- |
+| 1.2.x   | ✅ Active  |
+| < 1.2   | ❌ Please upgrade |
+
+Only the latest minor release receives security fixes. Upgrading is handled by
+the built-in updater (Manager → Updates) or `git pull && npm install`.
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for security problems.**
+
+Report privately through GitHub's
+[private vulnerability reporting](https://github.com/Turkeyseo/headlesswordpress/security/advisories/new).
+If that is unavailable to you, open a regular issue containing only the words
+"security report — please contact me" and nothing else, and a maintainer will
+reach out with a private channel.
+
+Please include:
+
+- what an attacker can achieve, and the access they need to start
+- affected version or commit
+- reproduction steps, ideally a minimal request or snippet
+- deployment shape, if relevant (Vercel, Node server, container)
+
+You can expect an acknowledgement within 7 days, an initial assessment within
+14 days, and credit in the release notes unless you prefer otherwise.
+
+## Deploying this project safely
+
+This app has an admin surface, writes files, and (self-hosted) can run `git` and
+`npm` from the updater. Please read this before exposing it publicly.
+
+### 1. Always create admin credentials
+
+Admin credentials are optional in the install wizard. A site that is live
+without them cannot grant manager access — the app refuses it and redirects to
+the wizard — but you should set them during install rather than relying on that
+guard.
+
+Setting `WORDPRESS_URL` in the environment marks the site installed and skips
+the wizard. Complete `/install` to create credentials afterwards.
+
+### 2. Set `SESSION_SECRET`
+
+Manager sessions are stateless HMAC-signed tokens. Without an explicit secret,
+one is generated per install and stored in `site-config.json`; across multiple
+replicas each would sign differently and sessions would not survive a restart.
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+### 3. Keep `site-config.json` out of version control
+
+It holds the admin password hash and the session signing secret. It is listed
+in `.gitignore` — keep it that way, and ensure backups of it are private.
+
+### 4. Set `REVALIDATION_SECRET` before using the webhook
+
+`POST /api/revalidate` returns `503` until this is set. An open cache-purge
+endpoint lets anyone force a full re-render of every page.
+
+### 5. Restrict the updater
+
+`POST /api/updates` runs `git fetch`, `git reset --hard` and `npm install` in
+the deployment directory. It requires a manager session, but if you do not need
+in-place updates, block `/api/updates` at your reverse proxy and update via
+your normal deployment pipeline instead.
+
+### 6. Terminate TLS
+
+Session cookies are marked `Secure` only when `NODE_ENV=production`. Serve the
+app over HTTPS so the cookie is never sent in clear text.
+
+### 7. Rate-limit the login route at the edge
+
+The app throttles failed manager logins in-process (5 attempts, then a 15
+minute lockout). That state is per-instance and resets on restart, so put a
+rate limit on `/manager/login` at your proxy or CDN if you run several replicas.
+
+## Security measures already in place
+
+- Salted scrypt password hashing, with transparent upgrade from legacy hashes.
+- HMAC-signed, expiring session cookies (`httpOnly`, `sameSite=lax`).
+- SSRF guard on every outbound WordPress request: loopback, private, CGNAT,
+  link-local and cloud-metadata addresses are refused, including IPv4-mapped
+  IPv6 forms.
+- Server actions that mutate state verify the session server-side.
+- Constant-time comparison for passwords, session signatures and the
+  revalidation secret.
+- The image optimizer is scoped to the configured WordPress host rather than
+  proxying arbitrary origins.
+- `/api/health` and `/api/updates` withhold deployment detail from anonymous
+  callers.
