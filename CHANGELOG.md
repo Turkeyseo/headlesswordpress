@@ -10,6 +10,27 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Unreadable text in the manager. Six hint paragraphs rendered near-black on
+  the near-black panel (1.07:1) because the module rule meant for them was
+  `.formGroup .hint`, which CSS Modules hashes on both names while the markup
+  writes the global class `hint` -- so the rule matched nothing and the
+  paragraphs fell through to the public theme's light-mode colour. The Help
+  tab's navigation and step badges were pure black on pure black (1.00:1)
+  because they referenced `--manager-text`, `--manager-bg-alt` and
+  `--manager-desc`, none of which are defined; an undefined `var()` makes the
+  declaration invalid. Every manager token is now defined and used.
+- Accent-coloured text in the manager measured 4.35:1 on cards and 4.15:1 on
+  section headers. The one token had to serve both accent text and button
+  backgrounds, and no single value passes AA in both directions, so accent text
+  now has its own token at 6.13:1.
+- Two links in the manager pointed at `github.com/Turkeyseo/headless-wordpress`,
+  which does not exist -- the repository has no hyphen -- so both answered 404.
+- `scripts/check-contrast.mjs` ignored alpha, reading
+  `rgba(0, 212, 123, 0.1)` as opaque and reporting 1.00:1 on a badge that is
+  bright green on near-black. Translucent layers are composited now, for both
+  background and text.
+
+
 - The manager's uppercase labels were cased by the site's language. The
   document language comes from the site config, so on a Turkish site the
   browser applied Turkish casing to the manager's hardcoded English chrome and

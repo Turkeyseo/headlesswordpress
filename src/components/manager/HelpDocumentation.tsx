@@ -23,6 +23,12 @@ type DocSection = 'intro' | 'plugins' | 'theme' | 'security' | 'api';
 export default function HelpDocumentation({}: HelpDocumentationProps) {
     const [activeSection, setActiveSection] = useState<DocSection>('plugins');
 
+    // Colours come from the manager's own tokens, defined in
+    // app/manager/manager.module.css. This file used to reference
+    // --manager-text, --manager-bg-alt and --manager-desc, none of which exist:
+    // an undefined var() makes the declaration invalid, so the text fell back to
+    // the inherited black and the backgrounds to transparent, leaving the Help
+    // tab's navigation and step badges black on the manager's black panel.
     const containerStyle: React.CSSProperties = {
         display: 'flex',
         minHeight: '600px',
@@ -119,12 +125,12 @@ export default function HelpDocumentation({}: HelpDocumentationProps) {
                                 Welcome to your new high-performance headless website manager.
                             </p>
                         </header>
-                        <div style={{ lineHeight: 1.6, fontSize: '1rem', color: 'var(--manager-text)' }}>
+                        <div style={{ lineHeight: 1.6, fontSize: '1rem', color: 'var(--manager-foreground)' }}>
                             <p style={{ marginBottom: '1rem' }}>
                                 This system decouples the WordPress backend from the frontend, delivering superior speed, security, and developer experience.
                                 You will manage content in WordPress as usual, but control the design and configuration here.
                             </p>
-                            <div style={{ ...cardStyle, background: 'var(--manager-bg-alt)' }}>
+                            <div style={{ ...cardStyle, background: 'var(--manager-card)' }}>
                                 <strong style={{ display: 'block', marginBottom: '0.5rem' }}>Key Features:</strong>
                                 <ul style={{ listStyleType: 'disc', paddingLeft: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                     <li>Super fast page loads with Next.js</li>
@@ -162,7 +168,7 @@ export default function HelpDocumentation({}: HelpDocumentationProps) {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                                     <div>
                                         <h4 style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                                            <span style={{ background: 'var(--manager-text)', color: 'var(--manager-bg)', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>1</span>
+                                            <span style={{ background: 'var(--manager-foreground)', color: 'var(--manager-bg)', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>1</span>
                                             Find Form ID
                                         </h4>
                                         <p style={{ fontSize: '0.9rem', color: 'var(--manager-muted)', marginLeft: '2rem' }}>
@@ -171,7 +177,7 @@ export default function HelpDocumentation({}: HelpDocumentationProps) {
                                     </div>
                                     <div>
                                         <h4 style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                                            <span style={{ background: 'var(--manager-text)', color: 'var(--manager-bg)', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>2</span>
+                                            <span style={{ background: 'var(--manager-foreground)', color: 'var(--manager-bg)', width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>2</span>
                                             Developer Usage
                                         </h4>
                                         <div style={{ marginLeft: '2rem' }}>
@@ -312,8 +318,8 @@ function MenuButton({ active, onClick, icon, label }: { active: boolean, onClick
         textAlign: 'left',
         cursor: 'pointer',
         border: 'none',
-        background: active ? 'var(--manager-text)' : 'transparent',
-        color: active ? 'var(--manager-bg)' : 'var(--manager-desc)',
+        background: active ? 'var(--manager-foreground)' : 'transparent',
+        color: active ? 'var(--manager-bg)' : 'var(--manager-muted)',
         transition: 'all 0.2s ease'
     };
 
@@ -323,14 +329,14 @@ function MenuButton({ active, onClick, icon, label }: { active: boolean, onClick
             style={buttonStyle}
             onMouseEnter={(e) => {
                 if (!active) {
-                    e.currentTarget.style.background = 'var(--manager-bg-alt)';
-                    e.currentTarget.style.color = 'var(--manager-text)';
+                    e.currentTarget.style.background = 'var(--manager-card)';
+                    e.currentTarget.style.color = 'var(--manager-foreground)';
                 }
             }}
             onMouseLeave={(e) => {
                 if (!active) {
                     e.currentTarget.style.background = 'transparent';
-                    e.currentTarget.style.color = 'var(--manager-desc)';
+                    e.currentTarget.style.color = 'var(--manager-muted)';
                 }
             }}
         >

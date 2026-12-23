@@ -11,6 +11,16 @@
     --manager-foreground: #ededed;
     --manager-muted: #888888;
     --manager-accent: #0070f3;
+    /*
+     * Accent text needs its own value. #0070f3 carries white text at 4.55:1,
+     * so it works as a button background, but as a text colour on the
+     * manager's own surfaces it measures 4.35:1 on the card and 4.15:1 on a
+     * section header -- under AA. Lightening the one token would fix the text
+     * and drop white-on-accent to 3.23:1, so the roles are split: this value
+     * is for accent-coloured text on a dark surface, measured at 6.13:1 on the
+     * card and 5.84:1 on a header.
+     */
+    --manager-accent-text: #3b8eff;
     --manager-accent-hover: #0060df;
     --manager-success: #00d47b;
     --manager-error: #ff4d4d;
@@ -449,7 +459,7 @@
 .formGroup select:focus,
 .formGroup .input:focus {
     outline: none;
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
     box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.1);
 }
 
@@ -457,7 +467,19 @@
     color: var(--manager-muted);
 }
 
-.formGroup .hint {
+/*
+ * The markup writes className="hint", a global class, so a CSS module rule has
+ * to reach it with :global(). The previous selector was `.formGroup .hint`,
+ * which CSS Modules hashes on BOTH names -- nothing in the manager uses
+ * styles.hint, so that rule matched no element at all and every hint in the
+ * manager fell through to the rule in globals.css. That one paints
+ * var(--muted-foreground), which belongs to the public site's light theme, so
+ * six hint paragraphs rendered rgb(24,24,27) on the manager's rgb(17,17,17)
+ * panel: 1.07:1, which is text you cannot read.
+ *
+ * Scoped to .managerPage so the public site keeps its own hint colour.
+ */
+.managerPage :global(.hint) {
     font-size: 0.75rem;
     color: var(--manager-muted);
     margin-top: 0.5rem;
@@ -504,7 +526,7 @@
 }
 
 .templateCard.selected {
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
@@ -547,7 +569,7 @@
 }
 
 .themeCard.selected {
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
@@ -625,7 +647,7 @@
 .menuItemInputs input:focus,
 .menuItemInputs select:focus {
     outline: none;
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
 }
 
 .menuItemDelete {
@@ -671,14 +693,14 @@
 }
 
 .addMenuItem:hover {
-    border-color: var(--manager-accent);
-    color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
+    color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
 .addMenuItem:hover {
-    border-color: var(--manager-accent);
-    color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
+    color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
@@ -700,7 +722,7 @@
 
 .languageSelect:focus {
     outline: none;
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
 }
 
 .headerLogoutButton {

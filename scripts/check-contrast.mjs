@@ -73,19 +73,42 @@ for (const url of urls) {
     }
 
     const nodes = await page.evaluate(() => {
+        // Keep the alpha. Reading rgba(0, 212, 123, 0.1) as an opaque colour
+        // made a 10% tint of the text's own colour look like the text's own
+        // colour, and the checker reported 1.00:1 on a badge that is in fact
+        // bright green on near-black. A tool that invents failures is worse
+        // than no tool.
         const parse = (value) => {
-            const m = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-            return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+            const m = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/);
+            return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])] : null;
         };
-        // Walk up to whatever actually paints, since a transparent parent
-        // tells you nothing about what the text sits on.
+
+        const over = (fg, bg) => {
+            const a = fg[3];
+            return [
+                Math.round(fg[0] * a + bg[0] * (1 - a)),
+                Math.round(fg[1] * a + bg[1] * (1 - a)),
+                Math.round(fg[2] * a + bg[2] * (1 - a)),
+                1,
+            ];
+        };
+
+        // Collect every translucent layer up to the first opaque one, then
+        // composite them back down, so text on a tint sits on the colour a
+        // reader actually sees.
         const backgroundOf = (el) => {
+            const layers = [];
             for (let n = el; n; n = n.parentElement) {
-                const value = getComputedStyle(n).backgroundColor;
-                const rgb = parse(value);
-                if (rgb && !/rgba\(0, 0, 0, 0\)/.test(value)) return rgb;
+                const rgba = parse(getComputedStyle(n).backgroundColor);
+                if (!rgba || rgba[3] === 0) continue;
+                layers.push(rgba);
+                if (rgba[3] === 1) break;
             }
-            return [255, 255, 255];
+            let base = layers.length && layers[layers.length - 1][3] === 1
+                ? layers.pop()
+                : [255, 255, 255, 1];
+            while (layers.length) base = over(layers.pop(), base);
+            return base;
         };
         const out = [];
         for (const el of document.querySelectorAll('*')) {
@@ -101,6 +124,7 @@ for (const url of urls) {
                 text: text.slice(0, 50),
                 selector: el.tagName.toLowerCase() + (el.className ? `.${String(el.className).split(/\s+/)[0]}` : ''),
                 fg: parse(style.color),
+                // The text colour's own alpha is composited in the checker below.
                 bg: backgroundOf(el),
                 size: parseFloat(style.fontSize),
                 weight: Number(style.fontWeight) || 400,
@@ -109,12 +133,24 @@ for (const url of urls) {
         return out;
     });
 
+    // Translucent text is composited over its background for the same reason the
+    // background layers are: colour(0.6) on white reads lighter than colour.
+    const composite = (fg, bg) => {
+        const a = fg[3] === undefined ? 1 : fg[3];
+        if (a === 1) return fg;
+        return [
+            Math.round(fg[0] * a + bg[0] * (1 - a)),
+            Math.round(fg[1] * a + bg[1] * (1 - a)),
+            Math.round(fg[2] * a + bg[2] * (1 - a)),
+        ];
+    };
+
     const bad = [];
     for (const node of nodes) {
         if (!node.fg || !node.bg) continue;
         const large = node.size >= 24 || (node.size >= 18.66 && node.weight >= 700);
         const required = large ? 3 : 4.5;
-        const ratio = contrast(node.fg, node.bg);
+        const ratio = contrast(composite(node.fg, node.bg), node.bg);
         if (ratio < required) bad.push({ ...node, ratio, required });
     }
 

@@ -651,7 +651,7 @@ export default function DashboardClient() {
                                         <div style={{ background: 'var(--manager-bg)', padding: '1rem', borderRadius: '6px', border: '1px solid var(--manager-border)' }}>
                                             <div style={{ fontSize: '0.75rem', color: 'var(--manager-muted)', marginBottom: '0.25rem' }}>WordPress URL</div>
                                             <div style={{ fontWeight: 500, wordBreak: 'break-all' }}>
-                                                <a href={config?.wordpressUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent)', textDecoration: 'none' }}>
+                                                <a href={config?.wordpressUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent-text)', textDecoration: 'none' }}>
                                                     {config?.wordpressUrl || 'Not configured'}
                                                 </a>
                                             </div>
@@ -1556,7 +1556,7 @@ export default function DashboardClient() {
                                             Explore the source code, report issues, or contribute to the open-source project on GitHub.
                                         </p>
                                         <a
-                                            href="https://github.com/Turkeyseo/headless-wordpress"
+                                            href="https://github.com/Turkeyseo/headlesswordpress"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className={styles.installButton}
@@ -1841,7 +1841,7 @@ export default function DashboardClient() {
                                     </div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                         <span style={{ color: 'var(--manager-muted)' }}>Repository</span>
-                                        <a href="https://github.com/Turkeyseo/headless-wordpress" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent)' }}>
+                                        <a href="https://github.com/Turkeyseo/headlesswordpress" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent-text)' }}>
                                             GitHub
                                         </a>
                                     </div>
@@ -1877,7 +1877,7 @@ export default function DashboardClient() {
                                     <p style={{ fontSize: '0.9rem', color: 'var(--manager-muted)', marginBottom: '1rem' }}>
                                         Create forms in WordPress and use them in your headless site.
                                     </p>
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <strong style={{ display: 'block', marginBottom: '0.5rem' }}>Integration Guide:</strong>
                                         <ol style={{ paddingLeft: '1.25rem', margin: '0', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                             <li>Create a form in WordPress Admin (Contact &gt; Contact Forms).</li>
@@ -1898,7 +1898,7 @@ export default function DashboardClient() {
                                     <p style={{ fontSize: '0.9rem', color: 'var(--manager-muted)', marginBottom: '1rem' }}>
                                         Full support for native WordPress commenting system.
                                     </p>
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <p style={{ margin: 0 }}>
                                             Comments on your blog posts are automatically fetched from WordPress.
                                             When a visitor leaves a comment on this headless site, it is sent to your WordPress dashboard for moderation (unless you allow anonymous comments).
@@ -2014,7 +2014,7 @@ export default function DashboardClient() {
                                     </label>
                                 </div>
                                 {config?.plugins?.acf?.enabled && (
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', color: '#16a34a' }}>
                                             <CheckCircle size={16} />
                                             <span>Active: Custom fields will be fetched via REST API and displayed on post details.</span>
@@ -2053,7 +2053,7 @@ export default function DashboardClient() {
                                     </label>
                                 </div>
                                 {config?.plugins?.seo?.enabled && (
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <div className={styles.formGroup} style={{ marginBottom: 0 }}>
                                             <label className="label">SEO Provider Plugin</label>
                                             <select
