@@ -3,10 +3,18 @@ import { getSiteConfig } from '@/lib/config';
 import { getPosts, getCategories, getPages, getTags } from '@/lib/wordpress';
 import { getSiteUrl } from '@/lib/seo';
 
-// Regenerate hourly. Without this the sitemap is prerendered once at build
-// time and then frozen — posts published afterwards never appear in it, which
-// is the single most common reason a headless site stops getting indexed.
-export const revalidate = 3600;
+// Build the sitemap per request.
+//
+// As a prerendered route it was generated once at build time and then frozen,
+// so posts published afterwards never appeared. Plain ISR is not enough
+// either: the build-time copy is still what gets served until the first
+// revalidation, and it captures whatever NEXT_PUBLIC_SITE_URL was set during
+// the build — a container that supplies the origin only at runtime would
+// publish a sitemap full of localhost URLs for an hour after every deploy.
+//
+// Crawlers fetch this a handful of times a day and the content costs one
+// GraphQL query per content type, so resolving it live is the cheaper trade.
+export const dynamic = 'force-dynamic';
 
 const MAX_POSTS = 1000;
 

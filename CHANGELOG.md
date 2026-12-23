@@ -55,6 +55,10 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   Google indexes those as soft 404s; both now return a real 404.
 - `sitemap.xml` was prerendered once at build time and then frozen, so posts
   published afterwards never appeared in it.
+- `robots.txt` and `sitemap.xml` captured `NEXT_PUBLIC_SITE_URL` at build time,
+  so a deployment that supplies the origin only at runtime (containers, plain
+  Node hosts) served a `robots.txt` advertising a localhost sitemap and a
+  sitemap full of localhost URLs. Both now resolve the origin per request.
 
 ### Added
 - **Structured data (JSON-LD)** across the site: `Organization` + `WebSite`
