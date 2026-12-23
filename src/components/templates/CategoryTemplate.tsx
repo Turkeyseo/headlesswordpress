@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import { SiteConfig } from '@/lib/config-types';
 import { WPCategory, WPPost, WPTag } from '@/lib/wordpress';
@@ -49,23 +48,6 @@ export default function CategoryTemplate({ category, posts, config, type = 'Cate
                 )}
             </main>
 
-            <Footer config={config} />
-        </div>
-    );
-}
-
-// Helper for "Not Found" state if category is missing but logic passed here (rare)
-export function CategoryNotFound({ config }: { config: SiteConfig }) {
-    return (
-        <div className={styles.categoryPage}>
-            <Header config={config} />
-            <main className={styles.pageContent}>
-                <div className={styles.notFound}>
-                    <h1 className={styles.notFoundTitle}>Category Not Found</h1>
-                    <p className={styles.notFoundDesc}>This category doesn&apos;t exist.</p>
-                    <Link href="/" className="btn btn-primary">Back to Home</Link>
-                </div>
-            </main>
             <Footer config={config} />
         </div>
     );

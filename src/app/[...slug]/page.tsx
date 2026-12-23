@@ -16,7 +16,7 @@ import Footer from '@/components/layout/Footer';
 import PostCard from '@/components/ui/PostCard';
 import Comments from '@/components/ui/Comments';
 import AcfRenderer from '@/components/ui/AcfRenderer';
-import CategoryTemplate, { CategoryNotFound } from '@/components/templates/CategoryTemplate';
+import CategoryTemplate from '@/components/templates/CategoryTemplate';
 import AdUnit from '@/components/AdUnit';
 import JsonLd from '@/components/JsonLd';
 import {
@@ -38,6 +38,53 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const slugSegments = Array.isArray(resolvedParams.slug) ? resolvedParams.slug : [resolvedParams.slug];
     const slug = slugSegments[slugSegments.length - 1];
     const config = getSiteConfig();
+
+    // Archive URLs are handled by the renderer below but were missing here, so
+    // /tag/<slug> fell through to the "nothing matched" fallback: a tag archive
+    // rendered its posts while reporting `Not Found`, `noindex, nofollow` and a
+    // canonical pointing at the site root -- and the sitemap advertises those
+    // same URLs, so crawlers were told to fetch a page and then to ignore it.
+    //
+    // /category/<slug> was unaffected on the default base because it has its own
+    // route with its own metadata; this branch covers a custom `categoryBase`,
+    // which only the catch-all serves.
+    const archiveBase = slugSegments.length === 2 ? slugSegments[0] : undefined;
+
+    if (config.wordpressUrl && archiveBase && archiveBase === config.seo?.categoryBase) {
+        const categories = await getCategories(config.wordpressUrl);
+        const category = categories.find((c) => c.slug === slugSegments[1]);
+        if (category) {
+            const description = clampDescription(
+                category.description || `Browse posts in ${category.name}`
+            );
+            const url = `/${archiveBase}/${category.slug}`;
+            return {
+                title: category.name,
+                description,
+                alternates: { canonical: url },
+                openGraph: { type: 'website', title: category.name, description, url },
+                twitter: { card: 'summary', title: category.name, description },
+            };
+        }
+    }
+
+    if (config.wordpressUrl && archiveBase && archiveBase === config.seo?.tagBase) {
+        const tags = await getTags(config.wordpressUrl);
+        const tag = tags.find((t) => t.slug === slugSegments[1]);
+        if (tag) {
+            const description = clampDescription(
+                tag.description || `Browse posts tagged ${tag.name}`
+            );
+            const url = `/${archiveBase}/${tag.slug}`;
+            return {
+                title: tag.name,
+                description,
+                alternates: { canonical: url },
+                openGraph: { type: 'website', title: tag.name, description, url },
+                twitter: { card: 'summary', title: tag.name, description },
+            };
+        }
+    }
 
     // Locally authored pages take precedence in the renderer below, so they
     // must be resolved first here too -- otherwise a local page sharing a slug
@@ -196,9 +243,12 @@ export default async function SlugPage({ params }: PageProps) {
                 categoryId: category.databaseId,
             });
             return <CategoryTemplate category={category} posts={posts} config={config} />;
-        } else {
-            return <CategoryNotFound config={config} />;
         }
+
+        // Returning a "not found" component here answered HTTP 200, which
+        // Search Console records as a soft 404. The dedicated /category route
+        // already calls notFound(); this one had been left behind.
+        notFound();
     }
 
     // CHECK FOR CUSTOM TAG BASE
@@ -213,9 +263,9 @@ export default async function SlugPage({ params }: PageProps) {
                 tagSlugIn: [tagSlug],
             });
             return <CategoryTemplate category={tag} posts={posts} config={config} type="Tag" />;
-        } else {
-            return <CategoryNotFound config={config} />;
         }
+
+        notFound();
     }
 
     // Try to find post first

@@ -10,6 +10,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Tag archives told search engines not to index them. The catch-all route
+  serves `/<tagBase>/<slug>` and rendered the posts correctly, but
+  `generateMetadata` had no branch for it, so the page reported the
+  `Not Found` title, `noindex, nofollow` and a canonical pointing at the site
+  root -- while `sitemap.xml` advertised the very same URLs. Archive metadata
+  is now resolved first, mirroring the renderer, for both the tag base and a
+  custom category base. (The default `/category/<slug>` was unaffected; it has
+  its own route with its own metadata.)
+- An unknown tag or category under those bases answered HTTP 200 with a
+  "not found" body -- a soft 404, which Search Console records as such. Both
+  branches now call `notFound()`, as the dedicated category route already did.
+
+
 - Config merging refuses `__proto__`, `constructor` and `prototype` as keys.
   `JSON.parse` creates a real own property for `__proto__`, so an update parsed
   from a request body could carry one, and assigning it with bracket notation
