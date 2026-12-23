@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Three settings the site honours had no field in any screen: `footerText`,
+  which the footer renders, and `homeTemplate` and `homeCategory`, which decide
+  how the homepage is laid out and which category it draws from. The type
+  declared them and the server action allowed them, so the only way to change
+  them was to hand-edit `site-config.json` -- the file the docs tell operators
+  to keep out of version control. They are on the General tab now.
+
+
 - `robots.txt` emitted a malformed `Host` directive. Next writes that field
   verbatim, and the directive takes a bare hostname, so the app published
   `Host: https://example.com`. Google has never documented it and Yandex's

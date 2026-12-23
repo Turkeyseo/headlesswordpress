@@ -108,6 +108,13 @@ export default function DashboardClient() {
     // Form states
     const [siteName, setSiteName] = useState('');
     const [logoUrl, setLogoUrl] = useState('');
+    // These three were readable by the front end and settable by the server
+    // action, but no screen offered them, so changing them meant hand-editing
+    // site-config.json -- the file the docs tell operators to keep out of
+    // version control.
+    const [footerText, setFooterText] = useState('');
+    const [homeTemplate, setHomeTemplate] = useState<'grid' | 'list' | 'magazine'>('grid');
+    const [homeCategory, setHomeCategory] = useState(0);
     const [colors, setColors] = useState<ThemeColors | undefined>(undefined);
     const [headerCta, setHeaderCta] = useState<{ text: string; url: string } | undefined>(undefined);
     const [gaId, setGaId] = useState('');
@@ -253,6 +260,9 @@ export default function DashboardClient() {
             setLogoUrl(cfg.logoUrl);
             setColors(cfg.colors);
             setLanguage(cfg.language);
+            setFooterText(cfg.footerText || '');
+            setHomeTemplate(cfg.homeTemplate || 'grid');
+            setHomeCategory(cfg.homeCategory || 0);
             setGaId(cfg.gaId || '');
             setAds(cfg.ads || defaultAdSlots);
             setPrimaryMenu(cfg.menus.primary || []);
@@ -368,6 +378,9 @@ export default function DashboardClient() {
                 logoUrl,
                 ...(colors && { colors }),
                 language,
+                footerText,
+                homeTemplate,
+                homeCategory,
                 gaId: gaId || undefined,
                 homepageSections,
                 ads,
@@ -675,6 +688,49 @@ export default function DashboardClient() {
                                                 onChange={(e) => setSiteName(e.target.value)}
                                                 placeholder="My Awesome Site"
                                             />
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className="label" htmlFor="footerText">Footer Text</label>
+                                            <input
+                                                id="footerText"
+                                                type="text"
+                                                className="input"
+                                                value={footerText}
+                                                onChange={(e) => setFooterText(e.target.value)}
+                                                placeholder={`\u00a9 ${new Date().getFullYear()} ${siteName || 'My Site'}`}
+                                            />
+                                            <p className={styles.helperText}>Shown in the site footer.</p>
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className="label" htmlFor="homeTemplate">Homepage Layout</label>
+                                            <select
+                                                id="homeTemplate"
+                                                className="input"
+                                                value={homeTemplate}
+                                                onChange={(e) => setHomeTemplate(e.target.value as 'grid' | 'list' | 'magazine')}
+                                            >
+                                                <option value="grid">Grid</option>
+                                                <option value="list">List</option>
+                                                <option value="magazine">Magazine</option>
+                                            </select>
+                                            <p className={styles.helperText}>How the latest posts are arranged on the homepage.</p>
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className="label" htmlFor="homeCategory">Homepage Category</label>
+                                            <select
+                                                id="homeCategory"
+                                                className="input"
+                                                value={homeCategory}
+                                                onChange={(e) => setHomeCategory(parseInt(e.target.value, 10) || 0)}
+                                            >
+                                                <option value={0}>All categories</option>
+                                                {categories.map((category) => (
+                                                    <option key={category.databaseId} value={category.databaseId}>
+                                                        {category.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <p className={styles.helperText}>Limit the homepage to one category, or show every post.</p>
                                         </div>
                                         <div className={styles.formGroup}>
                                             <label className="label">Logo</label>
