@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Seven WCAG AA contrast failures on the install wizard and the manager login
+  screen -- the first two pages an operator sees, and the two never audited.
+  Hint text at 3.4:1, the page footer at 2.8:1, the wizard's step indicator at
+  3.0:1 and its labels at 3.4:1, and the login screen's back link at 3.3:1, all
+  against a 4.5:1 requirement. The WPGraphQL link in the hint text was also
+  distinguishable from the paragraph around it by colour alone, at 1.3:1, and is
+  now underlined.
+
+
 - Twelve class names were referenced from components with no rule behind them,
   so `styles.x` was `undefined` and the elements rendered unstyled. The manager
   carried the standard toggle-switch markup at two places with no CSS for it, so
