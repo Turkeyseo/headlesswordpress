@@ -106,7 +106,14 @@ export function toPlainText(html: string | undefined | null): string {
         .trim();
 }
 
-/** Clamp a description to a length search engines will actually display. */
+/**
+ * Clamp a description to a length search engines will actually display.
+ *
+ * This decodes entities itself, via `toPlainText`. Do NOT pass it text that has
+ * already been through `toPlainText`: decoding twice unescapes nested entities
+ * a second time, so a `&amp;lt;` that should stay visible as "&lt;" collapses
+ * into a literal "<". Pass the raw HTML straight in.
+ */
 export function clampDescription(text: string, max = 160): string {
     const plain = toPlainText(text);
     if (plain.length <= max) return plain;
@@ -196,7 +203,10 @@ export function buildBreadcrumbSchema(
         itemListElement: items.map((item, index) => ({
             '@type': 'ListItem',
             position: index + 1,
-            name: item.name,
+            // Titles arrive HTML-encoded from WordPress; Google renders the
+            // breadcrumb label verbatim, so "Tom &amp; Jerry" would be shown
+            // with the entity visible.
+            name: toPlainText(item.name),
             item: absoluteUrl(item.path),
         })),
     };
@@ -226,7 +236,8 @@ export function buildArticleSchema(post: WPPost, config: SiteConfig): JsonLd {
         publisher: { '@id': `${siteUrl}/#organization` },
     };
 
-    const description = post.seo?.metaDesc || toPlainText(post.excerpt);
+    // Raw HTML in, decoded once by clampDescription.
+    const description = post.seo?.metaDesc || post.excerpt;
     if (description) schema.description = clampDescription(description);
 
     if (image) {
@@ -266,7 +277,7 @@ export function buildWebPageSchema(page: WPPage, config: SiteConfig): JsonLd {
         isPartOf: { '@id': `${siteUrl}/#website` },
     };
 
-    const description = page.seo?.metaDesc || toPlainText(page.content);
+    const description = page.seo?.metaDesc || page.content;
     if (description) schema.description = clampDescription(description);
     if (page.date) schema.datePublished = page.date;
 

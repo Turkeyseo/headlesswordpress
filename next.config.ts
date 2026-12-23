@@ -52,6 +52,17 @@ function buildRemotePatterns(): RemotePattern[] {
     'secure.gravatar.com',
     '**.gravatar.com',
     'images.unsplash.com', // used by the bundled default homepage sections
+
+    // Jetpack's image CDN (Photon). WordPress rewrites attachment URLs to
+    // these hosts whenever Jetpack's Site Accelerator is on, which is very
+    // common. next/image THROWS on an unconfigured host rather than degrading,
+    // so an unlisted media host takes down every post page with a 500 — not a
+    // broken image. These are part of WordPress.com's own infrastructure.
+    'i0.wp.com',
+    'i1.wp.com',
+    'i2.wp.com',
+    'i3.wp.com',
+    '**.files.wordpress.com',
   ]);
 
   // Allow operators to whitelist additional image hosts.

@@ -171,3 +171,33 @@ describe('toPlainText entity decoding', () => {
         assert.equal(toPlainText('&copy;'), '&copy;');
     });
 });
+
+describe('description and breadcrumb entity handling', () => {
+    test('clampDescription decodes once when given raw HTML', () => {
+        // buildArticleSchema used to call toPlainText AND clampDescription, and
+        // clampDescription decodes internally — so nested entities were
+        // unescaped twice and "&amp;lt;" collapsed to a literal "<".
+        assert.equal(
+            clampDescription('<p>An &amp; intro, with &amp;lt; kept escaped.</p>'),
+            'An & intro, with &lt; kept escaped.'
+        );
+    });
+
+    test('article description is decoded exactly once end to end', () => {
+        const schema = buildArticleSchema(
+            {
+                title: 'T', slug: 't', date: '2026-01-01T00:00:00',
+                excerpt: '<p>&amp;lt; stays escaped</p>',
+            } as never,
+            { siteName: 'S' } as never
+        ) as Record<string, string>;
+        assert.equal(schema.description, '&lt; stays escaped');
+    });
+
+    test('breadcrumb names are decoded for display', () => {
+        const schema = buildBreadcrumbSchema([
+            { name: 'Tom &amp; Jerry', path: '/tom' },
+        ]) as { itemListElement: { name: string }[] };
+        assert.equal(schema.itemListElement[0].name, 'Tom & Jerry');
+    });
+});

@@ -23,7 +23,6 @@ import {
     buildWebPageSchema,
     buildBreadcrumbSchema,
     clampDescription,
-    toPlainText,
 } from '@/lib/seo';
 import styles from './slug.module.css';
 import { getLocalPages } from '@/lib/actions';
@@ -48,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     if (post) {
         const description = clampDescription(
-            post.seo?.metaDesc || toPlainText(post.excerpt)
+            post.seo?.metaDesc || post.excerpt
         );
         const image =
             post.seo?.opengraphImage?.sourceUrl || post.featuredImage?.node?.sourceUrl;
@@ -84,7 +83,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
     if (page) {
         const description = clampDescription(
-            page.seo?.metaDesc || toPlainText(page.content)
+            page.seo?.metaDesc || page.content
         );
         const image = page.seo?.opengraphImage?.sourceUrl || page.featuredImage?.node?.sourceUrl;
 
