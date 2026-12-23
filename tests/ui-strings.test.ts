@@ -5,13 +5,13 @@ import { getUiStrings, UI_STRING_DEFAULTS } from '../src/lib/ui-strings.ts';
 describe('getUiStrings', () => {
     test('falls back to the defaults when nothing is configured', () => {
         const s = getUiStrings({});
-        assert.equal(s.readMore, 'Read More');
+        assert.equal(s.relatedPosts, 'Related Posts');
         assert.equal(s.readingTime, 'min read');
     });
 
     test('uses configured values', () => {
-        const s = getUiStrings({ uiStrings: { ...UI_STRING_DEFAULTS, readMore: 'Devamını oku' } });
-        assert.equal(s.readMore, 'Devamını oku');
+        const s = getUiStrings({ uiStrings: { ...UI_STRING_DEFAULTS, latestPosts: 'Son Yazılar' } });
+        assert.equal(s.latestPosts, 'Son Yazılar');
         assert.equal(s.relatedPosts, 'Related Posts', 'untouched strings keep their default');
     });
 
@@ -21,7 +21,7 @@ describe('getUiStrings', () => {
     });
 
     test('always returns every key, so no call site can render undefined', () => {
-        const s = getUiStrings({ uiStrings: { readMore: 'x' } as never });
+        const s = getUiStrings({ uiStrings: { latestPosts: 'x' } as never });
         for (const key of Object.keys(UI_STRING_DEFAULTS)) {
             assert.equal(typeof s[key as keyof typeof s], 'string', `${key} missing`);
         }

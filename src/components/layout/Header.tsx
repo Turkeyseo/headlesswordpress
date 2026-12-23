@@ -104,6 +104,17 @@ export default function Header({ config }: HeaderProps) {
                             <span className={styles.topBarText}>
                                 {config.topBar?.statusText}
                             </span>
+                            {/* The manager has always edited these two fields and the bar
+                                never rendered the link, so the label and URL an operator
+                                typed went nowhere. */}
+                            {config.topBar?.statusLinkUrl && config.topBar?.statusLinkText && (
+                                <Link
+                                    href={config.topBar.statusLinkUrl}
+                                    className={styles.topBarLink}
+                                >
+                                    {config.topBar.statusLinkText}
+                                </Link>
+                            )}
                         </div>
                         <div className={styles.socialLinks}>
                             {(config.socialLinks || []).map((social, index) => {

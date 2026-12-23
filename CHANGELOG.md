@@ -10,6 +10,22 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Post cards linked to a 404 on any WordPress whose permalinks are not plain
+  post names. `PostCard` preferred WordPress's own `uri`, which on a dated
+  structure is `/2026/03/04/a-post/` -- a path this app does not serve. The
+  menu editor's page picker offered the same URLs for operators to put in
+  menus. Both now use `/<slug>`, which is what the route, the sitemap and the
+  canonical have always used, and `tests/link-targets.test.ts` fails if a link
+  is built from `uri` again.
+- The top bar's link label and URL were editable in the manager and the bar
+  rendered neither, so what an operator typed went nowhere. The bar now shows
+  the link when both are set.
+- `uiStrings.readMore` was offered and never rendered: the whole post card is a
+  link, so there is no read-more element to label. The string is gone rather
+  than offered and ignored. `SiteConfig.uiStrings` also repeated the key list a
+  third time; it now refers to the one in `ui-strings.ts`.
+
+
 - Every post was served at unlimited URLs. The catch-all route resolves a post
   by the last path segment, so `/blog/a-post`, `/2026/03/04/a-post` and
   `/a/b/c/d/e/a-post` all returned 200 with the post's content. The canonical

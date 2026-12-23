@@ -456,20 +456,14 @@ export interface SiteConfig {
         };
     };
     ads?: AdSlot[];
-    uiStrings?: {
-        readMore: string;
-        relatedPosts: string;
-        latestPosts: string;
-        categories: string;
-        tags: string;
-        share: string;
-        search: string;
-        searchPlaceholder: string;
-        noResults: string;
-        loadMore: string;
-        readingTime: string;
-        author: string;
-    };
+    /**
+     * Interface strings, as far as the operator has set them. The key list lives
+     * once, in ui-strings.ts: this used to repeat it, so the type, the defaults
+     * and the manager's fields were three lists kept in step by hand -- and they
+     * were not in step. Every key is optional because an older config carries
+     * only what it was saved with, and a key that is gone is simply ignored.
+     */
+    uiStrings?: Partial<import('./ui-strings.ts').UiStrings>;
 }
 
 export interface AdSlot {

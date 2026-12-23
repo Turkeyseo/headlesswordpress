@@ -34,7 +34,11 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
 
     return (
         <article className={cardClass}>
-            <Link href={post.uri || `/${post.slug}`}>
+            {/* By slug, not by WordPress's `uri`. On a site with a dated permalink
+                structure `uri` is /2026/03/04/a-post/, which this app does not serve:
+                it answers a post at /<slug> only, so every card linked to a 404.
+                The sitemap and the canonical have always used the slug. */}
+            <Link href={`/${post.slug}`}>
                 <div className={styles.cardImage}>
                     {post.featuredImage?.node?.sourceUrl ? (
                         <SafeImage

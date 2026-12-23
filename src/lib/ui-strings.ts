@@ -10,7 +10,10 @@ import type { SiteConfig } from './config-types.ts';
  * advertises editable interface strings for the languages it ships.
  */
 export const UI_STRING_DEFAULTS = {
-    readMore: 'Read More',
+    // `readMore` was here and nothing rendered it: PostCard wraps the whole
+    // card in a link, so there is no read-more element to label. Adding one is a
+    // design decision, not a fix, so the string is gone rather than offered and
+    // ignored.
     relatedPosts: 'Related Posts',
     latestPosts: 'Latest Posts',
     categories: 'Categories',
@@ -46,7 +49,6 @@ export const UI_STRING_DEFAULTS = {
  * thirteen strings while the site read more than that.
  */
 export const UI_STRING_LABELS: Record<keyof typeof UI_STRING_DEFAULTS, string> = {
-    readMore: 'Read More',
     relatedPosts: 'Related Posts',
     latestPosts: 'Latest Posts',
     categories: 'Categories',

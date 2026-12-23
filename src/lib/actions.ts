@@ -484,7 +484,9 @@ export async function getWordPressPagesList(): Promise<{ id: string; title: stri
             id: String(p.databaseId),
             title: p.title,
             slug: p.slug,
-            link: p.uri || '',
+            // The URL this app serves, not WordPress's own: a dated `uri` put
+            // into a menu by the picker below would link visitors to a 404.
+            link: p.slug ? `/${p.slug}` : '',
             date: p.date || ''
         }));
     } catch (error) {
