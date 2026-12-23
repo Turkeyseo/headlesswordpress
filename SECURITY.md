@@ -171,6 +171,33 @@ The alert should therefore be resolved in one of two ways, not by configuration:
   and only helps deployments that resolve names locally, so it is a deployment
   decision rather than a drive-by fix.
 
+### The legacy password hash CodeQL reports
+
+`js/insufficient-password-hash` is reported against the SHA-256 call in
+`verifyPassword`, and the query is right about what it sees: a single
+unsalted round of SHA-256 is not a password hash.
+
+It is not what any password gets. New passwords are hashed with scrypt and a
+random 16-byte salt. That line exists only so an installation created before
+the scrypt format can sign in once: when a legacy digest matches,
+`verifyPassword` returns `needsUpgrade: true`, and the login action re-hashes
+the password with scrypt and persists it immediately. The branch is dead for
+that install from then on. Removing it instead would lock those owners out of
+their own dashboards with no way back in.
+
+The line is also now only reached for a value shaped like that digest
+(64 hex characters), so a malformed config value no longer causes a hash to be
+derived for a comparison that cannot succeed.
+
+Worth knowing how this alert appeared: the code is unchanged and predates it.
+It used to live in `auth.ts`, which imports `next/headers`; CodeQL reported
+nothing there. Moving it to `auth-crypto.ts` -- a module with no Next.js
+imports, so that the test runner could reach it -- is what made it visible.
+Making the security core testable made it analysable at the same time, which is
+an argument for both.
+
+Dismiss the single alert with a pointer here, not the rule.
+
 ### Old secrets left behind by in-app updates
 
 Updating from the dashboard runs `git stash --include-untracked` before it

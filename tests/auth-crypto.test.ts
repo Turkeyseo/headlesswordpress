@@ -114,3 +114,19 @@ test('generateSessionSecret returns 32 random bytes as hex', () => {
     assert.match(a, /^[0-9a-f]{64}$/);
     assert.notEqual(a, generateSessionSecret());
 });
+
+test('does not attempt a legacy comparison against a malformed stored value', () => {
+    // Anything that is neither the scrypt format nor a 64-char hex digest is a
+    // broken config value, not a password hash. Deriving one to compare against
+    // it cannot succeed, so the work is skipped.
+    for (const stored of ['not-a-hash', 'z'.repeat(64), 'abc123', '0'.repeat(63)]) {
+        assert.deepEqual(
+            verifyPassword('anything', stored),
+            { valid: false, needsUpgrade: false },
+            stored.slice(0, 12)
+        );
+    }
+    // A real legacy digest still works.
+    const legacy = createHash('sha256').update('pw').digest('hex');
+    assert.equal(verifyPassword('pw', legacy).valid, true);
+});

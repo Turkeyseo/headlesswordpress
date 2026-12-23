@@ -48,7 +48,21 @@ export function verifyPassword(
         return { valid, needsUpgrade: false };
     }
 
-    // Legacy: unsalted single-round SHA-256 hex digest.
+    // Legacy: unsalted single-round SHA-256 hex digest, kept only so an install
+    // made before the scrypt format can still log in once -- `needsUpgrade`
+    // then tells the caller to re-hash and persist the stronger form, which
+    // actions.ts does on the spot.
+    //
+    // CodeQL flags this line (js/insufficient-password-hash) and is right about
+    // what it sees: SHA-256 is not a password hash. It is not what new
+    // passwords get, and this branch disappears from an install the first time
+    // its owner signs in. See SECURITY.md.
+    //
+    // Only attempt it for something actually shaped like that digest. Anything
+    // else is a malformed or truncated config value, and deriving a hash to
+    // compare against it just burns CPU on a request that cannot succeed.
+    if (!/^[0-9a-f]{64}$/i.test(stored)) return { valid: false, needsUpgrade: false };
+
     const legacy = createHash('sha256').update(password).digest('hex');
     const a = Buffer.from(legacy);
     const b = Buffer.from(stored);
