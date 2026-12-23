@@ -38,6 +38,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- An image in a **gallery** block with a src `next/image` cannot take still
+  returned HTTP 500 for the whole page: the earlier fix covered the single-image
+  branch only. The check now sits in `ImageWithLightbox`, where `next/image` is
+  actually reached from, so every caller is covered.
+- An image from a host that is not in `images.remotePatterns` also returned
+  HTTP 500 for the whole page, rather than a broken thumbnail — `next/image`
+  throws on an unlisted host during render. Content pasted from another domain,
+  an old site or a third-party CDN is ordinary editorial behaviour, so such
+  images now render as a plain `<img>` and the page keeps working.
+- The list of optimizable image hosts lived only in `next.config.ts`, which is
+  evaluated at build time. It now lives in `src/lib/image-hosts.ts` and both the
+  config and the content renderer read it, so the render-time decision cannot
+  drift from what the optimizer will accept.
 - Heading anchors were unusable in most of the languages this project ships.
   `generateSlug()` stripped everything outside `[a-z0-9\s-]`, so a Russian or
   Chinese heading slugged to an empty string and an Arabic one to `-`; several

@@ -4,6 +4,7 @@ import { Element, Text, domToReact, HTMLReactParserOptions, DOMNode } from 'html
 import ImageWithLightbox from '@/components/ui/ImageWithLightbox';
 import GalleryGrid, { GalleryImage } from '@/components/ui/GalleryGrid';
 import { isOptimizableSrc } from '@/lib/image-src';
+import { isOptimizableImageHost } from '@/lib/image-hosts';
 
 /**
  * Extracts column count from gallery classes
@@ -33,11 +34,30 @@ function findAllImages(node: DOMNode): Element[] {
 }
 
 /**
+ * Whether this src can go to `next/image` at all.
+ *
+ * It throws — during render, so the page 500s — both on a src it cannot parse
+ * and on a host missing from `images.remotePatterns`. Content referencing
+ * another domain is ordinary, so such images render as a plain `<img>`.
+ */
+function canOptimize(src: string): boolean {
+    if (!isOptimizableSrc(src)) return false;
+    if (src.startsWith('/')) return true; // same-origin, always fine
+    try {
+        return isOptimizableImageHost(new URL(src).hostname);
+    } catch {
+        return false;
+    }
+}
+
+/**
  * Extracts image data from an img node
  */
 function extractImageData(img: Element): GalleryImage {
+    const src = img.attribs.src || '';
     return {
-        src: img.attribs.src || '',
+        src,
+        unoptimized: !canOptimize(src),
         alt: img.attribs.alt || '',
         width: img.attribs.width ? parseInt(img.attribs.width) : 800,
         height: img.attribs.height ? parseInt(img.attribs.height) : 600
@@ -125,7 +145,7 @@ export const gutenbergOptions: HTMLReactParserOptions = {
             const h = height ? parseInt(height) : 600;
 
             // A src next/image cannot take would throw and 500 the page.
-            if (!isOptimizableSrc(src)) {
+            if (!canOptimize(src)) {
                 return (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img

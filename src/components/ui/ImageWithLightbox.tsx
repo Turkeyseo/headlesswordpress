@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { X } from 'lucide-react';
+import { isOptimizableSrc } from '@/lib/image-src';
 
 // Stable no-op subscription: the snapshot never changes after hydration, so we
 // only need it to read true on the client and false on the server.
@@ -17,6 +18,8 @@ interface ImageWithLightboxProps {
     className?: string;
     style?: React.CSSProperties;
     sizes?: string;
+    /** Skip next/image entirely (unlisted host, or a src it cannot take). */
+    unoptimized?: boolean;
 }
 
 /**
@@ -30,7 +33,8 @@ export default function ImageWithLightbox({
     height,
     className,
     style,
-    sizes
+    sizes,
+    unoptimized
 }: ImageWithLightboxProps) {
     const [isOpen, setIsOpen] = useState(false);
     // Client-only flag (replaces the mounted-state-in-effect pattern). Renders
@@ -63,6 +67,34 @@ export default function ImageWithLightbox({
             return () => document.removeEventListener('keydown', handleKeyDown);
         }
     }, [isOpen, handleKeyDown]);
+
+    // `next/image` throws both on a src it cannot parse and on a host that is
+    // not in `images.remotePatterns` — a relative path such as
+    // `images/photo.jpg`, a protocol-relative `//cdn/...`, a data: URI — and the
+    // throw happens during render, so one such image in a post returns HTTP 500
+    // for the whole page. WordPress content carries these routinely. Degrade to
+    // a plain img instead; the guard sits here rather than at the call sites
+    // because this component is where next/image is reached from.
+    //
+    // Placed after the hooks above, which must run unconditionally.
+    if (unoptimized || !isOptimizableSrc(src)) {
+        return (
+            <div
+                className={`relative overflow-hidden rounded-lg ${className || ''}`}
+                style={{ ...style, width: '100%', height: 'auto' }}
+            >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                    src={src}
+                    alt={alt}
+                    width={width}
+                    height={height}
+                    className="w-full h-auto"
+                    style={{ width: '100%', height: 'auto' }}
+                />
+            </div>
+        );
+    }
 
     // Server-side render fallback
     if (!mounted) {
