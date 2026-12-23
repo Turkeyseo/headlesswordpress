@@ -39,6 +39,13 @@ Re-run the script after changing them so the file stays the source of truth.
 
 ### awesome-nextjs — ready to submit
 
+Run `bash scripts/submit-to-awesome-nextjs.sh`. It forks the list, inserts the
+entry below into the Boilerplates section, shows you the diff and waits for
+confirmation before pushing, then opens the pull request with the commit body
+upstream requires. A Claude Code cloud session cannot do this itself: forking is
+a GitHub write path that the session proxy refuses.
+
+
 <https://github.com/unicodeveloper/awesome-nextjs> (~11k stars, active, no
 minimum-stars requirement). Submit into the **Boilerplates** section, which
 already carries headless-CMS starters but no WordPress entry.
