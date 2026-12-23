@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- One `&` in a slug made the whole sitemap invalid. Next writes sitemap entries
+  with no escaping -- `content += `<loc>${item.url}</loc>`` in
+  `resolve-route-data.js` -- so a post slugged `kahve-&-cay` produced a document
+  an XML parser rejects, and a crawler that rejects a sitemap rejects every URL
+  in it. Slugs and the category/tag bases are now percent-encoded, which is what
+  the RSS feed has always done with the same values. Measured against the
+  running production server before and after.
+
+
 - One stray control character killed the whole RSS feed. XML 1.0 forbids most
   control characters anywhere in a document, CDATA included, so a post carrying
   a U+0000 or U+0008 -- what content pasted from a word processor or migrated

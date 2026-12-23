@@ -21,6 +21,23 @@ export const dynamic = 'force-dynamic';
 // runaway crawl, not a view of how big a site is expected to be.
 const MAX_URLS_PER_TYPE = 5000;
 
+/**
+ * Percent-encode one path segment.
+ *
+ * Next writes sitemap entries with no escaping at all -- see
+ * `next/dist/build/webpack/loaders/metadata/resolve-route-data.js`, which does
+ * `content += `<loc>${item.url}</loc>`` -- so escaping is this file's job. A
+ * slug carrying an `&` or a `<` otherwise makes the document not well-formed
+ * and a crawler rejects the WHOLE sitemap, not the one URL. Checked with an XML
+ * parser: `<loc>https://site/kahve-&-cay</loc>` fails, the percent-encoded form
+ * parses.
+ *
+ * The dynamic route reads only the last path segment, so a slug is one segment
+ * and encoding the slash away cannot break a real URL. This matches the RSS
+ * feed, which has always encoded its links.
+ */
+const seg = (value: string): string => encodeURIComponent(value);
+
 /** Coerce a WordPress date into a valid Date, falling back to now. */
 function safeDate(value: string | undefined): Date {
     if (!value) return new Date();
@@ -46,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // URL that answers 404 is worse than omitting it.
     for (const page of publishedOnly(await readLocalPages())) {
         entries.push({
-            url: `${baseUrl}/${page.slug}`,
+            url: `${baseUrl}/${seg(page.slug)}`,
             lastModified: safeDate(page.updatedAt),
             changeFrequency: 'monthly',
             priority: 0.7,
@@ -73,7 +90,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (postsResult.status === 'fulfilled') {
         for (const post of postsResult.value) {
             entries.push({
-                url: `${baseUrl}/${post.slug}`,
+                url: `${baseUrl}/${seg(post.slug)}`,
                 lastModified: safeDate(post.date),
                 changeFrequency: 'weekly',
                 priority: 0.8,
@@ -88,7 +105,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             // The homepage is already listed above.
             if (page.slug === 'index' || page.slug === 'home') continue;
             entries.push({
-                url: `${baseUrl}/${page.slug}`,
+                url: `${baseUrl}/${seg(page.slug)}`,
                 lastModified: safeDate(page.date),
                 changeFrequency: 'monthly',
                 priority: 0.7,
@@ -102,7 +119,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         for (const category of categoriesResult.value) {
             if (!category.count) continue; // empty archives are thin content
             entries.push({
-                url: `${baseUrl}/${categoryBase}/${category.slug}`,
+                url: `${baseUrl}/${seg(categoryBase)}/${seg(category.slug)}`,
                 lastModified: new Date(),
                 changeFrequency: 'weekly',
                 priority: 0.6,
@@ -116,7 +133,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         for (const tag of tagsResult.value) {
             if (!tag.count) continue;
             entries.push({
-                url: `${baseUrl}/${tagBase}/${tag.slug}`,
+                url: `${baseUrl}/${seg(tagBase)}/${seg(tag.slug)}`,
                 lastModified: new Date(),
                 changeFrequency: 'weekly',
                 priority: 0.4,
