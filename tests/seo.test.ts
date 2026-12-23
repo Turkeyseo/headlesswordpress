@@ -201,3 +201,37 @@ describe('description and breadcrumb entity handling', () => {
         assert.equal(schema.itemListElement[0].name, 'Tom & Jerry');
     });
 });
+
+describe('toPlainText tag removal', () => {
+    // The entity tests above were written while debugging a double-unescaping
+    // bug, and they cover that thoroughly. They only ever passed <p>, <b> and
+    // <i> through the stripping half, which is how a <[^>]*> regex survived
+    // here while the same regex was being replaced elsewhere in the project.
+    test('a script body is not description text', () => {
+        const html = '<script>var apiKey = "secret-123";</script><p>The real opening line.</p>';
+        assert.equal(toPlainText(html), 'The real opening line.');
+    });
+
+    test('a style block is not description text', () => {
+        const html = '<style>.hero{background:url(x)}</style><p>Real text.</p>';
+        assert.equal(toPlainText(html), 'Real text.');
+    });
+
+    test('an attribute containing > does not leak its tail', () => {
+        assert.equal(toPlainText('<a title="a > b">link</a> and more'), 'link and more');
+    });
+
+    test('adjacent blocks keep a word boundary', () => {
+        assert.equal(toPlainText('<p>one</p><p>two</p>'), 'one two');
+        assert.equal(toPlainText('<li>a</li><li>b</li>'), 'a b');
+    });
+
+    test('a meta description built from a post with an embed stays readable', () => {
+        const content = '<script src="x"></script><script>window.cfg={id:42};</script>'
+            + '<p>Headless WordPress means the editor stays where authors know it.</p>';
+        assert.equal(
+            clampDescription(content, 160),
+            'Headless WordPress means the editor stays where authors know it.'
+        );
+    });
+});

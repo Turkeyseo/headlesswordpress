@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Meta descriptions could contain script source. `toPlainText` in
+  `src/lib/seo.ts` stripped tags with a `<[^>]*>` regex, so a post carrying an
+  inline `<script>` or `<style>` had that body placed in
+  `<meta name="description">` -- the text a search engine shows. It now uses
+  the `stripHtml` scanner, which does not decode entities, so the single-pass
+  decode after it still runs exactly once.
+
+
 - Reading time counted markup as prose. `calculateReadingTime` stripped tags
   with a regex, so the body of a `<script>` or `<style>` block was words: a
   200-word post carrying an embed reported 9 minutes. It now uses the

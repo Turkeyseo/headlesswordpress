@@ -5,6 +5,7 @@
 // Every builder here emits schema.org JSON-LD that validates against the
 // Rich Results Test.
 
+import { stripHtml } from './utils.ts';
 import type { SiteConfig } from './config-types';
 import type { WPPost, WPCategory, WPPage } from './wordpress';
 
@@ -88,6 +89,15 @@ const HTML_ENTITIES: Record<string, string> = {
 /**
  * Remove HTML tags and decode entities – for descriptions and headlines.
  *
+ * Tags come out through `stripHtml`'s scanner, not a `<[^>]*>` regex. The
+ * regex ends a match at the first `>`, so the body of a `<script>` or
+ * `<style>` block became description text and an attribute containing `>`
+ * leaked its tail -- and this text goes into `<meta name="description">`,
+ * which is what a search engine shows.
+ *
+ * `stripHtml` does not decode entities, so chaining the two does not
+ * double-unescape.
+ *
  * Entities are decoded in a SINGLE pass. Decoding them with chained
  * `.replace()` calls double-unescapes: `&amp;lt;` becomes `&lt;` on the
  * `&amp;` pass and is then turned into `<` by the `&lt;` pass, so text that
@@ -96,8 +106,7 @@ const HTML_ENTITIES: Record<string, string> = {
  */
 export function toPlainText(html: string | undefined | null): string {
     if (!html) return '';
-    return html
-        .replace(/<[^>]*>/g, ' ')
+    return stripHtml(html)
         .replace(
             /&(?:nbsp|amp|lt|gt|quot|apos|hellip|#0?39|#8216|#8217|#8220|#8221|#8211|#8212);/g,
             (entity) => HTML_ENTITIES[entity] ?? entity
