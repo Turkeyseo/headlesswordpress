@@ -304,6 +304,9 @@ Contributions are genuinely welcome — bug reports, docs fixes and new homepage
 section types all help. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and note
 that participation is governed by our [Code of Conduct](CODE_OF_CONDUCT.md).
 
+Maintaining a fork or this repository? See [docs/MAINTAINERS.md](docs/MAINTAINERS.md)
+for the release checklist and repository metadata.
+
 ## Support
 
 - 🐛 [Issues](https://github.com/Turkeyseo/headlesswordpress/issues) — bugs and feature requests

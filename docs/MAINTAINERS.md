@@ -1,0 +1,108 @@
+# Maintainer notes
+
+Operational notes for whoever maintains this repository. Contributors should
+read [CONTRIBUTING.md](../CONTRIBUTING.md) instead.
+
+---
+
+## Repository metadata
+
+GitHub topics drive discovery through search and topic pages. They are recorded
+in [`scripts/set-github-metadata.sh`](../scripts/set-github-metadata.sh) so the
+intended values live in version control rather than only in clicked-in settings.
+
+```bash
+bash scripts/set-github-metadata.sh    # needs repository admin rights
+```
+
+Manual equivalent: repository home → the gear icon beside **About** → fill in
+Description and Topics.
+
+**Description**
+
+> Turn any WordPress site into a fast, SEO-ready Next.js front end. Headless
+> WordPress starter with WPGraphQL, an admin dashboard, homepage builder, live
+> theming, JSON-LD structured data and 80+ languages.
+
+**Topics** (20, GitHub's maximum)
+
+`wordpress` `headless-wordpress` `headless-cms` `nextjs` `react` `typescript`
+`wpgraphql` `graphql` `jamstack` `tailwindcss` `seo` `cms` `blog` `starter`
+`boilerplate` `app-router` `react-server-components` `nextjs-starter`
+`wordpress-nextjs` `website-builder`
+
+Re-run the script after changing them so the file stays the source of truth.
+
+---
+
+## Directory listings
+
+### awesome-nextjs — ready to submit
+
+<https://github.com/unicodeveloper/awesome-nextjs> (~11k stars, active, no
+minimum-stars requirement). Submit into the **Boilerplates** section, which
+already carries headless-CMS starters but no WordPress entry.
+
+Its `CONTRIBUTING.md` requires: one suggestion per pull request, title-case
+name, entry formatted as `[Name](link) - Description.`, a description starting
+with a capital and ending with a period, and **a link to the repository in the
+commit message body**.
+
+Entry line, matching that format:
+
+```markdown
+- [Headless WordPress Starter](https://github.com/Turkeyseo/headlesswordpress) - Next.js and React starter that reads WordPress content through WPGraphQL.
+```
+
+Pull request title:
+
+```
+Add Headless WordPress Starter
+```
+
+Commit message:
+
+```
+Add Headless WordPress Starter
+
+https://github.com/Turkeyseo/headlesswordpress
+```
+
+Be aware the list carries a large open-pull-request backlog, so a merge can take
+a long time.
+
+### Not viable
+
+| List | Why not |
+| --- | --- |
+| `postlight/awesome-headless-cms` | Returns 404 — the repository is gone. |
+| `sindresorhus/awesome` | Indexes *awesome lists*, not projects, so this repository is out of scope. It also requires a Creative Commons licence (MIT is explicitly rejected), a `main` default branch, and has pull requests temporarily closed. |
+
+### Worth tracking
+
+The `headless-wordpress` topic holds roughly 250 repositories. The established
+projects in the same niche — `wpengine/faustjs`, `9d8dev/next-wp`,
+`gregrickaby/nextjs-wordpress` — sit between a few hundred and ~1,600 stars.
+A listing will not substitute for that; the differentiators worth leading with
+are the no-code dashboard and the structured-data/SEO work, which the
+alternatives leave to the developer.
+
+---
+
+## Release checklist
+
+1. `npm run verify && npm run build` — both must pass.
+2. Move the `Unreleased` section of [`CHANGELOG.md`](../CHANGELOG.md) under the
+   new version with today's date, and add the comparison link at the bottom.
+3. Bump `version` in `package.json` **and** `version.json` — the in-app updater
+   reads `version.json`, so a mismatch makes it offer an update to the version
+   already installed.
+4. Tag as `vX.Y.Z` and publish a GitHub release. The updater resolves the latest
+   release through the GitHub API, so a tag without a release is invisible to it.
+5. Verify the updater sees it: `/manager` → **Updates**.
+
+## Default branch
+
+The default branch is `master`. Anything generated or documented that assumes
+`main` (CI triggers, update instructions, third-party templates) needs adjusting
+— this has been a recurring source of mistakes.
