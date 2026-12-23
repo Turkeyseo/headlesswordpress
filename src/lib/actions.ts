@@ -340,6 +340,23 @@ export async function getConfig(): Promise<SiteConfig> {
     return safeConfig;
 }
 
+/**
+ * The manager's own username, and nothing else from `auth`.
+ *
+ * `getConfig` strips `auth` whole, which is right -- the password hash and the
+ * session signing secret have no business in a browser. But the credentials
+ * form needs the current username to show, and read it from the stripped
+ * `cfg.auth?.username`, which is always undefined. The field it fills is
+ * `required`, so the form never passed validation and the password could not
+ * be changed from the manager at all.
+ */
+export async function getAdminUsername(): Promise<{ username: string }> {
+    if (!(await isManagerAuthenticated())) {
+        return { username: '' };
+    }
+    return { username: getSiteConfig().auth?.username ?? '' };
+}
+
 // Revalidate cache (for webhook)
 export async function revalidateContent(path?: string): Promise<{
     success: boolean;
@@ -364,10 +381,17 @@ export async function updateAdminCredentials(data: { username: string; password?
     if (!(await isManagerAuthenticated())) {
         return { success: false, message: 'Unauthorized' };
     }
+    // An empty username would be written as-is and lock the operator out of
+    // their own manager, with no way back except editing the config by hand.
+    const username = data.username?.trim();
+    if (!username) {
+        return { success: false, message: 'Username cannot be empty' };
+    }
+
     try {
         const config = getSiteConfig();
         const auth = {
-            username: data.username,
+            username,
             passwordHash: data.password ? hashPassword(data.password) : config.auth?.passwordHash || '',
             sessionSecret: config.auth?.sessionSecret || generateSessionSecret(),
         };

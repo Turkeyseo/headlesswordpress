@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The admin password could not be changed from the manager at all. `getConfig`
+  strips `auth` before returning -- correctly, since it carries the password
+  hash and the session signing secret -- but the credentials form read the
+  current username from `cfg.auth?.username`, which is therefore always
+  undefined. The field it fills is `required`, so the form failed browser
+  validation on every submit: no request, no message, nothing. Both halves came
+  in the same commit, so the feature never worked. A narrow `getAdminUsername`
+  action, behind the manager session and returning only the username, replaces
+  that read.
+- `updateAdminCredentials` wrote an empty username as-is, which would lock the
+  operator out of their own manager with no way back but editing the config by
+  hand. It is refused before anything is written.
+
+
 - The Security tab rendered the credential form twice. `<SecurityTab />` was
   mounted in two places with the same condition, one of them outside the tab
   content container, so opening it showed two "ADMIN CREDENTIALS" headings, two

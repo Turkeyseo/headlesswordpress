@@ -32,7 +32,7 @@ import {
     MessageSquare,
     Puzzle,
 } from 'lucide-react';
-import { getConfig, updateSettings, logout, updateAdminCredentials, revalidateContent, analyzeWPSite, checkForAppUpdates, getAppVersion, performAppUpdate, rollbackAppUpdate, getUpdatePreflightCheck, hasUpdateBackup } from '@/lib/actions';
+import { getConfig, getAdminUsername, updateSettings, logout, updateAdminCredentials, revalidateContent, analyzeWPSite, checkForAppUpdates, getAppVersion, performAppUpdate, rollbackAppUpdate, getUpdatePreflightCheck, hasUpdateBackup } from '@/lib/actions';
 import { SiteConfig, MenuItem as MenuItemType, HomepageSection, ThemeColors, AdSlot } from '@/lib/config-types';
 import { WPCategory } from '@/lib/wordpress';
 import { supportedLanguages } from '@/lib/languages';
@@ -2242,10 +2242,12 @@ function SecurityTab() {
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
     useEffect(() => {
-        getConfig().then(cfg => {
-            setConfig(cfg);
-            setFormData(prev => ({ ...prev, username: cfg.auth?.username || '' }));
-        });
+        getConfig().then(setConfig).catch(() => {});
+        // Not from getConfig: it strips `auth` entirely, so cfg.auth?.username
+        // was always undefined and this required field stayed empty.
+        getAdminUsername()
+            .then(({ username }) => setFormData(prev => ({ ...prev, username })))
+            .catch(() => {});
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
