@@ -99,6 +99,13 @@
 }
 
 .navItem {
+    /* The nav items are buttons now, so reset the button chrome: they looked
+       like this as <li> elements and must keep looking like it. */
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    font-family: inherit;
     display: flex;
     align-items: center;
     gap: 0.5rem;

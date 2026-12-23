@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import dynamic from 'next/dynamic';
 import { LocalPage } from '@/lib/config-types';
 import { getLocalPages, saveLocalPage, deleteLocalPage, getWordPressPagesList } from '@/lib/actions';
@@ -36,6 +36,7 @@ const formats = [
 ];
 
 export default function PagesManager({ onSave }: PagesManagerProps) {
+    const uid = useId();
     const [activeTab, setActiveTab] = useState<'local' | 'wordpress'>('local');
     const [localPages, setLocalPages] = useState<LocalPage[]>([]);
     const [wpPages, setWpPages] = useState<{ id: string; title: string; slug: string; link: string; date: string }[]>([]);
@@ -130,8 +131,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                     <form onSubmit={handleSavePage}>
                         <div className={styles.formRow}>
                             <div className={styles.formGroup}>
-                                <label className="label">Page Title</label>
+                                <label className="label" htmlFor={`${uid}-page-title`}>Page Title</label>
                                 <input
+                                    id={`${uid}-page-title`}
                                     type="text"
                                     className="input"
                                     value={currentPage.title}
@@ -141,8 +143,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                                 />
                             </div>
                             <div className={styles.formGroup}>
-                                <label className="label">Slug (URL)</label>
+                                <label className="label" htmlFor={`${uid}-slug-url`}>Slug (URL)</label>
                                 <input
+                                    id={`${uid}-slug-url`}
                                     type="text"
                                     className="input"
                                     value={currentPage.slug}
@@ -168,8 +171,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                         </div>
 
                         <div className={styles.formGroup}>
-                            <label className="label">SEO Title</label>
+                            <label className="label" htmlFor={`${uid}-seo-title`}>SEO Title</label>
                             <input
+                                id={`${uid}-seo-title`}
                                 type="text"
                                 className="input"
                                 value={currentPage.seo?.title || ''}
@@ -179,8 +183,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                         </div>
 
                         <div className={styles.formGroup}>
-                            <label className="label">Meta Description</label>
+                            <label className="label" htmlFor={`${uid}-meta-description`}>Meta Description</label>
                             <textarea
+                                id={`${uid}-meta-description`}
                                 className="input"
                                 value={currentPage.seo?.description || ''}
                                 onChange={(e) => setCurrentPage({ ...currentPage, seo: { ...currentPage.seo!, description: e.target.value } })}
@@ -190,8 +195,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                         </div>
 
                         <div className={styles.formGroup}>
-                            <label className="label">Status</label>
+                            <label className="label" htmlFor={`${uid}-status`}>Status</label>
                             <select
+                                id={`${uid}-status`}
                                 className="input"
                                 value={currentPage.status}
                                 onChange={(e) => setCurrentPage({ ...currentPage, status: e.target.value as 'draft' | 'published' })}

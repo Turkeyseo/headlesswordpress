@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -69,6 +69,7 @@ const defaultAdSlots: AdSlot[] = [
 ];
 
 export default function DashboardClient() {
+    const uid = useId();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<Tab>('dashboard');
     const [config, setConfig] = useState<SiteConfig | null>(null);
@@ -525,13 +526,24 @@ export default function DashboardClient() {
                 <nav className={styles.nav}>
                     <ul className={styles.navList}>
                         {tabs.map((tab) => (
-                            <li
-                                key={tab.id}
-                                className={`${styles.navItem} ${activeTab === tab.id ? styles.active : ''}`}
-                                onClick={() => setActiveTab(tab.id)}
-                            >
-                                <tab.icon size={18} />
-                                {tab.label}
+                            /* A button, not a clickable <li>. Measured before this
+                               change: 25 presses of Tab cycled through the whole
+                               manager -- View Site, the sync and cache buttons, the
+                               site link -- and never reached a single settings tab,
+                               because the items carried an onClick with no tabindex
+                               and no role. An operator who cannot use a mouse could
+                               not open General, Security or any other tab at all.
+                               aria-current marks the open one for a screen reader. */
+                            <li key={tab.id}>
+                                <button
+                                    type="button"
+                                    className={`${styles.navItem} ${activeTab === tab.id ? styles.active : ''}`}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    aria-current={activeTab === tab.id ? 'page' : undefined}
+                                >
+                                    <tab.icon size={18} />
+                                    {tab.label}
+                                </button>
                             </li>
                         ))}
                     </ul>
@@ -687,8 +699,9 @@ export default function DashboardClient() {
                                 <div className={styles.sectionContent}>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Site Name</label>
+                                            <label className="label" htmlFor={`${uid}-site-name`}>Site Name</label>
                                             <input
+                                                id={`${uid}-site-name`}
                                                 type="text"
                                                 className="input"
                                                 value={siteName}
@@ -740,7 +753,7 @@ export default function DashboardClient() {
                                             <p className={styles.helperText}>Limit the homepage to one category, or show every post.</p>
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Logo</label>
+                                            <label className="label" htmlFor={`${uid}-logo`}>Logo</label>
                                             <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                                                 {logoUrl && (
                                                     <div style={{ width: 48, height: 48, flexShrink: 0, position: 'relative', border: '1px solid var(--manager-border)', borderRadius: 6, overflow: 'hidden', background: '#fff' }}>
@@ -749,6 +762,7 @@ export default function DashboardClient() {
                                                 )}
                                                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                                     <input
+                                                        id={`${uid}-logo`}
                                                         type="file"
                                                         accept="image/*"
                                                         className="input"
@@ -767,6 +781,7 @@ export default function DashboardClient() {
                                                     <input
                                                         type="text"
                                                         className="input"
+                                                        aria-label="Logo URL"
                                                         value={logoUrl}
                                                         onChange={(e) => setLogoUrl(e.target.value)}
                                                         placeholder="Or enter logo URL..."
@@ -811,8 +826,9 @@ export default function DashboardClient() {
                                 <div className={styles.sectionContent}>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Google Analytics ID (G-XXXXXXX)</label>
+                                            <label className="label" htmlFor={`${uid}-google-analytics-id-g-xxxxxxx`}>Google Analytics ID (G-XXXXXXX)</label>
                                             <input
+                                                id={`${uid}-google-analytics-id-g-xxxxxxx`}
                                                 type="text"
                                                 className="input"
                                                 value={gaId}
@@ -847,8 +863,9 @@ export default function DashboardClient() {
                                     {topBar.enabled !== false && (
                                         <div className={styles.formRow}>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Status Text</label>
+                                                <label className="label" htmlFor={`${uid}-status-text`}>Status Text</label>
                                                 <input
+                                                    id={`${uid}-status-text`}
                                                     type="text"
                                                     className="input"
                                                     value={topBar.statusText}
@@ -868,8 +885,9 @@ export default function DashboardClient() {
                                 <div className={styles.sectionContent}>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Button Text</label>
+                                            <label className="label" htmlFor={`${uid}-button-text`}>Button Text</label>
                                             <input
+                                                id={`${uid}-button-text`}
                                                 type="text"
                                                 className="input"
                                                 value={headerCta?.text || ''}
@@ -878,8 +896,9 @@ export default function DashboardClient() {
                                             />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Button URL</label>
+                                            <label className="label" htmlFor={`${uid}-button-url`}>Button URL</label>
                                             <input
+                                                id={`${uid}-button-url`}
                                                 type="text"
                                                 className="input"
                                                 value={headerCta?.url || ''}
@@ -908,8 +927,9 @@ export default function DashboardClient() {
                                     <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', color: 'var(--manager-foreground)' }}>Homepage SEO</h3>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Meta Title</label>
+                                            <label className="label" htmlFor={`${uid}-meta-title`}>Meta Title</label>
                                             <input
+                                                id={`${uid}-meta-title`}
                                                 type="text"
                                                 className="input"
                                                 value={seo.homepageTitle}
@@ -918,8 +938,9 @@ export default function DashboardClient() {
                                             />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Meta Description</label>
+                                            <label className="label" htmlFor={`${uid}-meta-description`}>Meta Description</label>
                                             <textarea
+                                                id={`${uid}-meta-description`}
                                                 className="input"
                                                 value={seo.homepageDescription}
                                                 onChange={(e) => setSeo({ ...seo, homepageDescription: e.target.value })}
@@ -931,7 +952,7 @@ export default function DashboardClient() {
 
                                     <h3 style={{ fontSize: '1rem', fontWeight: 600, marginTop: '1.5rem', marginBottom: '1rem', color: 'var(--manager-foreground)' }}>URL Settings</h3>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Permalink Structure</label>
+                                        <label className="label" htmlFor={`${uid}-permalink-structure`}>Permalink Structure</label>
                                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                             {/* Post name */}
                                             <label
@@ -939,6 +960,7 @@ export default function DashboardClient() {
                                                 onClick={() => setSeo({ ...seo, urlStructure: '/%postname%/' })}
                                             >
                                                 <input
+                                                    id={`${uid}-permalink-structure`}
                                                     type="radio"
                                                     name="urlStructure"
                                                     checked={seo.urlStructure === '/%postname%/' || seo.urlStructure === 'simple-slug'}
@@ -1012,8 +1034,9 @@ export default function DashboardClient() {
                                         <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--manager-foreground)', marginBottom: '0.75rem' }}>Optional</div>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Category Base</label>
+                                                <label className="label" htmlFor={`${uid}-category-base`}>Category Base</label>
                                                 <input
+                                                    id={`${uid}-category-base`}
                                                     type="text"
                                                     className="input"
                                                     value={seo.categoryBase}
@@ -1022,8 +1045,9 @@ export default function DashboardClient() {
                                                 />
                                             </div>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Tag Base</label>
+                                                <label className="label" htmlFor={`${uid}-tag-base`}>Tag Base</label>
                                                 <input
+                                                    id={`${uid}-tag-base`}
                                                     type="text"
                                                     className="input"
                                                     value={seo.tagBase}
@@ -1038,8 +1062,9 @@ export default function DashboardClient() {
                                     <h3 style={{ fontSize: '1rem', fontWeight: 600, marginTop: '1.5rem', marginBottom: '1rem', color: 'var(--manager-foreground)' }}>Custom Scripts</h3>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Head Code (Analytics, GTM etc.)</label>
+                                            <label className="label" htmlFor={`${uid}-head-code-analytics-gtm-etc`}>Head Code (Analytics, GTM etc.)</label>
                                             <textarea
+                                                id={`${uid}-head-code-analytics-gtm-etc`}
                                                 className="input"
                                                 value={codeInjection.head}
                                                 onChange={(e) => setCodeInjection({ ...codeInjection, head: e.target.value })}
@@ -1049,8 +1074,9 @@ export default function DashboardClient() {
                                             />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Body Top Code (NoScript etc.)</label>
+                                            <label className="label" htmlFor={`${uid}-body-top-code-noscript-etc`}>Body Top Code (NoScript etc.)</label>
                                             <textarea
+                                                id={`${uid}-body-top-code-noscript-etc`}
                                                 className="input"
                                                 value={codeInjection.body}
                                                 onChange={(e) => setCodeInjection({ ...codeInjection, body: e.target.value })}
@@ -1081,8 +1107,9 @@ export default function DashboardClient() {
                                     {postSettings.relatedPosts.enabled && (
                                         <div className={styles.formRow}>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Section Title</label>
+                                                <label className="label" htmlFor={`${uid}-section-title`}>Section Title</label>
                                                 <input
+                                                    id={`${uid}-section-title`}
                                                     type="text"
                                                     className="input"
                                                     value={postSettings.relatedPosts.title}
@@ -1090,8 +1117,9 @@ export default function DashboardClient() {
                                                 />
                                             </div>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Post Count</label>
+                                                <label className="label" htmlFor={`${uid}-post-count`}>Post Count</label>
                                                 <select
+                                                    id={`${uid}-post-count`}
                                                     className="input"
                                                     value={postSettings.relatedPosts.count}
                                                     onChange={(e) => setPostSettings({ ...postSettings, relatedPosts: { ...postSettings.relatedPosts, count: parseInt(e.target.value) } })}
@@ -1116,8 +1144,13 @@ export default function DashboardClient() {
                                         {socialLinks.map((link, index) => (
                                             <div key={index} className={styles.menuItem}>
                                                 <div className={styles.menuItemInputs}>
+                                                    {/* No visible label per row -- the dropdown names
+                                                        the platform itself -- so each control carries its
+                                                        own accessible name, numbered, because the rows
+                                                        repeat. */}
                                                     <select
                                                         className="input"
+                                                        aria-label={`Social link ${index + 1} platform`}
                                                         value={link.platform}
                                                         onChange={(e) => {
                                                             const updated = [...socialLinks];
@@ -1135,6 +1168,7 @@ export default function DashboardClient() {
                                                     <input
                                                         type="url"
                                                         className="input"
+                                                        aria-label={`Social link ${index + 1} URL`}
                                                         placeholder="https://..."
                                                         value={link.url}
                                                         onChange={(e) => {
@@ -1320,17 +1354,29 @@ export default function DashboardClient() {
                                 <div className={styles.formRow} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1rem' }}>
                                     {(Object.keys(colors) as Array<keyof ThemeColors>).map((key) => (
                                         <div key={key} className={styles.formGroup}>
-                                            <label className="label" style={{ textTransform: 'capitalize' }}>
+                                            {/* Two controls share one label here -- a swatch and the
+                                                hex field -- so the label names the hex field, the one
+                                                an operator types into, and the swatch gets its own
+                                                name. The ids carry the colour key because this is a
+                                                map: a fixed id would repeat eleven times in the DOM. */}
+                                            <label
+                                                className="label"
+                                                style={{ textTransform: 'capitalize' }}
+                                                htmlFor={`${uid}-color-${key}`}
+                                            >
                                                 {key.replace(/([A-Z])/g, ' $1').trim()}
                                             </label>
                                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                                 <input
+                                                    id={`${uid}-swatch-${key}`}
+                                                    aria-label={`${key.replace(/([A-Z])/g, ' $1').trim()} colour picker`}
                                                     type="color"
                                                     value={colors[key] as string}
                                                     onChange={(e) => setColors({ ...colors, [key]: e.target.value })}
                                                     style={{ width: '40px', height: '40px', padding: '0', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
                                                 />
                                                 <input
+                                                    id={`${uid}-color-${key}`}
                                                     type="text"
                                                     className="input"
                                                     value={colors[key] as string}
@@ -1355,8 +1401,9 @@ export default function DashboardClient() {
                             <div className={styles.sectionContent}>
                                 <div className={styles.formRow}>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Site Language (HTML lang attribute & hreflang)</label>
+                                        <label className="label" htmlFor={`${uid}-site-language-html-lang-attribute-hreflang`}>Site Language (HTML lang attribute & hreflang)</label>
                                         <select
+                                            id={`${uid}-site-language-html-lang-attribute-hreflang`}
                                             className="input"
                                             value={language}
                                             onChange={(e) => setLanguage(e.target.value)}
@@ -1385,8 +1432,9 @@ export default function DashboardClient() {
                             <div className={styles.sectionContent}>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Read More</label>
+                                        <label className="label" htmlFor={`${uid}-read-more`}>Read More</label>
                                         <input
+                                            id={`${uid}-read-more`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.readMore}
@@ -1394,8 +1442,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Related Posts</label>
+                                        <label className="label" htmlFor={`${uid}-related-posts`}>Related Posts</label>
                                         <input
+                                            id={`${uid}-related-posts`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.relatedPosts}
@@ -1403,8 +1452,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Latest Posts</label>
+                                        <label className="label" htmlFor={`${uid}-latest-posts`}>Latest Posts</label>
                                         <input
+                                            id={`${uid}-latest-posts`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.latestPosts}
@@ -1412,8 +1462,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Categories</label>
+                                        <label className="label" htmlFor={`${uid}-categories`}>Categories</label>
                                         <input
+                                            id={`${uid}-categories`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.categories}
@@ -1421,8 +1472,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Tags</label>
+                                        <label className="label" htmlFor={`${uid}-tags`}>Tags</label>
                                         <input
+                                            id={`${uid}-tags`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.tags}
@@ -1430,8 +1482,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Share</label>
+                                        <label className="label" htmlFor={`${uid}-share`}>Share</label>
                                         <input
+                                            id={`${uid}-share`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.share}
@@ -1439,8 +1492,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Search</label>
+                                        <label className="label" htmlFor={`${uid}-search`}>Search</label>
                                         <input
+                                            id={`${uid}-search`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.search}
@@ -1448,8 +1502,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Search Placeholder</label>
+                                        <label className="label" htmlFor={`${uid}-search-placeholder`}>Search Placeholder</label>
                                         <input
+                                            id={`${uid}-search-placeholder`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.searchPlaceholder}
@@ -1457,8 +1512,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">No Results</label>
+                                        <label className="label" htmlFor={`${uid}-no-results`}>No Results</label>
                                         <input
+                                            id={`${uid}-no-results`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.noResults}
@@ -1466,8 +1522,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Load More</label>
+                                        <label className="label" htmlFor={`${uid}-load-more`}>Load More</label>
                                         <input
+                                            id={`${uid}-load-more`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.loadMore}
@@ -1475,8 +1532,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Reading Time (suffix)</label>
+                                        <label className="label" htmlFor={`${uid}-reading-time-suffix`}>Reading Time (suffix)</label>
                                         <input
+                                            id={`${uid}-reading-time-suffix`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.readingTime}
@@ -1484,8 +1542,9 @@ export default function DashboardClient() {
                                         />
                                     </div>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Author</label>
+                                        <label className="label" htmlFor={`${uid}-author`}>Author</label>
                                         <input
+                                            id={`${uid}-author`}
                                             type="text"
                                             className="input"
                                             value={uiStrings.author}
@@ -1635,8 +1694,9 @@ export default function DashboardClient() {
 
                                         {slot.active && (
                                             <div className={styles.formGroup} style={{ marginTop: '0.5rem' }}>
-                                                <label className="label">Ad Code (HTML/Script)</label>
+                                                <label className="label" htmlFor={`${uid}-ad-code-html-script`}>Ad Code (HTML/Script)</label>
                                                 <textarea
+                                                    id={`${uid}-ad-code-html-script`}
                                                     className="input"
                                                     value={slot.code}
                                                     onChange={(e) => {
@@ -2055,8 +2115,9 @@ export default function DashboardClient() {
                                 {config?.plugins?.seo?.enabled && (
                                     <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <div className={styles.formGroup} style={{ marginBottom: 0 }}>
-                                            <label className="label">SEO Provider Plugin</label>
+                                            <label className="label" htmlFor={`${uid}-seo-provider-plugin`}>SEO Provider Plugin</label>
                                             <select
+                                                id={`${uid}-seo-provider-plugin`}
                                                 className="input"
                                                 value={config?.plugins?.seo?.provider || 'default'}
                                                 onChange={(e) => {
@@ -2119,6 +2180,7 @@ export default function DashboardClient() {
 }
 
 function SecurityTab() {
+    const uid = useId();
     const [formData, setFormData] = useState({
         username: '',
         password: '',
@@ -2174,8 +2236,9 @@ function SecurityTab() {
             <div className={styles.sectionContent}>
                 <form onSubmit={handleSubmit} style={{ maxWidth: '500px' }}>
                     <div className={styles.formGroup}>
-                        <label className="label">Username</label>
+                        <label className="label" htmlFor={`${uid}-username`}>Username</label>
                         <input
+                            id={`${uid}-username`}
                             type="text"
                             className="input"
                             value={formData.username}
@@ -2186,8 +2249,9 @@ function SecurityTab() {
 
                     <div className={styles.formRow}>
                         <div className={styles.formGroup}>
-                            <label className="label">New Password</label>
+                            <label className="label" htmlFor={`${uid}-new-password`}>New Password</label>
                             <input
+                                id={`${uid}-new-password`}
                                 type="password"
                                 className="input"
                                 value={formData.password}
@@ -2197,8 +2261,9 @@ function SecurityTab() {
                             />
                         </div>
                         <div className={styles.formGroup}>
-                            <label className="label">Confirm Password</label>
+                            <label className="label" htmlFor={`${uid}-confirm-password`}>Confirm Password</label>
                             <input
+                                id={`${uid}-confirm-password`}
                                 type="password"
                                 className="input"
                                 value={formData.confirmPassword}

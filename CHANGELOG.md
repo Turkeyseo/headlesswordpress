@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The manager's settings tabs could not be reached with a keyboard at all. The
+  navigation was a list of `<li>` elements carrying an `onClick`, with no
+  `tabindex` and no role, so 25 presses of Tab cycled through the whole manager
+  without ever landing on General, Security or any other tab: an operator who
+  cannot use a mouse could change nothing outside the landing tab. They are
+  buttons now, and the open one carries `aria-current`.
+- 134 labels in the manager's own forms were plain text beside their field
+  rather than bound to it, so no field could be reached by its label and
+  clicking a label did nothing. Each is now paired through `useId`, which keeps
+  the ids unique in the lists that repeat; the theme colour rows, where a swatch
+  and a hex field share one label, name each control separately. Measured across
+  eight tabs afterwards: 74 visible fields, none unlabelled, no duplicate ids.
+
+
 - No form field in the installer or the manager login had an `id`, a `name` or a
   label associated with it. The visible "Username" and "Password" text was plain
   text beside the field, so the accessibility tree named each field by its

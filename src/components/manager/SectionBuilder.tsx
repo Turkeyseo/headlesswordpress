@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import {
     Layout,
     Grid3X3,
@@ -393,52 +393,62 @@ function SectionEditor({ section, onChange, categories }: SectionEditorProps) {
 
 // Hero Section Editor
 function HeroEditor({ section, onChange }: { section: HeroSection; onChange: (u: Partial<HeroSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} placeholder="Welcome to Our Site" />
+                <label htmlFor={`${uid}-title`}>Title</label>
+                <input
+                    id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} placeholder="Welcome to Our Site" />
             </div>
             <div className={styles.field}>
-                <label>Subtitle</label>
-                <textarea value={section.subtitle} onChange={e => onChange({ subtitle: e.target.value })} placeholder="A brief description..." rows={2} />
+                <label htmlFor={`${uid}-subtitle`}>Subtitle</label>
+                <textarea
+                    id={`${uid}-subtitle`} value={section.subtitle} onChange={e => onChange({ subtitle: e.target.value })} placeholder="A brief description..." rows={2} />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Primary Button</label>
-                    <input type="text" value={section.buttonText || ''} onChange={e => onChange({ buttonText: e.target.value })} placeholder="Get Started" />
+                    <label htmlFor={`${uid}-primary-button`}>Primary Button</label>
+                    <input
+                        id={`${uid}-primary-button`} type="text" value={section.buttonText || ''} onChange={e => onChange({ buttonText: e.target.value })} placeholder="Get Started" />
                 </div>
                 <div className={styles.field}>
-                    <label>Button URL</label>
-                    <input type="text" value={section.buttonUrl || ''} onChange={e => onChange({ buttonUrl: e.target.value })} placeholder="/about" />
+                    <label htmlFor={`${uid}-button-url`}>Button URL</label>
+                    <input
+                        id={`${uid}-button-url`} type="text" value={section.buttonUrl || ''} onChange={e => onChange({ buttonUrl: e.target.value })} placeholder="/about" />
                 </div>
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Secondary Button</label>
-                    <input type="text" value={section.secondaryButtonText || ''} onChange={e => onChange({ secondaryButtonText: e.target.value })} placeholder="Learn More" />
+                    <label htmlFor={`${uid}-secondary-button`}>Secondary Button</label>
+                    <input
+                        id={`${uid}-secondary-button`} type="text" value={section.secondaryButtonText || ''} onChange={e => onChange({ secondaryButtonText: e.target.value })} placeholder="Learn More" />
                 </div>
                 <div className={styles.field}>
-                    <label>Secondary URL</label>
-                    <input type="text" value={section.secondaryButtonUrl || ''} onChange={e => onChange({ secondaryButtonUrl: e.target.value })} placeholder="#features" />
+                    <label htmlFor={`${uid}-secondary-url`}>Secondary URL</label>
+                    <input
+                        id={`${uid}-secondary-url`} type="text" value={section.secondaryButtonUrl || ''} onChange={e => onChange({ secondaryButtonUrl: e.target.value })} placeholder="#features" />
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Background Image URL</label>
-                <input type="text" value={section.backgroundImage || ''} onChange={e => onChange({ backgroundImage: e.target.value })} placeholder="https://..." />
+                <label htmlFor={`${uid}-background-image-url`}>Background Image URL</label>
+                <input
+                    id={`${uid}-background-image-url`} type="text" value={section.backgroundImage || ''} onChange={e => onChange({ backgroundImage: e.target.value })} placeholder="https://..." />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Alignment</label>
-                    <select value={section.alignment} onChange={e => onChange({ alignment: e.target.value as 'left' | 'center' | 'right' })}>
+                    <label htmlFor={`${uid}-alignment`}>Alignment</label>
+                    <select
+                        id={`${uid}-alignment`} value={section.alignment} onChange={e => onChange({ alignment: e.target.value as 'left' | 'center' | 'right' })}>
                         <option value="left">Left</option>
                         <option value="center">Center</option>
                         <option value="right">Right</option>
                     </select>
                 </div>
                 <div className={styles.field}>
-                    <label>Height</label>
-                    <select value={section.height || 'large'} onChange={e => onChange({ height: e.target.value as 'small' | 'medium' | 'large' | 'full' })}>
+                    <label htmlFor={`${uid}-height`}>Height</label>
+                    <select
+                        id={`${uid}-height`} value={section.height || 'large'} onChange={e => onChange({ height: e.target.value as 'small' | 'medium' | 'large' | 'full' })}>
                         <option value="small">Small</option>
                         <option value="medium">Medium</option>
                         <option value="large">Large</option>
@@ -469,6 +479,7 @@ const POST_LAYOUTS = [
 ] as const;
 
 function PostsEditor({ section, onChange, categories }: { section: PostsSection; onChange: (u: Partial<PostsSection>) => void; categories: WPCategory[] }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
@@ -493,13 +504,15 @@ function PostsEditor({ section, onChange, categories }: { section: PostsSection;
             </div>
 
             <div className={styles.field}>
-                <label>Section Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} placeholder="Latest Posts" />
+                <label htmlFor={`${uid}-section-title`}>Section Title</label>
+                <input
+                    id={`${uid}-section-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} placeholder="Latest Posts" />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Category</label>
-                    <select value={section.categoryId} onChange={e => onChange({ categoryId: Number(e.target.value) })}>
+                    <label htmlFor={`${uid}-category`}>Category</label>
+                    <select
+                        id={`${uid}-category`} value={section.categoryId} onChange={e => onChange({ categoryId: Number(e.target.value) })}>
                         <option value={0}>All Categories</option>
                         {categories.map(cat => (
                             <option key={cat.databaseId} value={cat.databaseId}>{cat.name} ({cat.count || 0})</option>
@@ -507,14 +520,16 @@ function PostsEditor({ section, onChange, categories }: { section: PostsSection;
                     </select>
                 </div>
                 <div className={styles.field}>
-                    <label>Post Count</label>
-                    <input type="number" min={1} max={24} value={section.postCount} onChange={e => onChange({ postCount: Number(e.target.value) })} />
+                    <label htmlFor={`${uid}-post-count`}>Post Count</label>
+                    <input
+                        id={`${uid}-post-count`} type="number" min={1} max={24} value={section.postCount} onChange={e => onChange({ postCount: Number(e.target.value) })} />
                 </div>
             </div>
             {['posts-grid', 'posts-masonry', 'posts-cards', 'posts-overlay'].includes(section.type) && (
                 <div className={styles.field}>
-                    <label>Columns</label>
-                    <select value={section.columns || 3} onChange={e => onChange({ columns: Number(e.target.value) as 2 | 3 | 4 })}>
+                    <label htmlFor={`${uid}-columns`}>Columns</label>
+                    <select
+                        id={`${uid}-columns`} value={section.columns || 3} onChange={e => onChange({ columns: Number(e.target.value) as 2 | 3 | 4 })}>
                         <option value={2}>2 Columns</option>
                         <option value={3}>3 Columns</option>
                         <option value={4}>4 Columns</option>
@@ -555,20 +570,24 @@ function PostsEditor({ section, onChange, categories }: { section: PostsSection;
 
 // Category Tabs Editor
 function CategoryTabsEditor({ section, onChange, categories }: { section: CategoryTabsSection; onChange: (u: Partial<CategoryTabsSection>) => void; categories: WPCategory[] }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Section Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-section-title`}>Section Title</label>
+                <input
+                    id={`${uid}-section-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Posts Per Tab</label>
-                    <input type="number" min={1} max={12} value={section.postCount} onChange={e => onChange({ postCount: Number(e.target.value) })} />
+                    <label htmlFor={`${uid}-posts-per-tab`}>Posts Per Tab</label>
+                    <input
+                        id={`${uid}-posts-per-tab`} type="number" min={1} max={12} value={section.postCount} onChange={e => onChange({ postCount: Number(e.target.value) })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Layout</label>
-                    <select value={section.layout} onChange={e => onChange({ layout: e.target.value as 'grid' | 'list' | 'cards' })}>
+                    <label htmlFor={`${uid}-layout`}>Layout</label>
+                    <select
+                        id={`${uid}-layout`} value={section.layout} onChange={e => onChange({ layout: e.target.value as 'grid' | 'list' | 'cards' })}>
                         <option value="grid">Grid</option>
                         <option value="list">List</option>
                         <option value="cards">Cards</option>
@@ -576,8 +595,9 @@ function CategoryTabsEditor({ section, onChange, categories }: { section: Catego
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Select Categories (hold Ctrl to select multiple)</label>
+                <label htmlFor={`${uid}-select-categories-hold-ctrl-to-select-multiple`}>Select Categories (hold Ctrl to select multiple)</label>
                 <select
+                    id={`${uid}-select-categories-hold-ctrl-to-select-multiple`}
                     multiple
                     value={section.categories.map(String)}
                     onChange={e => onChange({ categories: Array.from(e.target.selectedOptions, o => Number(o.value)) })}
@@ -594,11 +614,13 @@ function CategoryTabsEditor({ section, onChange, categories }: { section: Catego
 
 // Image + Text Editor
 function ImageTextEditor({ section, onChange }: { section: ImageTextSection; onChange: (u: Partial<ImageTextSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} placeholder="About Us" />
+                <label htmlFor={`${uid}-title`}>Title</label>
+                <input
+                    id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} placeholder="About Us" />
             </div>
             <div className={styles.field}>
                 <label>Content</label>
@@ -606,12 +628,14 @@ function ImageTextEditor({ section, onChange }: { section: ImageTextSection; onC
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Image URL</label>
-                    <input type="text" value={section.imageUrl} onChange={e => onChange({ imageUrl: e.target.value })} placeholder="https://..." />
+                    <label htmlFor={`${uid}-image-url`}>Image URL</label>
+                    <input
+                        id={`${uid}-image-url`} type="text" value={section.imageUrl} onChange={e => onChange({ imageUrl: e.target.value })} placeholder="https://..." />
                 </div>
                 <div className={styles.field}>
-                    <label>Image Position</label>
-                    <select value={section.imagePosition} onChange={e => onChange({ imagePosition: e.target.value as 'left' | 'right' })}>
+                    <label htmlFor={`${uid}-image-position`}>Image Position</label>
+                    <select
+                        id={`${uid}-image-position`} value={section.imagePosition} onChange={e => onChange({ imagePosition: e.target.value as 'left' | 'right' })}>
                         <option value="left">Left</option>
                         <option value="right">Right</option>
                     </select>
@@ -619,12 +643,14 @@ function ImageTextEditor({ section, onChange }: { section: ImageTextSection; onC
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Button Text</label>
-                    <input type="text" value={section.buttonText || ''} onChange={e => onChange({ buttonText: e.target.value })} />
+                    <label htmlFor={`${uid}-button-text`}>Button Text</label>
+                    <input
+                        id={`${uid}-button-text`} type="text" value={section.buttonText || ''} onChange={e => onChange({ buttonText: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Button URL</label>
-                    <input type="text" value={section.buttonUrl || ''} onChange={e => onChange({ buttonUrl: e.target.value })} />
+                    <label htmlFor={`${uid}-button-url`}>Button URL</label>
+                    <input
+                        id={`${uid}-button-url`} type="text" value={section.buttonUrl || ''} onChange={e => onChange({ buttonUrl: e.target.value })} />
                 </div>
             </div>
         </div>
@@ -633,26 +659,30 @@ function ImageTextEditor({ section, onChange }: { section: ImageTextSection; onC
 
 // HTML Block Editor
 function HtmlBlockEditor({ section, onChange }: { section: HtmlBlockSection; onChange: (u: Partial<HtmlBlockSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title (Optional)</label>
-                <input type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} placeholder="Section Title" />
+                <label htmlFor={`${uid}-title-optional`}>Title (Optional)</label>
+                <input
+                    id={`${uid}-title-optional`} type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} placeholder="Section Title" />
             </div>
             <div className={styles.field}>
-                <label>HTML Content</label>
+                <label htmlFor={`${uid}-html-content`}>HTML Content</label>
                 <RichEditor value={section.content} onChange={content => onChange({ content })} minHeight={250} />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
                     <label className={styles.checkbox}>
-                        <input type="checkbox" checked={section.fullWidth} onChange={e => onChange({ fullWidth: e.target.checked })} />
+                        <input
+                            id={`${uid}-html-content`} type="checkbox" checked={section.fullWidth} onChange={e => onChange({ fullWidth: e.target.checked })} />
                         Full Width
                     </label>
                 </div>
                 <div className={styles.field}>
-                    <label>Vertical Padding</label>
-                    <select value={section.paddingY || 'medium'} onChange={e => onChange({ paddingY: e.target.value as 'none' | 'small' | 'medium' | 'large' })}>
+                    <label htmlFor={`${uid}-vertical-padding`}>Vertical Padding</label>
+                    <select
+                        id={`${uid}-vertical-padding`} value={section.paddingY || 'medium'} onChange={e => onChange({ paddingY: e.target.value as 'none' | 'small' | 'medium' | 'large' })}>
                         <option value="none">None</option>
                         <option value="small">Small</option>
                         <option value="medium">Medium</option>
@@ -661,8 +691,9 @@ function HtmlBlockEditor({ section, onChange }: { section: HtmlBlockSection; onC
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Background Color</label>
-                <input type="color" value={section.backgroundColor || '#ffffff'} onChange={e => onChange({ backgroundColor: e.target.value })} />
+                <label htmlFor={`${uid}-background-color`}>Background Color</label>
+                <input
+                    id={`${uid}-background-color`} type="color" value={section.backgroundColor || '#ffffff'} onChange={e => onChange({ backgroundColor: e.target.value })} />
             </div>
         </div>
     );
@@ -670,34 +701,41 @@ function HtmlBlockEditor({ section, onChange }: { section: HtmlBlockSection; onC
 
 // CTA Editor
 function CtaEditor({ section, onChange }: { section: CtaSection; onChange: (u: Partial<CtaSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-title`}>Title</label>
+                <input
+                    id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.field}>
-                <label>Subtitle</label>
-                <input type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
+                <label htmlFor={`${uid}-subtitle`}>Subtitle</label>
+                <input
+                    id={`${uid}-subtitle`} type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Button Text</label>
-                    <input type="text" value={section.buttonText} onChange={e => onChange({ buttonText: e.target.value })} />
+                    <label htmlFor={`${uid}-button-text`}>Button Text</label>
+                    <input
+                        id={`${uid}-button-text`} type="text" value={section.buttonText} onChange={e => onChange({ buttonText: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Button URL</label>
-                    <input type="text" value={section.buttonUrl} onChange={e => onChange({ buttonUrl: e.target.value })} />
+                    <label htmlFor={`${uid}-button-url`}>Button URL</label>
+                    <input
+                        id={`${uid}-button-url`} type="text" value={section.buttonUrl} onChange={e => onChange({ buttonUrl: e.target.value })} />
                 </div>
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Background Color</label>
-                    <input type="color" value={section.backgroundColor || '#0070f3'} onChange={e => onChange({ backgroundColor: e.target.value })} />
+                    <label htmlFor={`${uid}-background-color`}>Background Color</label>
+                    <input
+                        id={`${uid}-background-color`} type="color" value={section.backgroundColor || '#0070f3'} onChange={e => onChange({ backgroundColor: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Style</label>
-                    <select value={section.style || 'default'} onChange={e => onChange({ style: e.target.value as 'default' | 'gradient' | 'bordered' })}>
+                    <label htmlFor={`${uid}-style`}>Style</label>
+                    <select
+                        id={`${uid}-style`} value={section.style || 'default'} onChange={e => onChange({ style: e.target.value as 'default' | 'gradient' | 'bordered' })}>
                         <option value="default">Default</option>
                         <option value="gradient">Gradient</option>
                         <option value="bordered">Bordered</option>
@@ -710,29 +748,35 @@ function CtaEditor({ section, onChange }: { section: CtaSection; onChange: (u: P
 
 // Newsletter Editor
 function NewsletterEditor({ section, onChange }: { section: CtaNewsletterSection; onChange: (u: Partial<CtaNewsletterSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-title`}>Title</label>
+                <input
+                    id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.field}>
-                <label>Subtitle</label>
-                <input type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
+                <label htmlFor={`${uid}-subtitle`}>Subtitle</label>
+                <input
+                    id={`${uid}-subtitle`} type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Input Placeholder</label>
-                    <input type="text" value={section.placeholder} onChange={e => onChange({ placeholder: e.target.value })} />
+                    <label htmlFor={`${uid}-input-placeholder`}>Input Placeholder</label>
+                    <input
+                        id={`${uid}-input-placeholder`} type="text" value={section.placeholder} onChange={e => onChange({ placeholder: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Button Text</label>
-                    <input type="text" value={section.buttonText} onChange={e => onChange({ buttonText: e.target.value })} />
+                    <label htmlFor={`${uid}-button-text`}>Button Text</label>
+                    <input
+                        id={`${uid}-button-text`} type="text" value={section.buttonText} onChange={e => onChange({ buttonText: e.target.value })} />
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Background Color</label>
-                <input type="color" value={section.backgroundColor || '#1a1a1a'} onChange={e => onChange({ backgroundColor: e.target.value })} />
+                <label htmlFor={`${uid}-background-color`}>Background Color</label>
+                <input
+                    id={`${uid}-background-color`} type="color" value={section.backgroundColor || '#1a1a1a'} onChange={e => onChange({ backgroundColor: e.target.value })} />
             </div>
         </div>
     );
@@ -740,6 +784,7 @@ function NewsletterEditor({ section, onChange }: { section: CtaNewsletterSection
 
 // Features Editor
 function FeaturesEditor({ section, onChange }: { section: FeaturesSection; onChange: (u: Partial<FeaturesSection>) => void }) {
+    const uid = useId();
     const updateFeature = (index: number, updates: Partial<FeaturesSection['features'][0]>) => {
         const newFeatures = section.features.map((f, i) => (i === index ? { ...f, ...updates } : f));
         onChange({ features: newFeatures });
@@ -757,26 +802,30 @@ function FeaturesEditor({ section, onChange }: { section: FeaturesSection; onCha
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Subtitle</label>
-                    <input type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
+                    <label htmlFor={`${uid}-subtitle`}>Subtitle</label>
+                    <input
+                        id={`${uid}-subtitle`} type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
                 </div>
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Columns</label>
-                    <select value={section.columns} onChange={e => onChange({ columns: Number(e.target.value) as 2 | 3 | 4 })}>
+                    <label htmlFor={`${uid}-columns`}>Columns</label>
+                    <select
+                        id={`${uid}-columns`} value={section.columns} onChange={e => onChange({ columns: Number(e.target.value) as 2 | 3 | 4 })}>
                         <option value={2}>2 Columns</option>
                         <option value={3}>3 Columns</option>
                         <option value={4}>4 Columns</option>
                     </select>
                 </div>
                 <div className={styles.field}>
-                    <label>Style</label>
-                    <select value={section.style} onChange={e => onChange({ style: e.target.value as 'cards' | 'simple' | 'bordered' | 'icons-top' | 'icons-left' })}>
+                    <label htmlFor={`${uid}-style`}>Style</label>
+                    <select
+                        id={`${uid}-style`} value={section.style} onChange={e => onChange({ style: e.target.value as 'cards' | 'simple' | 'bordered' | 'icons-top' | 'icons-left' })}>
                         <option value="cards">Cards</option>
                         <option value="simple">Simple</option>
                         <option value="bordered">Bordered</option>
@@ -786,11 +835,12 @@ function FeaturesEditor({ section, onChange }: { section: FeaturesSection; onCha
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Features</label>
+                <label htmlFor={`${uid}-features`}>Features</label>
                 <div className={styles.itemsList}>
                     {section.features.map((feature, index) => (
                         <div key={index} className={styles.itemRow}>
-                            <input type="text" value={feature.icon} onChange={e => updateFeature(index, { icon: e.target.value })} className={styles.iconInput} placeholder="⚡" />
+                            <input
+                                id={`${uid}-features`} type="text" value={feature.icon} onChange={e => updateFeature(index, { icon: e.target.value })} className={styles.iconInput} placeholder="⚡" />
                             <input type="text" value={feature.title} onChange={e => updateFeature(index, { title: e.target.value })} placeholder="Title" />
                             <input type="text" value={feature.description} onChange={e => updateFeature(index, { description: e.target.value })} placeholder="Description" />
                             <button onClick={() => removeFeature(index)} className={styles.removeBtn}><Trash2 size={14} /></button>
@@ -805,6 +855,7 @@ function FeaturesEditor({ section, onChange }: { section: FeaturesSection; onCha
 
 // Stats Editor
 function StatsEditor({ section, onChange }: { section: StatsSection; onChange: (u: Partial<StatsSection>) => void }) {
+    const uid = useId();
     const updateStat = (index: number, updates: Partial<StatsSection['stats'][0]>) => {
         const newStats = section.stats.map((s, i) => (i === index ? { ...s, ...updates } : s));
         onChange({ stats: newStats });
@@ -822,12 +873,14 @@ function StatsEditor({ section, onChange }: { section: StatsSection; onChange: (
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Style</label>
-                    <select value={section.style} onChange={e => onChange({ style: e.target.value as 'default' | 'cards' | 'minimal' })}>
+                    <label htmlFor={`${uid}-style`}>Style</label>
+                    <select
+                        id={`${uid}-style`} value={section.style} onChange={e => onChange({ style: e.target.value as 'default' | 'cards' | 'minimal' })}>
                         <option value="default">Default</option>
                         <option value="cards">Cards</option>
                         <option value="minimal">Minimal</option>
@@ -835,11 +888,12 @@ function StatsEditor({ section, onChange }: { section: StatsSection; onChange: (
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Statistics</label>
+                <label htmlFor={`${uid}-statistics`}>Statistics</label>
                 <div className={styles.itemsList}>
                     {section.stats.map((stat, index) => (
                         <div key={index} className={styles.itemRow}>
-                            <input type="text" value={stat.prefix || ''} onChange={e => updateStat(index, { prefix: e.target.value })} placeholder="$" style={{ width: 40 }} />
+                            <input
+                                id={`${uid}-statistics`} type="text" value={stat.prefix || ''} onChange={e => updateStat(index, { prefix: e.target.value })} placeholder="$" style={{ width: 40 }} />
                             <input type="text" value={stat.value} onChange={e => updateStat(index, { value: e.target.value })} placeholder="100" />
                             <input type="text" value={stat.suffix || ''} onChange={e => updateStat(index, { suffix: e.target.value })} placeholder="+" style={{ width: 40 }} />
                             <input type="text" value={stat.label} onChange={e => updateStat(index, { label: e.target.value })} placeholder="Label" />
@@ -855,6 +909,7 @@ function StatsEditor({ section, onChange }: { section: StatsSection; onChange: (
 
 // Testimonials Editor
 function TestimonialsEditor({ section, onChange }: { section: TestimonialsSection; onChange: (u: Partial<TestimonialsSection>) => void }) {
+    const uid = useId();
     const updateTestimonial = (index: number, updates: Partial<TestimonialsSection['testimonials'][0]>) => {
         const newTestimonials = section.testimonials.map((t, i) => (i === index ? { ...t, ...updates } : t));
         onChange({ testimonials: newTestimonials });
@@ -872,12 +927,14 @@ function TestimonialsEditor({ section, onChange }: { section: TestimonialsSectio
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Section Title</label>
-                    <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-section-title`}>Section Title</label>
+                    <input
+                        id={`${uid}-section-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Style</label>
-                    <select value={section.style} onChange={e => onChange({ style: e.target.value as 'cards' | 'carousel' | 'simple' | 'quote' })}>
+                    <label htmlFor={`${uid}-style`}>Style</label>
+                    <select
+                        id={`${uid}-style`} value={section.style} onChange={e => onChange({ style: e.target.value as 'cards' | 'carousel' | 'simple' | 'quote' })}>
                         <option value="cards">Cards</option>
                         <option value="carousel">Carousel</option>
                         <option value="simple">Simple</option>
@@ -886,11 +943,12 @@ function TestimonialsEditor({ section, onChange }: { section: TestimonialsSectio
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Testimonials</label>
+                <label htmlFor={`${uid}-testimonials`}>Testimonials</label>
                 <div className={styles.itemsList}>
                     {section.testimonials.map((testimonial, index) => (
                         <div key={index} className={styles.testimonialItem}>
-                            <textarea value={testimonial.quote} onChange={e => updateTestimonial(index, { quote: e.target.value })} placeholder="Quote..." rows={2} />
+                            <textarea
+                                id={`${uid}-testimonials`} value={testimonial.quote} onChange={e => updateTestimonial(index, { quote: e.target.value })} placeholder="Quote..." rows={2} />
                             <div className={styles.testimonialMeta}>
                                 <input type="text" value={testimonial.author} onChange={e => updateTestimonial(index, { author: e.target.value })} placeholder="Author Name" />
                                 <input type="text" value={testimonial.role || ''} onChange={e => updateTestimonial(index, { role: e.target.value })} placeholder="Role" />
@@ -908,6 +966,7 @@ function TestimonialsEditor({ section, onChange }: { section: TestimonialsSectio
 
 // FAQ Editor
 function FaqEditor({ section, onChange }: { section: FaqSection; onChange: (u: Partial<FaqSection>) => void }) {
+    const uid = useId();
     const updateItem = (index: number, updates: Partial<FaqSection['items'][0]>) => {
         const newItems = section.items.map((item, i) => (i === index ? { ...item, ...updates } : item));
         onChange({ items: newItems });
@@ -925,12 +984,14 @@ function FaqEditor({ section, onChange }: { section: FaqSection; onChange: (u: P
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Style</label>
-                    <select value={section.style} onChange={e => onChange({ style: e.target.value as 'accordion' | 'cards' | 'simple' })}>
+                    <label htmlFor={`${uid}-style`}>Style</label>
+                    <select
+                        id={`${uid}-style`} value={section.style} onChange={e => onChange({ style: e.target.value as 'accordion' | 'cards' | 'simple' })}>
                         <option value="accordion">Accordion</option>
                         <option value="cards">Cards</option>
                         <option value="simple">Simple</option>
@@ -938,11 +999,12 @@ function FaqEditor({ section, onChange }: { section: FaqSection; onChange: (u: P
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Questions</label>
+                <label htmlFor={`${uid}-questions`}>Questions</label>
                 <div className={styles.itemsList}>
                     {section.items.map((item, index) => (
                         <div key={index} className={styles.testimonialItem}>
-                            <input type="text" value={item.question} onChange={e => updateItem(index, { question: e.target.value })} placeholder="Question" />
+                            <input
+                                id={`${uid}-questions`} type="text" value={item.question} onChange={e => updateItem(index, { question: e.target.value })} placeholder="Question" />
                             <textarea value={item.answer} onChange={e => updateItem(index, { answer: e.target.value })} placeholder="Answer" rows={2} />
                             <button onClick={() => removeItem(index)} className={styles.removeBtn}><Trash2 size={14} /></button>
                         </div>
@@ -956,6 +1018,7 @@ function FaqEditor({ section, onChange }: { section: FaqSection; onChange: (u: P
 
 // Pricing Editor
 function PricingEditor({ section, onChange }: { section: PricingSection; onChange: (u: Partial<PricingSection>) => void }) {
+    const uid = useId();
     const updatePlan = (index: number, updates: Partial<PricingSection['plans'][0]>) => {
         const newPlans = section.plans.map((p, i) => (i === index ? { ...p, ...updates } : p));
         onChange({ plans: newPlans });
@@ -973,21 +1036,24 @@ function PricingEditor({ section, onChange }: { section: PricingSection; onChang
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Subtitle</label>
-                    <input type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
+                    <label htmlFor={`${uid}-subtitle`}>Subtitle</label>
+                    <input
+                        id={`${uid}-subtitle`} type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Plans</label>
+                <label htmlFor={`${uid}-plans`}>Plans</label>
                 <div className={styles.itemsList}>
                     {section.plans.map((plan, index) => (
                         <div key={index} className={styles.testimonialItem}>
                             <div className={styles.testimonialMeta}>
-                                <input type="text" value={plan.name} onChange={e => updatePlan(index, { name: e.target.value })} placeholder="Plan Name" />
+                                <input
+                                    id={`${uid}-plans`} type="text" value={plan.name} onChange={e => updatePlan(index, { name: e.target.value })} placeholder="Plan Name" />
                                 <input type="text" value={plan.price} onChange={e => updatePlan(index, { price: e.target.value })} placeholder="$29" />
                                 <input type="text" value={plan.period} onChange={e => updatePlan(index, { period: e.target.value })} placeholder="/month" />
                             </div>
@@ -1012,6 +1078,7 @@ function PricingEditor({ section, onChange }: { section: PricingSection; onChang
 
 // Team Editor
 function TeamEditor({ section, onChange }: { section: TeamSection; onChange: (u: Partial<TeamSection>) => void }) {
+    const uid = useId();
     const updateMember = (index: number, updates: Partial<TeamSection['members'][0]>) => {
         const newMembers = section.members.map((m, i) => (i === index ? { ...m, ...updates } : m));
         onChange({ members: newMembers });
@@ -1029,23 +1096,26 @@ function TeamEditor({ section, onChange }: { section: TeamSection; onChange: (u:
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Columns</label>
-                    <select value={section.columns} onChange={e => onChange({ columns: Number(e.target.value) as 3 | 4 })}>
+                    <label htmlFor={`${uid}-columns`}>Columns</label>
+                    <select
+                        id={`${uid}-columns`} value={section.columns} onChange={e => onChange({ columns: Number(e.target.value) as 3 | 4 })}>
                         <option value={3}>3 Columns</option>
                         <option value={4}>4 Columns</option>
                     </select>
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Team Members</label>
+                <label htmlFor={`${uid}-team-members`}>Team Members</label>
                 <div className={styles.itemsList}>
                     {section.members.map((member, index) => (
                         <div key={index} className={styles.itemRow}>
-                            <input type="text" value={member.name} onChange={e => updateMember(index, { name: e.target.value })} placeholder="Name" />
+                            <input
+                                id={`${uid}-team-members`} type="text" value={member.name} onChange={e => updateMember(index, { name: e.target.value })} placeholder="Name" />
                             <input type="text" value={member.role} onChange={e => updateMember(index, { role: e.target.value })} placeholder="Role" />
                             <input type="text" value={member.image || ''} onChange={e => updateMember(index, { image: e.target.value })} placeholder="Image URL" />
                             <button onClick={() => removeMember(index)} className={styles.removeBtn}><Trash2 size={14} /></button>
@@ -1060,31 +1130,37 @@ function TeamEditor({ section, onChange }: { section: TeamSection; onChange: (u:
 
 // Contact Editor
 function ContactEditor({ section, onChange }: { section: ContactSection; onChange: (u: Partial<ContactSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Subtitle</label>
-                    <input type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
+                    <label htmlFor={`${uid}-subtitle`}>Subtitle</label>
+                    <input
+                        id={`${uid}-subtitle`} type="text" value={section.subtitle || ''} onChange={e => onChange({ subtitle: e.target.value })} />
                 </div>
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Email</label>
-                    <input type="email" value={section.email || ''} onChange={e => onChange({ email: e.target.value })} placeholder="hello@example.com" />
+                    <label htmlFor={`${uid}-email`}>Email</label>
+                    <input
+                        id={`${uid}-email`} type="email" value={section.email || ''} onChange={e => onChange({ email: e.target.value })} placeholder="hello@example.com" />
                 </div>
                 <div className={styles.field}>
-                    <label>Phone</label>
-                    <input type="text" value={section.phone || ''} onChange={e => onChange({ phone: e.target.value })} placeholder="+1 234 567 890" />
+                    <label htmlFor={`${uid}-phone`}>Phone</label>
+                    <input
+                        id={`${uid}-phone`} type="text" value={section.phone || ''} onChange={e => onChange({ phone: e.target.value })} placeholder="+1 234 567 890" />
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Address</label>
-                <input type="text" value={section.address || ''} onChange={e => onChange({ address: e.target.value })} placeholder="123 Main St, City" />
+                <label htmlFor={`${uid}-address`}>Address</label>
+                <input
+                    id={`${uid}-address`} type="text" value={section.address || ''} onChange={e => onChange({ address: e.target.value })} placeholder="123 Main St, City" />
             </div>
         </div>
     );
@@ -1092,6 +1168,7 @@ function ContactEditor({ section, onChange }: { section: ContactSection; onChang
 
 // Logos Editor
 function LogosEditor({ section, onChange }: { section: LogosSection; onChange: (u: Partial<LogosSection>) => void }) {
+    const uid = useId();
     const updateLogo = (index: number, updates: Partial<LogosSection['logos'][0]>) => {
         const newLogos = section.logos.map((l, i) => (i === index ? { ...l, ...updates } : l));
         onChange({ logos: newLogos });
@@ -1109,12 +1186,14 @@ function LogosEditor({ section, onChange }: { section: LogosSection; onChange: (
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} placeholder="Trusted By" />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} placeholder="Trusted By" />
                 </div>
                 <div className={styles.field}>
-                    <label>Style</label>
-                    <select value={section.style} onChange={e => onChange({ style: e.target.value as 'default' | 'grayscale' | 'carousel' })}>
+                    <label htmlFor={`${uid}-style`}>Style</label>
+                    <select
+                        id={`${uid}-style`} value={section.style} onChange={e => onChange({ style: e.target.value as 'default' | 'grayscale' | 'carousel' })}>
                         <option value="default">Default</option>
                         <option value="grayscale">Grayscale</option>
                         <option value="carousel">Carousel</option>
@@ -1122,11 +1201,12 @@ function LogosEditor({ section, onChange }: { section: LogosSection; onChange: (
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Logos</label>
+                <label htmlFor={`${uid}-logos`}>Logos</label>
                 <div className={styles.itemsList}>
                     {section.logos.map((logo, index) => (
                         <div key={index} className={styles.itemRow}>
-                            <input type="text" value={logo.url} onChange={e => updateLogo(index, { url: e.target.value })} placeholder="Image URL" />
+                            <input
+                                id={`${uid}-logos`} type="text" value={logo.url} onChange={e => updateLogo(index, { url: e.target.value })} placeholder="Image URL" />
                             <input type="text" value={logo.alt} onChange={e => updateLogo(index, { alt: e.target.value })} placeholder="Alt text" />
                             <input type="text" value={logo.link || ''} onChange={e => updateLogo(index, { link: e.target.value })} placeholder="Link (optional)" />
                             <button onClick={() => removeLogo(index)} className={styles.removeBtn}><Trash2 size={14} /></button>
@@ -1141,12 +1221,14 @@ function LogosEditor({ section, onChange }: { section: LogosSection; onChange: (
 
 // Divider Editor
 function DividerEditor({ section, onChange }: { section: DividerSection; onChange: (u: Partial<DividerSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Style</label>
-                    <select value={section.style} onChange={e => onChange({ style: e.target.value as 'line' | 'dashed' | 'dotted' | 'gradient' | 'wave' })}>
+                    <label htmlFor={`${uid}-style`}>Style</label>
+                    <select
+                        id={`${uid}-style`} value={section.style} onChange={e => onChange({ style: e.target.value as 'line' | 'dashed' | 'dotted' | 'gradient' | 'wave' })}>
                         <option value="line">Line</option>
                         <option value="dashed">Dashed</option>
                         <option value="dotted">Dotted</option>
@@ -1155,8 +1237,9 @@ function DividerEditor({ section, onChange }: { section: DividerSection; onChang
                     </select>
                 </div>
                 <div className={styles.field}>
-                    <label>Color</label>
-                    <input type="color" value={section.color || '#e5e5e5'} onChange={e => onChange({ color: e.target.value })} />
+                    <label htmlFor={`${uid}-color`}>Color</label>
+                    <input
+                        id={`${uid}-color`} type="color" value={section.color || '#e5e5e5'} onChange={e => onChange({ color: e.target.value })} />
                 </div>
             </div>
         </div>
@@ -1165,11 +1248,13 @@ function DividerEditor({ section, onChange }: { section: DividerSection; onChang
 
 // Spacer Editor
 function SpacerEditor({ section, onChange }: { section: SpacerSection; onChange: (u: Partial<SpacerSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Height</label>
-                <select value={section.height} onChange={e => onChange({ height: e.target.value as 'small' | 'medium' | 'large' | 'xlarge' })}>
+                <label htmlFor={`${uid}-height`}>Height</label>
+                <select
+                    id={`${uid}-height`} value={section.height} onChange={e => onChange({ height: e.target.value as 'small' | 'medium' | 'large' | 'xlarge' })}>
                     <option value="small">Small (1rem)</option>
                     <option value="medium">Medium (2rem)</option>
                     <option value="large">Large (4rem)</option>
@@ -1182,33 +1267,40 @@ function SpacerEditor({ section, onChange }: { section: SpacerSection; onChange:
 
 // Hero Video Editor
 function HeroVideoEditor({ section, onChange }: { section: HeroVideoSection; onChange: (u: Partial<HeroVideoSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-title`}>Title</label>
+                <input
+                    id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.field}>
-                <label>Subtitle</label>
-                <textarea value={section.subtitle} onChange={e => onChange({ subtitle: e.target.value })} rows={2} />
+                <label htmlFor={`${uid}-subtitle`}>Subtitle</label>
+                <textarea
+                    id={`${uid}-subtitle`} value={section.subtitle} onChange={e => onChange({ subtitle: e.target.value })} rows={2} />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Button Text</label>
-                    <input type="text" value={section.buttonText || ''} onChange={e => onChange({ buttonText: e.target.value })} />
+                    <label htmlFor={`${uid}-button-text`}>Button Text</label>
+                    <input
+                        id={`${uid}-button-text`} type="text" value={section.buttonText || ''} onChange={e => onChange({ buttonText: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Button URL</label>
-                    <input type="text" value={section.buttonUrl || ''} onChange={e => onChange({ buttonUrl: e.target.value })} />
+                    <label htmlFor={`${uid}-button-url`}>Button URL</label>
+                    <input
+                        id={`${uid}-button-url`} type="text" value={section.buttonUrl || ''} onChange={e => onChange({ buttonUrl: e.target.value })} />
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Video URL</label>
-                <input type="text" value={section.videoUrl} onChange={e => onChange({ videoUrl: e.target.value })} placeholder="https://..." />
+                <label htmlFor={`${uid}-video-url`}>Video URL</label>
+                <input
+                    id={`${uid}-video-url`} type="text" value={section.videoUrl} onChange={e => onChange({ videoUrl: e.target.value })} placeholder="https://..." />
             </div>
             <div className={styles.field}>
-                <label>Poster Image URL</label>
-                <input type="text" value={section.posterImage || ''} onChange={e => onChange({ posterImage: e.target.value })} placeholder="https://..." />
+                <label htmlFor={`${uid}-poster-image-url`}>Poster Image URL</label>
+                <input
+                    id={`${uid}-poster-image-url`} type="text" value={section.posterImage || ''} onChange={e => onChange({ posterImage: e.target.value })} placeholder="https://..." />
             </div>
         </div>
     );
@@ -1216,6 +1308,7 @@ function HeroVideoEditor({ section, onChange }: { section: HeroVideoSection; onC
 
 // Hero Slider Editor
 function HeroSliderEditor({ section, onChange }: { section: HeroSliderSection; onChange: (u: Partial<HeroSliderSection>) => void }) {
+    const uid = useId();
     const updateSlide = (index: number, updates: Partial<HeroSliderSection['slides'][0]>) => {
         const newSlides = section.slides.map((s, i) => (i === index ? { ...s, ...updates } : s));
         onChange({ slides: newSlides });
@@ -1239,17 +1332,19 @@ function HeroSliderEditor({ section, onChange }: { section: HeroSliderSection; o
                     </label>
                 </div>
                 <div className={styles.field}>
-                    <label>Interval (ms)</label>
-                    <input type="number" value={section.interval} onChange={e => onChange({ interval: Number(e.target.value) })} step={500} />
+                    <label htmlFor={`${uid}-interval-ms`}>Interval (ms)</label>
+                    <input
+                        id={`${uid}-interval-ms`} type="number" value={section.interval} onChange={e => onChange({ interval: Number(e.target.value) })} step={500} />
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Slides</label>
+                <label htmlFor={`${uid}-slides`}>Slides</label>
                 <div className={styles.itemsList}>
                     {section.slides.map((slide, index) => (
                         <div key={index} className={styles.testimonialItem}>
                             <div className={styles.testimonialMeta}>
-                                <input type="text" value={slide.title} onChange={e => updateSlide(index, { title: e.target.value })} placeholder="Title" />
+                                <input
+                                    id={`${uid}-slides`} type="text" value={slide.title} onChange={e => updateSlide(index, { title: e.target.value })} placeholder="Title" />
                                 <input type="text" value={slide.subtitle} onChange={e => updateSlide(index, { subtitle: e.target.value })} placeholder="Subtitle" />
                             </div>
                             <input type="text" value={slide.backgroundImage} onChange={e => updateSlide(index, { backgroundImage: e.target.value })} placeholder="Background Image URL" style={{ marginTop: '0.5rem' }} />
@@ -1269,11 +1364,13 @@ function HeroSliderEditor({ section, onChange }: { section: HeroSliderSection; o
 
 // CTA Split Editor
 function CtaSplitEditor({ section, onChange }: { section: CtaSplitSection; onChange: (u: Partial<CtaSplitSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-title`}>Title</label>
+                <input
+                    id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.field}>
                 <label>Content</label>
@@ -1281,22 +1378,26 @@ function CtaSplitEditor({ section, onChange }: { section: CtaSplitSection; onCha
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Button Text</label>
-                    <input type="text" value={section.buttonText} onChange={e => onChange({ buttonText: e.target.value })} />
+                    <label htmlFor={`${uid}-button-text`}>Button Text</label>
+                    <input
+                        id={`${uid}-button-text`} type="text" value={section.buttonText} onChange={e => onChange({ buttonText: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Button URL</label>
-                    <input type="text" value={section.buttonUrl} onChange={e => onChange({ buttonUrl: e.target.value })} />
+                    <label htmlFor={`${uid}-button-url`}>Button URL</label>
+                    <input
+                        id={`${uid}-button-url`} type="text" value={section.buttonUrl} onChange={e => onChange({ buttonUrl: e.target.value })} />
                 </div>
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Image URL</label>
-                    <input type="text" value={section.imageUrl} onChange={e => onChange({ imageUrl: e.target.value })} placeholder="https://..." />
+                    <label htmlFor={`${uid}-image-url`}>Image URL</label>
+                    <input
+                        id={`${uid}-image-url`} type="text" value={section.imageUrl} onChange={e => onChange({ imageUrl: e.target.value })} placeholder="https://..." />
                 </div>
                 <div className={styles.field}>
-                    <label>Image Position</label>
-                    <select value={section.imagePosition} onChange={e => onChange({ imagePosition: e.target.value as 'left' | 'right' })}>
+                    <label htmlFor={`${uid}-image-position`}>Image Position</label>
+                    <select
+                        id={`${uid}-image-position`} value={section.imagePosition} onChange={e => onChange({ imagePosition: e.target.value as 'left' | 'right' })}>
                         <option value="left">Left</option>
                         <option value="right">Right</option>
                     </select>
@@ -1308,6 +1409,7 @@ function CtaSplitEditor({ section, onChange }: { section: CtaSplitSection; onCha
 
 // Features Icons Editor
 function FeaturesIconsEditor({ section, onChange }: { section: FeaturesIconsSection; onChange: (u: Partial<FeaturesIconsSection>) => void }) {
+    const uid = useId();
     const updateItem = (index: number, updates: Partial<FeaturesIconsSection['items'][0]>) => {
         const newItems = section.items.map((item, i) => (i === index ? { ...item, ...updates } : item));
         onChange({ items: newItems });
@@ -1324,15 +1426,17 @@ function FeaturesIconsEditor({ section, onChange }: { section: FeaturesIconsSect
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Title</label>
-                <input type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-title`}>Title</label>
+                <input
+                    id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.field}>
-                <label>Features</label>
+                <label htmlFor={`${uid}-features`}>Features</label>
                 <div className={styles.itemsList}>
                     {section.items.map((item, index) => (
                         <div key={index} className={styles.itemRow}>
-                            <input type="text" value={item.icon} onChange={e => updateItem(index, { icon: e.target.value })} className={styles.iconInput} placeholder="Icon" />
+                            <input
+                                id={`${uid}-features`} type="text" value={item.icon} onChange={e => updateItem(index, { icon: e.target.value })} className={styles.iconInput} placeholder="Icon" />
                             <input type="text" value={item.label} onChange={e => updateItem(index, { label: e.target.value })} placeholder="Label" />
                             <button onClick={() => removeItem(index)} className={styles.removeBtn}><Trash2 size={14} /></button>
                         </div>
@@ -1346,6 +1450,7 @@ function FeaturesIconsEditor({ section, onChange }: { section: FeaturesIconsSect
 
 // Image Gallery Editor
 function ImageGalleryEditor({ section, onChange }: { section: ImageGallerySection; onChange: (u: Partial<ImageGallerySection>) => void }) {
+    const uid = useId();
     const updateImage = (index: number, updates: Partial<ImageGallerySection['images'][0]>) => {
         const newImages = section.images.map((img, i) => (i === index ? { ...img, ...updates } : img));
         onChange({ images: newImages });
@@ -1363,12 +1468,14 @@ function ImageGalleryEditor({ section, onChange }: { section: ImageGallerySectio
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Title</label>
-                    <input type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
+                    <label htmlFor={`${uid}-title`}>Title</label>
+                    <input
+                        id={`${uid}-title`} type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Columns</label>
-                    <select value={section.columns} onChange={e => onChange({ columns: Number(e.target.value) as 2 | 3 | 4 | 5 })}>
+                    <label htmlFor={`${uid}-columns`}>Columns</label>
+                    <select
+                        id={`${uid}-columns`} value={section.columns} onChange={e => onChange({ columns: Number(e.target.value) as 2 | 3 | 4 | 5 })}>
                         <option value={2}>2 Columns</option>
                         <option value={3}>3 Columns</option>
                         <option value={4}>4 Columns</option>
@@ -1377,8 +1484,9 @@ function ImageGalleryEditor({ section, onChange }: { section: ImageGallerySectio
                 </div>
             </div>
             <div className={styles.field}>
-                <label>Gap</label>
-                <select value={section.gap} onChange={e => onChange({ gap: e.target.value as 'none' | 'small' | 'medium' | 'large' })}>
+                <label htmlFor={`${uid}-gap`}>Gap</label>
+                <select
+                    id={`${uid}-gap`} value={section.gap} onChange={e => onChange({ gap: e.target.value as 'none' | 'small' | 'medium' | 'large' })}>
                     <option value="none">None</option>
                     <option value="small">Small</option>
                     <option value="medium">Medium</option>
@@ -1386,11 +1494,12 @@ function ImageGalleryEditor({ section, onChange }: { section: ImageGallerySectio
                 </select>
             </div>
             <div className={styles.field}>
-                <label>Images</label>
+                <label htmlFor={`${uid}-images`}>Images</label>
                 <div className={styles.itemsList}>
                     {section.images.map((image, index) => (
                         <div key={index} className={styles.itemRow}>
-                            <input type="text" value={image.url} onChange={e => updateImage(index, { url: e.target.value })} placeholder="Image URL" />
+                            <input
+                                id={`${uid}-images`} type="text" value={image.url} onChange={e => updateImage(index, { url: e.target.value })} placeholder="Image URL" />
                             <input type="text" value={image.caption || ''} onChange={e => updateImage(index, { caption: e.target.value })} placeholder="Caption (optional)" />
                             <button onClick={() => removeImage(index)} className={styles.removeBtn}><Trash2 size={14} /></button>
                         </div>
@@ -1404,11 +1513,13 @@ function ImageGalleryEditor({ section, onChange }: { section: ImageGallerySectio
 
 // Rich Text Editor
 function RichTextEditor({ section, onChange }: { section: RichTextSection; onChange: (u: Partial<RichTextSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Section Title</label>
-                <input type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-section-title`}>Section Title</label>
+                <input
+                    id={`${uid}-section-title`} type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.field}>
                 <label>Content</label>
@@ -1416,16 +1527,18 @@ function RichTextEditor({ section, onChange }: { section: RichTextSection; onCha
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Text Alignment</label>
-                    <select value={section.alignment} onChange={e => onChange({ alignment: e.target.value as 'left' | 'center' | 'right' })}>
+                    <label htmlFor={`${uid}-text-alignment`}>Text Alignment</label>
+                    <select
+                        id={`${uid}-text-alignment`} value={section.alignment} onChange={e => onChange({ alignment: e.target.value as 'left' | 'center' | 'right' })}>
                         <option value="left">Left</option>
                         <option value="center">Center</option>
                         <option value="right">Right</option>
                     </select>
                 </div>
                 <div className={styles.field}>
-                    <label>Vertical Padding</label>
-                    <select value={section.paddingY || 'medium'} onChange={e => onChange({ paddingY: e.target.value as 'small' | 'medium' | 'large' })}>
+                    <label htmlFor={`${uid}-vertical-padding`}>Vertical Padding</label>
+                    <select
+                        id={`${uid}-vertical-padding`} value={section.paddingY || 'medium'} onChange={e => onChange({ paddingY: e.target.value as 'small' | 'medium' | 'large' })}>
                         <option value="small">Small</option>
                         <option value="medium">Medium</option>
                         <option value="large">Large</option>
@@ -1434,12 +1547,14 @@ function RichTextEditor({ section, onChange }: { section: RichTextSection; onCha
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Background Color</label>
-                    <input type="color" value={section.backgroundColor || '#ffffff'} onChange={e => onChange({ backgroundColor: e.target.value })} />
+                    <label htmlFor={`${uid}-background-color`}>Background Color</label>
+                    <input
+                        id={`${uid}-background-color`} type="color" value={section.backgroundColor || '#ffffff'} onChange={e => onChange({ backgroundColor: e.target.value })} />
                 </div>
                 <div className={styles.field}>
-                    <label>Text Color</label>
-                    <input type="color" value={section.textColor || '#000000'} onChange={e => onChange({ textColor: e.target.value })} />
+                    <label htmlFor={`${uid}-text-color`}>Text Color</label>
+                    <input
+                        id={`${uid}-text-color`} type="color" value={section.textColor || '#000000'} onChange={e => onChange({ textColor: e.target.value })} />
                 </div>
             </div>
         </div>
@@ -1448,20 +1563,24 @@ function RichTextEditor({ section, onChange }: { section: RichTextSection; onCha
 
 // Video Editor
 function VideoEditor({ section, onChange }: { section: VideoSection; onChange: (u: Partial<VideoSection>) => void }) {
+    const uid = useId();
     return (
         <div className={styles.editorFields}>
             <div className={styles.field}>
-                <label>Section Title</label>
-                <input type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
+                <label htmlFor={`${uid}-section-title`}>Section Title</label>
+                <input
+                    id={`${uid}-section-title`} type="text" value={section.title || ''} onChange={e => onChange({ title: e.target.value })} />
             </div>
             <div className={styles.field}>
-                <label>Video URL (YouTube, Vimeo, or direct link)</label>
-                <input type="text" value={section.videoUrl} onChange={e => onChange({ videoUrl: e.target.value })} placeholder="https://youtube.com/..." />
+                <label htmlFor={`${uid}-video-url-youtube-vimeo-or-direct-link`}>Video URL (YouTube, Vimeo, or direct link)</label>
+                <input
+                    id={`${uid}-video-url-youtube-vimeo-or-direct-link`} type="text" value={section.videoUrl} onChange={e => onChange({ videoUrl: e.target.value })} placeholder="https://youtube.com/..." />
             </div>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
-                    <label>Aspect Ratio</label>
-                    <select value={section.aspectRatio} onChange={e => onChange({ aspectRatio: e.target.value as '16:9' | '4:3' | '21:9' })}>
+                    <label htmlFor={`${uid}-aspect-ratio`}>Aspect Ratio</label>
+                    <select
+                        id={`${uid}-aspect-ratio`} value={section.aspectRatio} onChange={e => onChange({ aspectRatio: e.target.value as '16:9' | '4:3' | '21:9' })}>
                         <option value="16:9">16:9 (Standard)</option>
                         <option value="4:3">4:3 (Classic)</option>
                         <option value="21:9">21:9 (Ultrawide)</option>
@@ -1482,8 +1601,9 @@ function VideoEditor({ section, onChange }: { section: VideoSection; onChange: (
                     </label>
                 </div>
                 <div className={styles.field}>
-                    <label>Cover Image (for direct video)</label>
-                    <input type="text" value={section.coverImage || ''} onChange={e => onChange({ coverImage: e.target.value })} placeholder="https://..." />
+                    <label htmlFor={`${uid}-cover-image-for-direct-video`}>Cover Image (for direct video)</label>
+                    <input
+                        id={`${uid}-cover-image-for-direct-video`} type="text" value={section.coverImage || ''} onChange={e => onChange({ coverImage: e.target.value })} placeholder="https://..." />
                 </div>
             </div>
         </div>
