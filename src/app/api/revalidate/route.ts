@@ -1,26 +1,82 @@
 import { NextResponse } from 'next/server';
+import { timingSafeEqual } from 'crypto';
 import { revalidateContent } from '@/lib/actions';
 
-// Revalidation webhook for WordPress
-// Call this endpoint from WordPress when content is updated
+export const dynamic = 'force-dynamic';
+
+/** Constant-time string comparison that tolerates differing lengths. */
+function secretMatches(provided: string, expected: string): boolean {
+    const a = Buffer.from(provided);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
+}
+
+/**
+ * Only allow revalidating paths this app actually serves. An unconstrained
+ * value lets a caller probe or churn arbitrary route keys.
+ */
+function isAllowedPath(path: string): boolean {
+    if (!path.startsWith('/')) return false;
+    if (path.includes('..')) return false;
+    if (path.startsWith('/api/')) return false;
+    if (path.startsWith('/manager') || path.startsWith('/install')) return false;
+    return path.length <= 512;
+}
+
+/**
+ * Revalidation webhook for WordPress.
+ *
+ * Requires `REVALIDATION_SECRET`. Purging the cache is an unauthenticated
+ * origin-load amplifier when left open — a single request can force a full
+ * re-render of every page — so this endpoint fails closed when no secret is
+ * configured rather than silently accepting anyone.
+ */
 export async function POST(request: Request) {
+    const expectedSecret = process.env.REVALIDATION_SECRET;
+
+    if (!expectedSecret) {
+        return NextResponse.json(
+            {
+                error: 'Revalidation is disabled',
+                detail:
+                    'Set the REVALIDATION_SECRET environment variable to enable this endpoint.',
+            },
+            { status: 503 }
+        );
+    }
+
+    let body: { secret?: unknown; path?: unknown };
     try {
-        const body = await request.json();
-        const { secret, path } = body;
+        body = await request.json();
+    } catch {
+        return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    }
 
-        // If REVALIDATION_SECRET is configured, require it. (Left optional so
-        // existing setups keep working; set the env var to lock this down.)
-        const expectedSecret = process.env.REVALIDATION_SECRET;
-        if (expectedSecret && secret !== expectedSecret) {
-            return NextResponse.json({ error: 'Invalid secret' }, { status: 401 });
+    // Accept the secret from a header too, so it stays out of request bodies
+    // and proxy logs that capture payloads.
+    const headerSecret = request.headers.get('x-revalidate-secret');
+    const provided = headerSecret ?? (typeof body.secret === 'string' ? body.secret : '');
+
+    if (!provided || !secretMatches(provided, expectedSecret)) {
+        return NextResponse.json({ error: 'Invalid secret' }, { status: 401 });
+    }
+
+    const path = typeof body.path === 'string' ? body.path : undefined;
+    if (path && !isAllowedPath(path)) {
+        return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
+    }
+
+    try {
+        const result = await revalidateContent(path);
+        if (!result.success) {
+            return NextResponse.json({ error: result.message }, { status: 500 });
         }
-
-        await revalidateContent(path);
 
         return NextResponse.json({
             revalidated: true,
             now: Date.now(),
-            message: `Revalidated ${path || 'all paths'}`
+            message: `Revalidated ${path || 'all paths'}`,
         });
     } catch (error) {
         return NextResponse.json(
@@ -30,11 +86,13 @@ export async function POST(request: Request) {
     }
 }
 
-// Health check
+/** Liveness probe: reports whether the endpoint is usable, without the secret. */
 export async function GET() {
     return NextResponse.json({
         status: 'ok',
-        timestamp: Date.now(),
-        message: 'Revalidation endpoint is active'
+        enabled: !!process.env.REVALIDATION_SECRET,
+        message: process.env.REVALIDATION_SECRET
+            ? 'Revalidation endpoint is active'
+            : 'Revalidation endpoint is disabled (REVALIDATION_SECRET not set)',
     });
 }

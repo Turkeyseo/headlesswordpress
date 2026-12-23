@@ -1,7 +1,7 @@
 'use server';
 
 import { updateSiteConfig, getSiteConfig, SiteConfig, MenuItem, HomepageSection } from './config';
-import { testConnection, checkForElementor, getSiteCounts, getCategories, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField } from './wordpress';
+import { testConnection, checkForElementor, getSiteCounts, getCategories, getSafeWordPressBaseUrl, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField } from './wordpress';
 import { revalidatePath } from 'next/cache';
 import {
     hashPassword,
@@ -11,7 +11,31 @@ import {
     clearSessionCookie,
     getSessionUser,
     isManagerAuthenticated,
+    getLoginLockoutSeconds,
+    recordLoginFailure,
+    clearLoginFailures,
 } from './auth';
+
+/**
+ * The install wizard runs before any admin account exists, so these probe
+ * actions cannot simply require a session. They do take an arbitrary URL and
+ * make the *server* fetch it, so they are restricted two ways:
+ *
+ *  1. `lib/url-guard` rejects loopback, private and cloud-metadata targets
+ *     (see `getSafeWordPressBaseUrl`), which is the actual SSRF fix.
+ *  2. Once the site is installed and protected, only an authenticated manager
+ *     may use them — otherwise a live deployment stays usable indefinitely as
+ *     an anonymous request relay.
+ */
+async function assertMayProbeRemoteSite(): Promise<void> {
+    const existing = getSiteConfig();
+    const isProtected = existing.installed && !!existing.auth?.passwordHash;
+    if (!isProtected) return;
+
+    if (!(await getSessionUser())) {
+        throw new Error('Unauthorized');
+    }
+}
 
 // Test WordPress connection
 export async function testWPConnection(url: string): Promise<{
@@ -19,13 +43,28 @@ export async function testWPConnection(url: string): Promise<{
     message: string;
     siteName?: string;
 }> {
-    const result = await testConnection(url);
+    try {
+        await assertMayProbeRemoteSite();
+    } catch {
+        return { success: false, message: 'Unauthorized' };
+    }
 
-    return {
-        success: result.success,
-        message: result.message,
-        siteName: result.siteInfo?.generalSettings?.title,
-    };
+    try {
+        const result = await testConnection(url);
+
+        return {
+            success: result.success,
+            message: result.message,
+            siteName: result.siteInfo?.generalSettings?.title,
+        };
+    } catch (error) {
+        // Surface guard rejections (bad scheme, private host) as a readable
+        // message instead of an unhandled server action error.
+        return {
+            success: false,
+            message: error instanceof Error ? error.message : 'Connection failed',
+        };
+    }
 }
 
 // Analyze WordPress site
@@ -36,6 +75,17 @@ export async function analyzeWPSite(url: string): Promise<{
     hasElementor: boolean;
     elementorWarning?: string;
 }> {
+    try {
+        await assertMayProbeRemoteSite();
+    } catch {
+        return {
+            success: false,
+            counts: { posts: 0, pages: 0, categories: 0 },
+            categories: [],
+            hasElementor: false,
+        };
+    }
+
     try {
         const [counts, categories, elementorCheck] = await Promise.all([
             getSiteCounts(url),
@@ -83,10 +133,14 @@ export async function completeInstallation(data: {
             }
         }
 
+        // Validate + normalise the endpoint before it is persisted, so a
+        // private-network URL never reaches site-config.json.
+        const wordpressUrl = getSafeWordPressBaseUrl(data.wordpressUrl);
+
         // Auto-generate primary menu from top categories
         let primaryMenu: MenuItem[] = [];
         try {
-            const categories = await getCategories(data.wordpressUrl);
+            const categories = await getCategories(wordpressUrl);
             const topCategories = categories
                 .filter(c => (c.count || 0) > 0)
                 .sort((a, b) => (b.count || 0) - (a.count || 0))
@@ -102,7 +156,7 @@ export async function completeInstallation(data: {
         }
 
         const configUpdate: Partial<SiteConfig> = {
-            wordpressUrl: data.wordpressUrl,
+            wordpressUrl,
             siteName: data.siteName,
 
             language: data.language,
@@ -145,6 +199,17 @@ export async function completeInstallation(data: {
 // Verify login
 export async function verifyLogin(username: string, password: string): Promise<{ success: boolean; message: string }> {
     try {
+        // Refuse early while the caller is locked out, before touching the
+        // password hash at all.
+        const lockoutSeconds = await getLoginLockoutSeconds();
+        if (lockoutSeconds > 0) {
+            const minutes = Math.ceil(lockoutSeconds / 60);
+            return {
+                success: false,
+                message: `Too many failed attempts. Try again in ${minutes} minute(s).`,
+            };
+        }
+
         const config = getSiteConfig();
 
         if (!config.auth) {
@@ -154,8 +219,11 @@ export async function verifyLogin(username: string, password: string): Promise<{
         const { valid, needsUpgrade } = verifyPassword(password, config.auth.passwordHash);
 
         if (config.auth.username !== username || !valid) {
+            await recordLoginFailure();
             return { success: false, message: 'Invalid credentials' };
         }
+
+        await clearLoginFailures();
 
         // Ensure a signing secret exists (older installs may lack one) and
         // opportunistically upgrade legacy SHA-256 hashes to salted scrypt.
@@ -201,6 +269,13 @@ export async function updateSettings(data: Partial<SiteConfig>): Promise<{
         // let the generic settings channel overwrite auth or install state.
         const { auth: _auth, installed: _installed, ...safeData } = data;
         void _auth; void _installed;
+
+        // Re-validate the endpoint whenever it is changed from the manager, so
+        // the SSRF guard cannot be sidestepped via the settings form.
+        if (typeof safeData.wordpressUrl === 'string' && safeData.wordpressUrl.trim()) {
+            safeData.wordpressUrl = getSafeWordPressBaseUrl(safeData.wordpressUrl);
+        }
+
         updateSiteConfig(safeData);
         revalidatePath('/');
         revalidatePath('/manager');

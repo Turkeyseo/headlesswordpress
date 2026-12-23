@@ -2,8 +2,21 @@ import { NextResponse } from 'next/server';
 import { checkForUpdates, performUpdate, getCurrentVersion } from '@/lib/updater';
 import { isManagerAuthenticated } from '@/lib/auth';
 
-// Check for updates
+export const dynamic = 'force-dynamic';
+
+/**
+ * Report the installed version and whether a newer release exists.
+ *
+ * Requires a manager session: the exact running version lets an attacker map a
+ * deployment to known-vulnerable releases, and each unauthenticated call also
+ * triggers an outbound GitHub API request that anyone could use to burn the
+ * instance's rate limit.
+ */
 export async function GET() {
+    if (!(await isManagerAuthenticated())) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     try {
         const updateInfo = await checkForUpdates();
         const currentInfo = getCurrentVersion();

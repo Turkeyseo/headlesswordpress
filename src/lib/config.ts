@@ -66,26 +66,62 @@ const DEFAULT_CONFIG: SiteConfig = {
   },
 };
 
+/** Plain JSON object (not an array, not null) – safe to merge recursively. */
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/**
+ * Recursively merge `override` onto `base` without mutating either argument.
+ *
+ * A shallow spread would drop defaults for nested groups: a saved config
+ * containing only `{ "colors": { "primary": "#fff" } }` would otherwise wipe
+ * every other colour, breaking the theme. Arrays are replaced wholesale, which
+ * is what menus and homepage sections want.
+ */
+function deepMerge<T>(base: T, override: unknown): T {
+  if (!isPlainObject(override)) return base;
+  if (!isPlainObject(base)) return override as T;
+
+  const result: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    if (value === undefined) continue;
+    const current = result[key];
+    result[key] = isPlainObject(value) && isPlainObject(current)
+      ? deepMerge(current, value)
+      : value;
+  }
+  return result as T;
+}
+
 export const getSiteConfig = (): SiteConfig => {
-  let config = DEFAULT_CONFIG;
+  // Start from a structural clone: the previous implementation assigned
+  // DEFAULT_CONFIG by reference and then mutated it, so the first request that
+  // set `wordpressUrl` from the environment permanently poisoned the module
+  // level defaults for every later request in the same process.
+  let config: SiteConfig = structuredClone(DEFAULT_CONFIG);
 
   if (fs.existsSync(CONFIG_PATH)) {
     try {
       const fileContent = fs.readFileSync(CONFIG_PATH, 'utf-8');
-      config = { ...DEFAULT_CONFIG, ...JSON.parse(fileContent) };
+      const parsed: unknown = JSON.parse(fileContent);
+      if (!isPlainObject(parsed)) {
+        throw new Error('site-config.json must contain a JSON object');
+      }
+      config = deepMerge(config, parsed);
     } catch (error) {
-      console.error("Failed to parse site-config.json:", error);
+      console.error('Failed to parse site-config.json:', error);
     }
   }
 
-  // Override with environment variables (critical for Vercel)
+  // Environment variables win over the saved file. This is what makes
+  // read-only deployments (Vercel, containers) work without an install wizard.
   const envUrl = process.env.WORDPRESS_URL || process.env.NEXT_PUBLIC_WORDPRESS_URL;
   if (envUrl) {
     config.wordpressUrl = envUrl;
-    // If we have a URL from env, treat as installed unless explicitly false
-    if (config.installed === false) {
-      config.installed = true;
-    }
+    // A configured endpoint means the site is usable, so skip the wizard.
+    // NOTE: this does NOT imply an admin account exists. Manager access is
+    // gated separately in `lib/auth.ts` precisely because of this path.
+    config.installed = true;
   }
 
   return config;

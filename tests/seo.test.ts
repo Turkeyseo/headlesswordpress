@@ -1,0 +1,150 @@
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+    getSiteUrl,
+    absoluteUrl,
+    toPlainText,
+    clampDescription,
+    buildBreadcrumbSchema,
+    buildArticleSchema,
+    buildSiteSchema,
+} from '../src/lib/seo.ts';
+import type { SiteConfig } from '../src/lib/config-types.ts';
+import type { WPPost } from '../src/lib/wordpress.ts';
+
+const SITE = 'https://example.com';
+
+before(() => {
+    process.env.NEXT_PUBLIC_SITE_URL = SITE;
+});
+
+after(() => {
+    delete process.env.NEXT_PUBLIC_SITE_URL;
+});
+
+const config = {
+    siteName: 'Example Blog',
+    language: 'en',
+    logoUrl: '/logo.png',
+    socialLinks: [
+        { platform: 'twitter', url: 'https://twitter.com/example' },
+        { platform: 'facebook', url: 'not-a-url' },
+    ],
+    seo: { homepageDescription: 'A blog about things.' },
+} as unknown as SiteConfig;
+
+const post = {
+    id: 'cG9zdDox',
+    databaseId: 1,
+    title: 'Hello World',
+    slug: 'hello-world',
+    date: '2026-01-15T10:00:00',
+    excerpt: '<p>An &amp; introduction to the blog.</p>',
+    content: '<p>Body</p>',
+    featuredImage: { node: { sourceUrl: 'https://cdn.example.com/a.jpg', altText: '' } },
+    author: { node: { name: 'Ada Lovelace' } },
+    categories: { nodes: [{ id: 'c1', databaseId: 2, name: 'News', slug: 'news' }] },
+    tags: { nodes: [{ name: 'intro', slug: 'intro' }] },
+} as unknown as WPPost;
+
+describe('site URL helpers', () => {
+    test('uses NEXT_PUBLIC_SITE_URL and strips trailing slashes', () => {
+        assert.equal(getSiteUrl(), SITE);
+    });
+
+    test('builds absolute URLs from site-relative paths', () => {
+        assert.equal(absoluteUrl('/'), SITE);
+        assert.equal(absoluteUrl('/hello-world'), `${SITE}/hello-world`);
+        assert.equal(absoluteUrl('hello-world'), `${SITE}/hello-world`);
+    });
+});
+
+describe('text helpers', () => {
+    test('strips tags and decodes common entities', () => {
+        assert.equal(toPlainText('<p>Tom &amp; Jerry</p>'), 'Tom & Jerry');
+        assert.equal(toPlainText('<b>a</b>  <i>b</i>'), 'a b');
+        assert.equal(toPlainText(undefined), '');
+    });
+
+    test('clamps long descriptions on a word boundary', () => {
+        const long = `${'word '.repeat(60)}end`;
+        const clamped = clampDescription(long, 50);
+        assert.ok(clamped.length <= 51, `got length ${clamped.length}`);
+        assert.ok(clamped.endsWith('…'));
+        assert.ok(!clamped.includes('  '));
+    });
+
+    test('leaves short descriptions untouched', () => {
+        assert.equal(clampDescription('Short text.'), 'Short text.');
+    });
+});
+
+describe('buildBreadcrumbSchema', () => {
+    test('emits positioned, absolute list items', () => {
+        const schema = buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'News', path: '/category/news' },
+        ]);
+
+        assert.equal(schema['@type'], 'BreadcrumbList');
+        const items = schema.itemListElement as Record<string, unknown>[];
+        assert.equal(items.length, 2);
+        assert.equal(items[0].position, 1);
+        assert.equal(items[0].item, SITE);
+        assert.equal(items[1].position, 2);
+        assert.equal(items[1].item, `${SITE}/category/news`);
+    });
+});
+
+describe('buildArticleSchema', () => {
+    test('includes the fields Google requires for article rich results', () => {
+        const schema = buildArticleSchema(post, config);
+
+        assert.equal(schema['@type'], 'BlogPosting');
+        assert.equal(schema.headline, 'Hello World');
+        assert.equal(schema.url, `${SITE}/hello-world`);
+        assert.equal(schema.datePublished, '2026-01-15T10:00:00');
+        assert.deepEqual(schema.author, { '@type': 'Person', name: 'Ada Lovelace' });
+        assert.deepEqual(schema.image, {
+            '@type': 'ImageObject',
+            url: 'https://cdn.example.com/a.jpg',
+        });
+        assert.equal(schema.description, 'An & introduction to the blog.');
+        assert.equal(schema.articleSection, 'News');
+        assert.equal(schema.keywords, 'intro');
+    });
+
+    test('falls back to the organization as author', () => {
+        const anonymous = { ...post, author: undefined } as unknown as WPPost;
+        const schema = buildArticleSchema(anonymous, config);
+        assert.deepEqual(schema.author, { '@id': `${SITE}/#organization` });
+    });
+});
+
+describe('buildSiteSchema', () => {
+    test('emits a linked Organization + WebSite graph', () => {
+        const schema = buildSiteSchema(config);
+        const graph = schema['@graph'] as Record<string, unknown>[];
+
+        assert.equal(schema['@context'], 'https://schema.org');
+        assert.equal(graph.length, 2);
+
+        const [organization, website] = graph;
+        assert.equal(organization['@id'], `${SITE}/#organization`);
+        // Only well-formed social URLs belong in sameAs.
+        assert.deepEqual(organization.sameAs, ['https://twitter.com/example']);
+        assert.deepEqual(organization.logo, {
+            '@type': 'ImageObject',
+            url: `${SITE}/logo.png`,
+        });
+
+        assert.equal(website['@type'], 'WebSite');
+        assert.deepEqual(website.publisher, { '@id': `${SITE}/#organization` });
+
+        // The SearchAction must target a route that actually exists (/search).
+        const action = website.potentialAction as Record<string, unknown>;
+        const target = action.target as Record<string, unknown>;
+        assert.equal(target.urlTemplate, `${SITE}/search?q={search_term_string}`);
+    });
+});

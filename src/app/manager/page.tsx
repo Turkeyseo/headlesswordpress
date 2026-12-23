@@ -1,14 +1,34 @@
 import { redirect } from 'next/navigation';
-import { isManagerAuthenticated } from '@/lib/auth';
+import { getManagerAccess } from '@/lib/auth';
 import DashboardClient from './DashboardClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ManagerPage() {
-    // Verifies the signed session token (open only when no admin is configured yet).
-    if (!(await isManagerAuthenticated())) {
-        redirect('/manager/login');
-    }
+// Keep the manager out of search results even if robots.txt is ignored.
+export const metadata = {
+    robots: { index: false, follow: false },
+};
 
-    return <DashboardClient />;
+export default async function ManagerPage() {
+    const access = await getManagerAccess();
+
+    switch (access) {
+        case 'authenticated':
+        case 'unconfigured':
+            // Either a verified signed session, or a brand new deployment that
+            // still has to run the wizard.
+            return <DashboardClient />;
+
+        case 'setup-required':
+            // The site is serving content but has no admin account, so there is
+            // no password to check. Granting access here would leave the
+            // manager open to anyone; send the operator to the wizard instead,
+            // which is where credentials get created.
+            redirect('/install?reason=setup-required');
+            break;
+
+        case 'unauthenticated':
+        default:
+            redirect('/manager/login');
+    }
 }

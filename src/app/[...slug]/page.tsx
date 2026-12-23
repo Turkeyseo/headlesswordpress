@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import TableOfContents from '@/components/ui/TableOfContents';
@@ -16,6 +17,14 @@ import Comments from '@/components/ui/Comments';
 import AcfRenderer from '@/components/ui/AcfRenderer';
 import CategoryTemplate, { CategoryNotFound } from '@/components/templates/CategoryTemplate';
 import AdUnit from '@/components/AdUnit';
+import JsonLd from '@/components/JsonLd';
+import {
+    buildArticleSchema,
+    buildWebPageSchema,
+    buildBreadcrumbSchema,
+    clampDescription,
+    toPlainText,
+} from '@/lib/seo';
 import styles from './slug.module.css';
 import { getLocalPages } from '@/lib/actions';
 
@@ -38,15 +47,34 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const post = await getPostBySlug(config.wordpressUrl, slug);
 
     if (post) {
+        const description = clampDescription(
+            post.seo?.metaDesc || toPlainText(post.excerpt)
+        );
+        const image =
+            post.seo?.opengraphImage?.sourceUrl || post.featuredImage?.node?.sourceUrl;
+
         return {
-            title: post.seo?.title || `${post.title} - ${config.siteName}`,
-            description: post.seo?.metaDesc || stripHtml(post.excerpt).slice(0, 160),
+            // Bare title: the root layout's template appends the site name, so
+            // including it here would duplicate it ("Post - Site | Site").
+            title: post.seo?.title || post.title,
+            description,
+            alternates: { canonical: `/${post.slug}` },
             openGraph: {
+                type: 'article',
                 title: post.seo?.opengraphTitle || post.title,
-                description: post.seo?.opengraphDescription || stripHtml(post.excerpt).slice(0, 160),
-                images: post.seo?.opengraphImage?.sourceUrl || post.featuredImage?.node?.sourceUrl
-                    ? [{ url: post.seo?.opengraphImage?.sourceUrl || post.featuredImage!.node.sourceUrl }]
-                    : undefined,
+                description: post.seo?.opengraphDescription || description,
+                url: `/${post.slug}`,
+                publishedTime: post.date,
+                modifiedTime: post.date,
+                authors: post.author?.node?.name ? [post.author.node.name] : undefined,
+                tags: (post.tags?.nodes || []).map((tag) => tag.name),
+                images: image ? [{ url: image, alt: post.title }] : undefined,
+            },
+            twitter: {
+                card: image ? 'summary_large_image' : 'summary',
+                title: post.seo?.opengraphTitle || post.title,
+                description: post.seo?.opengraphDescription || description,
+                images: image ? [image] : undefined,
             },
         };
     }
@@ -55,14 +83,36 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const page = await getPageBySlug(config.wordpressUrl, slug);
 
     if (page) {
+        const description = clampDescription(
+            page.seo?.metaDesc || toPlainText(page.content)
+        );
+        const image = page.seo?.opengraphImage?.sourceUrl || page.featuredImage?.node?.sourceUrl;
+
         return {
-            title: page.seo?.title || `${page.title} - ${config.siteName}`,
-            description: page.seo?.metaDesc || stripHtml(page.content).slice(0, 160),
+            title: page.seo?.title || page.title,
+            description,
+            alternates: { canonical: `/${page.slug}` },
+            openGraph: {
+                type: 'website',
+                title: page.title,
+                description,
+                url: `/${page.slug}`,
+                images: image ? [{ url: image, alt: page.title }] : undefined,
+            },
+            twitter: {
+                card: image ? 'summary_large_image' : 'summary',
+                title: page.title,
+                description,
+                images: image ? [image] : undefined,
+            },
         };
     }
 
+    // Nothing matched: the route handler calls notFound(), so this metadata is
+    // only a fallback for the 404 response.
     return {
         title: 'Not Found',
+        robots: { index: false, follow: false },
     };
 }
 
@@ -164,28 +214,14 @@ export default async function SlugPage({ params }: PageProps) {
         page = await getPageBySlug(config.wordpressUrl, slug);
     }
 
-    // If neither found, show 404
+    // If neither found, return a real HTTP 404.
+    //
+    // This previously rendered a "Page Not Found" body with a 200 status — a
+    // soft 404. Google treats those as duplicate thin content, indexes them,
+    // and reports them under "Soft 404" in Search Console. notFound() renders
+    // app/not-found.tsx with the correct status instead.
     if (!post && !page) {
-        return (
-            <div className={styles.postPage}>
-                <Header config={config} />
-                <main className={styles.article}>
-                    <div className={styles.notFound}>
-                        <div className={styles.notFoundIcon}>
-                            <FileQuestion size={40} />
-                        </div>
-                        <h1 className={styles.notFoundTitle}>Page Not Found</h1>
-                        <p className={styles.notFoundDesc}>
-                            The page you&apos;re looking for doesn&apos;t exist or has been moved.
-                        </p>
-                        <Link href="/" className="btn btn-primary">
-                            Back to Home
-                        </Link>
-                    </div>
-                </main>
-                <Footer config={config} />
-            </div>
-        );
+        notFound();
     }
 
     // Render post or page
@@ -230,8 +266,26 @@ export default async function SlugPage({ params }: PageProps) {
 
     const heroImage = content.featuredImage?.node?.sourceUrl;
 
+    // Structured data: BlogPosting (or WebPage) plus a breadcrumb trail, which
+    // is what Google renders in place of the raw URL in search results.
+    const primaryCategory = isPost ? post?.categories?.nodes?.[0] : undefined;
+    const breadcrumbs = [
+        { name: 'Home', path: '/' },
+        ...(primaryCategory
+            ? [{
+                name: primaryCategory.name,
+                path: `/${config.seo?.categoryBase || 'category'}/${primaryCategory.slug}`,
+            }]
+            : []),
+        { name: content.title, path: `/${content.slug}` },
+    ];
+    const pageSchema = isPost && post
+        ? buildArticleSchema(post, config)
+        : buildWebPageSchema(page!, config);
+
     return (
         <div className={styles.postPage}>
+            <JsonLd schema={[pageSchema, buildBreadcrumbSchema(breadcrumbs)]} />
             <Header config={config} />
 
             {/* Hero Section */}

@@ -80,20 +80,51 @@ export function getCurrentVersion(): VersionInfo {
 }
 
 /**
- * Compare semantic versions
- * Returns: 1 if v1 > v2, -1 if v1 < v2, 0 if equal
+ * Split a version string into its numeric release parts and its pre-release
+ * tag. `v1.2.3-beta.1` -> `{ release: [1, 2, 3], prerelease: 'beta.1' }`.
+ *
+ * The previous implementation ran `Number()` over the raw dot-separated parts,
+ * so `1.2.0-beta` produced `[1, 2, NaN]`. Every NaN comparison is false, which
+ * made `compareVersions` report "equal" and silently hide available updates
+ * for any install running a tagged pre-release.
+ */
+function parseVersion(version: string): { release: number[]; prerelease: string } {
+    const cleaned = String(version).trim().replace(/^v/i, '');
+    // Build metadata (`+sha`) never affects precedence – drop it first.
+    const [core, ...prereleaseParts] = cleaned.split('+')[0].split('-');
+    const release = core.split('.').map((part) => {
+        const n = Number.parseInt(part, 10);
+        return Number.isFinite(n) ? n : 0;
+    });
+    return { release, prerelease: prereleaseParts.join('-') };
+}
+
+/**
+ * Compare two semantic versions.
+ * Returns: 1 if v1 > v2, -1 if v1 < v2, 0 if equal.
+ *
+ * Follows semver precedence: a pre-release sorts *below* its release
+ * (`1.2.0-beta` < `1.2.0`), so upgrading from a pre-release to the final
+ * release is correctly reported as an available update.
  */
 export function compareVersions(v1: string, v2: string): number {
-    const parts1 = v1.replace(/^v/, '').split('.').map(Number);
-    const parts2 = v2.replace(/^v/, '').split('.').map(Number);
+    const a = parseVersion(v1);
+    const b = parseVersion(v2);
 
-    for (let i = 0; i < Math.max(parts1.length, parts2.length); i++) {
-        const p1 = parts1[i] || 0;
-        const p2 = parts2[i] || 0;
+    const length = Math.max(a.release.length, b.release.length);
+    for (let i = 0; i < length; i++) {
+        const p1 = a.release[i] ?? 0;
+        const p2 = b.release[i] ?? 0;
         if (p1 > p2) return 1;
         if (p1 < p2) return -1;
     }
-    return 0;
+
+    // Equal release numbers: absence of a pre-release tag ranks higher.
+    if (!a.prerelease && !b.prerelease) return 0;
+    if (!a.prerelease) return 1;
+    if (!b.prerelease) return -1;
+
+    return a.prerelease.localeCompare(b.prerelease, 'en');
 }
 
 /**

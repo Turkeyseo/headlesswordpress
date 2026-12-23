@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import { getSiteConfig, getEnhancedSiteConfig } from '@/lib/config';
@@ -6,6 +7,12 @@ import { getCategories, getPosts } from '@/lib/wordpress';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PostGrid from '@/components/ui/PostGrid';
+import JsonLd from '@/components/JsonLd';
+import {
+    buildCollectionPageSchema,
+    buildBreadcrumbSchema,
+    clampDescription,
+} from '@/lib/seo';
 import styles from './category.module.css';
 
 interface PageProps {
@@ -25,13 +32,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const category = categories.find(c => c.slug === slug);
 
     if (category) {
+        const description = clampDescription(
+            category.description || `Browse posts in ${category.name}`
+        );
         return {
-            title: `${category.name} | ${config.siteName}`,
-            description: category.description || `Browse posts in ${category.name}`,
+            // Bare title – the root layout appends the site name.
+            title: category.name,
+            description,
+            alternates: { canonical: `/category/${category.slug}` },
+            openGraph: {
+                type: 'website',
+                title: category.name,
+                description,
+                url: `/category/${category.slug}`,
+            },
+            twitter: { card: 'summary', title: category.name, description },
         };
     }
 
-    return { title: 'Category Not Found' };
+    return { title: 'Category Not Found', robots: { index: false, follow: false } };
 }
 
 export default async function CategoryPage({ params }: PageProps) {
@@ -58,20 +77,10 @@ export default async function CategoryPage({ params }: PageProps) {
     const categories = await getCategories(config.wordpressUrl);
     const category = categories.find(c => c.slug === slug);
 
+    // Unknown category: return a real 404 rather than a 200 with "not found"
+    // body text, which Google reports as a soft 404.
     if (!category) {
-        return (
-            <div className={styles.categoryPage}>
-                <Header config={config} />
-                <main className={styles.pageContent}>
-                    <div className={styles.notFound}>
-                        <h1 className={styles.notFoundTitle}>Category Not Found</h1>
-                        <p className={styles.notFoundDesc}>This category doesn&apos;t exist.</p>
-                        <Link href="/" className="btn btn-primary">Back to Home</Link>
-                    </div>
-                </main>
-                <Footer config={config} />
-            </div>
-        );
+        notFound();
     }
 
     // Fetch posts for this category
@@ -82,6 +91,15 @@ export default async function CategoryPage({ params }: PageProps) {
 
     return (
         <div className={styles.categoryPage}>
+            <JsonLd
+                schema={[
+                    buildCollectionPageSchema(category, posts, config),
+                    buildBreadcrumbSchema([
+                        { name: 'Home', path: '/' },
+                        { name: category.name, path: `/category/${category.slug}` },
+                    ]),
+                ]}
+            />
             <Header config={config} />
 
             <main className={styles.pageContent}>

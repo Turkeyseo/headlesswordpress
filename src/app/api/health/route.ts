@@ -1,9 +1,28 @@
 import { NextResponse } from 'next/server';
 import { getSiteConfig } from '@/lib/config';
 import { testConnection } from '@/lib/wordpress';
+import { isManagerAuthenticated } from '@/lib/auth';
 
-// Health check endpoint
+export const dynamic = 'force-dynamic';
+
+/**
+ * Health check.
+ *
+ * Public callers (uptime monitors, load balancers) get a liveness answer only.
+ * The upstream WordPress endpoint, install state and theme settings are
+ * operational detail that helps an attacker fingerprint the deployment, so the
+ * detailed payload requires an authenticated manager session.
+ */
 export async function GET() {
+    const authenticated = await isManagerAuthenticated();
+
+    if (!authenticated) {
+        return NextResponse.json(
+            { status: 'ok', timestamp: Date.now() },
+            { headers: { 'Cache-Control': 'no-store' } }
+        );
+    }
+
     const config = getSiteConfig();
 
     let wpStatus = 'not_configured';
@@ -20,18 +39,21 @@ export async function GET() {
         }
     }
 
-    return NextResponse.json({
-        status: 'ok',
-        timestamp: Date.now(),
-        installed: config.installed,
-        wordpress: {
-            status: wpStatus,
-            message: wpMessage,
-            url: config.wordpressUrl || null,
+    return NextResponse.json(
+        {
+            status: 'ok',
+            timestamp: Date.now(),
+            installed: config.installed,
+            wordpress: {
+                status: wpStatus,
+                message: wpMessage,
+                url: config.wordpressUrl || null,
+            },
+            config: {
+                homeTemplate: config.homeTemplate,
+                language: config.language,
+            },
         },
-        config: {
-            homeTemplate: config.homeTemplate,
-            language: config.language,
-        },
-    });
+        { headers: { 'Cache-Control': 'no-store' } }
+    );
 }

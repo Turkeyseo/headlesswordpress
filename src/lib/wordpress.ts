@@ -1,4 +1,5 @@
 import { GraphQLClient, gql } from 'graphql-request';
+import { assertSafeWordPressUrlAllowingLocal } from './url-guard';
 
 // Shape of a graphql-request ClientError carrying GraphQL errors in its response.
 interface GraphQLErrorResponse {
@@ -207,20 +208,37 @@ const POST_FIELDS = gql`
   }
 `;
 
-// Client factory
-export const getWPClient = (url: string): GraphQLClient => {
+// How long to wait on a WordPress response before giving up. Without this a
+// slow or black-holed origin keeps a server worker (and the user's request)
+// hanging indefinitely.
+const WP_REQUEST_TIMEOUT_MS = Number(process.env.WORDPRESS_TIMEOUT_MS || 15000);
+
+/**
+ * Normalise an operator-supplied WordPress URL and reject private/loopback
+ * targets. Every outbound call funnels through here or `getRestBaseUrl`, so
+ * this is the SSRF chokepoint.
+ */
+export const getSafeWordPressBaseUrl = (url: string): string => {
   if (!url) {
     throw new Error('WordPress URL not provided');
   }
+  // Strip a trailing /graphql before validating so both forms are accepted.
+  const base = url.replace(/\/graphql\/?$/, '');
+  return assertSafeWordPressUrlAllowingLocal(base);
+};
 
-  const graphqlUrl = url.endsWith('/graphql')
-    ? url
-    : `${url.replace(/\/$/, '')}/graphql`;
+/** Base URL for WordPress REST calls (`/wp-json/...`), validated. */
+export const getRestBaseUrl = (url: string): string => getSafeWordPressBaseUrl(url);
+
+// Client factory
+export const getWPClient = (url: string): GraphQLClient => {
+  const graphqlUrl = `${getSafeWordPressBaseUrl(url)}/graphql`;
 
   return new GraphQLClient(graphqlUrl, {
     headers: {
       'Content-Type': 'application/json',
     },
+    signal: AbortSignal.timeout(WP_REQUEST_TIMEOUT_MS),
   });
 };
 
@@ -515,11 +533,13 @@ export const getRelatedPosts = async (
 // Get total counts for dashboard using REST API Headers (much faster and accurate)
 export const getSiteCounts = async (wpUrl: string): Promise<{ posts: number; pages: number; categories: number }> => {
   // Construct REST API base URL
-  const baseUrl = wpUrl.replace(/\/graphql\/?$/, '').replace(/\/$/, '');
+  const baseUrl = getRestBaseUrl(wpUrl);
 
   const getCount = async (endpoint: string): Promise<number> => {
     try {
-      const res = await fetch(`${baseUrl}/wp-json/wp/v2/${endpoint}?per_page=1`);
+      const res = await fetch(`${baseUrl}/wp-json/wp/v2/${encodeURIComponent(endpoint)}?per_page=1`, {
+        signal: AbortSignal.timeout(WP_REQUEST_TIMEOUT_MS),
+      });
       if (!res.ok) return 0;
       const total = res.headers.get('x-wp-total');
       return total ? parseInt(total, 10) : 0;
@@ -644,13 +664,14 @@ export const submitContactForm7 = async (
   formData: FormData
 ): Promise<{ success: boolean; message: string; invalidFields?: CF7InvalidField[] }> => {
   // Construct REST API base URL
-  const baseUrl = wpUrl.replace(/\/graphql\/?$/, '').replace(/\/$/, '');
-  const endpoint = `${baseUrl}/wp-json/contact-form-7/v1/contact-forms/${formId}/feedback`;
+  const baseUrl = getRestBaseUrl(wpUrl);
+  const endpoint = `${baseUrl}/wp-json/contact-form-7/v1/contact-forms/${encodeURIComponent(formId)}/feedback`;
 
   try {
     const res = await fetch(endpoint, {
       method: 'POST',
       body: formData,
+      signal: AbortSignal.timeout(WP_REQUEST_TIMEOUT_MS),
     });
 
     const data: {
@@ -674,11 +695,11 @@ export const submitContactForm7 = async (
 export const getPostAcfData = async (wpUrl: string, postId: number): Promise<Record<string, unknown> | null> => {
 
   // Clean up URL to get base
-  const baseUrl = wpUrl.replace(/\/graphql\/?$/, '').replace(/\/$/, '');
+  const baseUrl = getRestBaseUrl(wpUrl);
 
   try {
     // Fetch only ACF field to minimize payload
-    const res = await fetch(`${baseUrl}/wp-json/wp/v2/posts/${postId}?_fields=acf`, {
+    const res = await fetch(`${baseUrl}/wp-json/wp/v2/posts/${encodeURIComponent(String(postId))}?_fields=acf`, {
       headers: {
         'Content-Type': 'application/json',
       },
