@@ -10,6 +10,22 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A failed save in the manager reported success. `updateSettings` signals a
+  refusal by returning `{ success: false }` rather than throwing, and the
+  handler discarded the result and showed the success toast either way. Proved
+  it by making the config file unwritable: the manager answered "Changes saved
+  successfully!" and logged nothing. The same shape was in three more places --
+  clearing the cache, saving a local page, and syncing with WordPress, which
+  showed nothing at all on failure. Saving a page matters most: `saveLocalPage`
+  returns "Unauthorized" when the session has expired, so an operator who left
+  the tab open lost the page they had just written while being told it was
+  stored. All four now report what happened, errors stay on screen until the
+  next attempt, and the page editor stays open when the save is refused.
+- `analyzeWPSite` swallowed both of its failures, so the Sync button answered an
+  unreachable WordPress by stopping its spinner. It returns the same
+  one-sentence classification the installer shows.
+
+
 - `npm test` printed 44 lines of `MODULE_TYPELESS_PACKAGE_JSON` warnings, one
   per test file, telling the reader to add `"type": "module"` -- which a Next
   project cannot do lightly. The test scripts now silence that one warning by

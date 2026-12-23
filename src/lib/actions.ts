@@ -1,7 +1,9 @@
 'use server';
 
 import { updateSiteConfig, getSiteConfig, SiteConfig, MenuItem, HomepageSection } from './config.ts';
-import { testConnection, checkForElementor, getSiteCounts, getCategories, getSafeWordPressBaseUrl, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField } from './wordpress.ts';
+import { testConnection, checkForElementor, getSiteCounts, getCategories, getSafeWordPressBaseUrl, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField,
+    describeWordPressError,
+} from './wordpress.ts';
 import { assertSafeWordPressUrlWithDns } from './url-guard.ts';
 import { revalidatePath } from 'next/cache';
 import {
@@ -79,6 +81,12 @@ export async function analyzeWPSite(url: string): Promise<{
     categories: WPCategory[];
     hasElementor: boolean;
     elementorWarning?: string;
+    /**
+     * Why it failed, for the manager to show. Both failures used to be
+     * swallowed whole, and the Sync button answered an unreachable WordPress by
+     * stopping its spinner and saying nothing at all.
+     */
+    message?: string;
 }> {
     try {
         await assertMayProbeRemoteSite();
@@ -88,6 +96,7 @@ export async function analyzeWPSite(url: string): Promise<{
             counts: { posts: 0, pages: 0, categories: 0 },
             categories: [],
             hasElementor: false,
+            message: 'Your session has expired. Sign in again and retry.',
         };
     }
 
@@ -107,12 +116,16 @@ export async function analyzeWPSite(url: string): Promise<{
             hasElementor: elementorCheck.hasElementor,
             elementorWarning: elementorCheck.warning,
         };
-    } catch {
+    } catch (error) {
         return {
             success: false,
             counts: { posts: 0, pages: 0, categories: 0 },
             categories: [],
             hasElementor: false,
+            // The same one-sentence classification the installer shows. This
+            // action is behind `assertMayProbeRemoteSite`, so the reader is the
+            // operator, who typed the host in.
+            message: describeWordPressError(error, url),
         };
     }
 }

@@ -78,7 +78,12 @@ export default function DashboardClient() {
     const [isSaving, setIsSaving] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const [isClearingCache, setIsClearingCache] = useState(false);
-    const [showToast, setShowToast] = useState(false);
+    // A toast that can also say no. `updateSettings` reports a refusal by
+    // returning { success: false }, not by throwing, so a boolean "show the
+    // success toast" flag could never represent a failed save -- and did not:
+    // with the config file made unwritable, the manager still answered
+    // "Changes saved successfully!".
+    const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
     const [stats, setStats] = useState({ posts: 0, pages: 0, categories: 0 });
 
     // Update system states
@@ -347,8 +352,15 @@ export default function DashboardClient() {
                 if (results.success) {
                     setStats(results.counts);
                     setCategories(results.categories);
-                    setShowToast(true);
-                    setTimeout(() => setShowToast(false), 3000);
+                    setToast({ type: 'success', text: 'Synced with WordPress.' });
+                    setTimeout(() => setToast(null), 3000);
+                } else {
+                    // A failed sync showed nothing at all: the button stopped
+                    // spinning and the numbers stayed as they were.
+                    setToast({
+                        type: 'error',
+                        text: results.message || 'Could not reach WordPress.',
+                    });
                 }
             }
         } catch (error) {
@@ -361,11 +373,16 @@ export default function DashboardClient() {
     const handleClearCache = async () => {
         setIsClearingCache(true);
         try {
-            await revalidateContent();
-            setShowToast(true);
-            setTimeout(() => setShowToast(false), 3000);
+            const result = await revalidateContent();
+            if (result.success) {
+                setToast({ type: 'success', text: result.message || 'Cache cleared.' });
+                setTimeout(() => setToast(null), 3000);
+            } else {
+                setToast({ type: 'error', text: result.message || 'Could not clear the cache.' });
+            }
         } catch (error) {
             console.error('Failed to clear cache:', error);
+            setToast({ type: 'error', text: 'Could not clear the cache.' });
         } finally {
             setIsClearingCache(false);
         }
@@ -373,8 +390,9 @@ export default function DashboardClient() {
 
     const handleSave = async () => {
         setIsSaving(true);
+        setToast(null);
         try {
-            await updateSettings({
+            const result = await updateSettings({
                 siteName,
                 logoUrl,
                 ...(colors && { colors }),
@@ -403,10 +421,27 @@ export default function DashboardClient() {
                     footer: footerMenu,
                 },
             });
-            setShowToast(true);
-            setTimeout(() => setShowToast(false), 3000);
+
+            if (result.success) {
+                setToast({ type: 'success', text: result.message || 'Changes saved successfully!' });
+                setTimeout(() => setToast(null), 3000);
+            } else {
+                // Stays until the next attempt: an operator who looked away
+                // should not come back to a screen that looks like it worked.
+                setToast({
+                    type: 'error',
+                    text: result.message || 'Could not save. Your changes are not stored.',
+                });
+            }
         } catch (error) {
             console.error('Save failed:', error);
+            setToast({
+                type: 'error',
+                text:
+                    error instanceof Error
+                        ? `Could not save: ${error.message}`
+                        : 'Could not save. Your changes are not stored.',
+            });
         } finally {
             setIsSaving(false);
         }
@@ -1558,9 +1593,16 @@ export default function DashboardClient() {
 
                     {/* Pages Tab */}
                     {activeTab === 'pages' && (
-                        <PagesManager onSave={() => {
-                            setShowToast(true);
-                            setTimeout(() => setShowToast(false), 3000);
+                        <PagesManager onSave={(result) => {
+                            if (result.success) {
+                                setToast({ type: 'success', text: result.message || 'Page saved.' });
+                                setTimeout(() => setToast(null), 3000);
+                            } else {
+                                setToast({
+                                    type: 'error',
+                                    text: result.message || 'Could not save the page.',
+                                });
+                            }
                         }} />
                     )}
 
@@ -2169,10 +2211,13 @@ export default function DashboardClient() {
             </main>
 
             {/* Toast */}
-            {showToast && (
-                <div className={styles.toastSuccess}>
-                    <Check size={18} />
-                    Changes saved successfully!
+            {toast && (
+                <div
+                    className={toast.type === 'success' ? styles.toastSuccess : styles.toastError}
+                    role={toast.type === 'success' ? 'status' : 'alert'}
+                >
+                    {toast.type === 'success' ? <Check size={18} /> : <AlertCircle size={18} />}
+                    {toast.text}
                 </div>
             )}
         </div>

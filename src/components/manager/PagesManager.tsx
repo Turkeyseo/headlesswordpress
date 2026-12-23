@@ -12,7 +12,15 @@ import 'react-quill-new/dist/quill.snow.css';
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
 interface PagesManagerProps {
-    onSave: () => void;
+    /**
+     * Told what happened, not just that something happened. `saveLocalPage`
+     * reports a refusal by returning `{ success: false }` -- "Unauthorized"
+     * when the manager session has expired, which is the likely case here:
+     * someone leaves the tab open, writes a page, and saves. The result was
+     * discarded and the success toast shown regardless, so that page was lost
+     * with the manager saying it had been stored.
+     */
+    onSave: (result: { success: boolean; message?: string }) => void;
 }
 
 // Editor Modules
@@ -108,11 +116,19 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
         // Ensure slug is clean
         const cleanSlug = currentPage.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
-        await saveLocalPage({ ...currentPage, slug: cleanSlug });
+        const result = await saveLocalPage({ ...currentPage, slug: cleanSlug });
         setIsSaving(false);
+
+        if (!result.success) {
+            // Stay in the editor: the text is still on screen and still the
+            // only copy of it.
+            onSave(result);
+            return;
+        }
+
         setIsEditing(false);
         refresh();
-        onSave(); // Trigger toast
+        onSave(result);
     };
 
     if (isEditing && currentPage) {

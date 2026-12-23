@@ -813,6 +813,30 @@
     z-index: 1000;
 }
 
+/* The same toast in the colour of a refusal. A failed save used to be
+   indistinguishable from a successful one: updateSettings reports a refusal by
+   returning rather than throwing, and the manager showed the success toast
+   either way. This one has no timer -- it stays until the next save attempt. */
+.toastError {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    max-width: 28rem;
+    padding: 0.75rem 1rem;
+    background: var(--manager-card);
+    border: 1px solid var(--manager-error);
+    color: var(--manager-error);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    animation: slideIn 0.3s ease;
+    z-index: 1000;
+}
+
 @keyframes slideIn {
     from {
         opacity: 0;
