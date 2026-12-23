@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Locally authored pages were served with `noindex, nofollow` and the title
+  "Not Found". `generateMetadata` resolved posts and WordPress pages but never
+  local ones, so every page written in the manager fell through to the
+  not-found fallback: search engines were told explicitly not to index it, the
+  description was the generic site blurb, and the canonical URL pointed at the
+  site root rather than the page. The page's own `seo.title` and
+  `seo.description` were ignored entirely. Local pages are now resolved first,
+  matching the precedence the renderer already used, so a local page sharing a
+  slug with a post is described from the same source it is rendered from.
+- Published local pages are now listed in `sitemap.xml`. They are served by
+  this app rather than WordPress, so nothing else announced them. Drafts stay
+  out, since listing a URL that answers 404 is worse than omitting it.
+
+
 - Pages saved as drafts were served to the public. The slug lookup in the
   catch-all route matched on `slug` alone and never read `status`, so a page
   saved as a draft in the manager was reachable at its URL and rendered in

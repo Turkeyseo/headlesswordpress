@@ -39,8 +39,41 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const slug = slugSegments[slugSegments.length - 1];
     const config = getSiteConfig();
 
+    // Locally authored pages take precedence in the renderer below, so they
+    // must be resolved first here too -- otherwise a local page sharing a slug
+    // with a WordPress post is rendered from one source and described from the
+    // other. Until this branch existed, every local page fell through to the
+    // "nothing matched" fallback and was served as `Not Found` with
+    // `noindex, nofollow`, which kept the whole class of pages out of search.
+    const localPage = publishedOnly(await readLocalPages()).find(
+        (candidate) => candidate.slug === slug
+    );
+
+    if (localPage) {
+        const description = clampDescription(
+            localPage.seo?.description || stripHtml(localPage.content)
+        );
+
+        return {
+            title: localPage.seo?.title || localPage.title,
+            description,
+            alternates: { canonical: `/${localPage.slug}` },
+            openGraph: {
+                type: 'website',
+                title: localPage.seo?.title || localPage.title,
+                description,
+                url: `/${localPage.slug}`,
+            },
+            twitter: {
+                card: 'summary',
+                title: localPage.seo?.title || localPage.title,
+                description,
+            },
+        };
+    }
+
     if (!config.wordpressUrl) {
-        return { title: 'Not Found' };
+        return { title: 'Not Found', robots: { index: false, follow: false } };
     }
 
     // Try to find post first

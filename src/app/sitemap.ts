@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 import { getSiteConfig } from '@/lib/config';
 import { getAllPosts, getCategories, getAllPages, getTags } from '@/lib/wordpress';
 import { getSiteUrl } from '@/lib/seo';
+import { readLocalPages, publishedOnly } from '@/lib/local-pages';
 
 // Build the sitemap per request.
 //
@@ -39,6 +40,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 1,
         },
     ];
+
+    // Locally authored pages are served from this app rather than WordPress, so
+    // nothing else would ever announce them. Drafts are filtered out: listing a
+    // URL that answers 404 is worse than omitting it.
+    for (const page of publishedOnly(await readLocalPages())) {
+        entries.push({
+            url: `${baseUrl}/${page.slug}`,
+            lastModified: safeDate(page.updatedAt),
+            changeFrequency: 'monthly',
+            priority: 0.7,
+        });
+    }
 
     if (!config.wordpressUrl) {
         return entries;
