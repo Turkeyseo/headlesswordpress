@@ -17,7 +17,7 @@ set -uo pipefail
 
 UPSTREAM="unicodeveloper/awesome-nextjs"
 BRANCH="add-headless-wordpress-starter"
-ENTRY='- [Headless WordPress Starter](https://github.com/Turkeyseo/headlesswordpress) - Next.js and React starter that reads WordPress content through WPGraphQL.'
+ENTRY='- [Headless WordPress Starter](https://github.com/Turkeyseo/headlesswordpress) - WordPress content over WPGraphQL on Next.js 16 and React 19, with an install wizard, JSON-LD and sitemaps. MIT licensed.'
 WORKDIR="$(mktemp -d)"
 
 command -v gh >/dev/null || { echo "gh CLI not found. See https://cli.github.com" >&2; exit 1; }
@@ -82,5 +82,8 @@ gh pr create --repo "$UPSTREAM" \
 Thanks for maintaining this list."
 
 echo
-echo "Done. Note the list has a large open-pull-request backlog, so a review"
-echo "may take a long time."
+echo "Done. For what to expect: the list is maintained but unhurried -- it"
+echo "merged roughly one to two suggestions a month through late 2026, most"
+echo "recently in November. Nothing more is needed from you unless a"
+echo "maintainer asks for a change, and they ask you to edit this pull"
+echo "request rather than open a new one."

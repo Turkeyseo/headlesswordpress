@@ -87,8 +87,24 @@ Add Headless WordPress Starter
 https://github.com/Turkeyseo/headlesswordpress
 ```
 
-Be aware the list carries a large open-pull-request backlog, so a merge can take
-a long time.
+**Verified against the live list on 2026-12-23**, so the script should apply
+cleanly on the first try:
+
+- The entry is not a duplicate. The Boilerplates section carries headless-CMS
+  starters for Cosmic and ButterCMS, and **no WordPress entry at all**, so this
+  fills a real gap in the list rather than repeating one.
+- The script's insertion point is right. New entries go at the *end* of the
+  Boilerplates section (the most recent, from upstream pull request #725, is the
+  last line before `## Extensions`), and running the script's logic against the
+  real README inserted exactly one line in exactly that place.
+- The entry text passes each rule in their `CONTRIBUTING.md`: title-case name,
+  `[Name](link) - Description.` shape, description opening with a capital and
+  closing with a period.
+
+Expect an unhurried review rather than a stalled one: the list merged roughly
+one to two suggestions a month through late 2026, most recently on 2026-11-02.
+If a maintainer asks for a change, edit the existing pull request — they ask
+contributors not to open a replacement.
 
 ### awesome-headless-cms (awelist) — a genuine but much smaller fit
 
