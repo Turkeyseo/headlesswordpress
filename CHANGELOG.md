@@ -86,6 +86,12 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Changed
 
+- `updateSettings` now copies an explicit list of settable keys out of its
+  argument instead of rest-spreading everything that is not `auth` or
+  `installed`. It is a server action, so the argument is caller-supplied JSON;
+  the shape is checked at that boundary rather than trusted downstream.
+
+
 - `updateSiteConfig` now deep-merges the update instead of spreading it over
   the stored config, while still treating an explicit `undefined` as "remove
   this key". The shallow spread replaced a nested object wholesale, so an

@@ -267,6 +267,20 @@ export async function checkSession(): Promise<boolean> {
 }
 
 // Update site settings
+/**
+ * Config keys the manager's settings screen may write.
+ *
+ * Deliberately a literal list rather than "everything except auth": a server
+ * action receives whatever JSON a caller sends, so the shape is checked here,
+ * at the trust boundary, instead of being trusted downstream.
+ */
+const SETTABLE_SETTINGS = [
+    'wordpressUrl', 'colors', 'siteName', 'footerText', 'plugins', 'logoUrl',
+    'homeTemplate', 'homeCategory', 'homepageSections', 'menus', 'language',
+    'topBar', 'headerCta', 'socialLinks', 'gaId', 'seo', 'codeInjection',
+    'postSettings', 'ads', 'uiStrings',
+] as const satisfies readonly (keyof SiteConfig)[];
+
 export async function updateSettings(data: Partial<SiteConfig>): Promise<{
     success: boolean;
     message: string;
@@ -275,10 +289,21 @@ export async function updateSettings(data: Partial<SiteConfig>): Promise<{
         return { success: false, message: 'Unauthorized' };
     }
     try {
-        // Credentials are only changeable through updateAdminCredentials; never
-        // let the generic settings channel overwrite auth or install state.
-        const { auth: _auth, installed: _installed, ...safeData } = data;
-        void _auth; void _installed;
+        // Take only the keys this channel is allowed to set, into a fresh
+        // object. A rest-spread carried every other key through, including
+        // whatever a crafted payload invented -- this is a server action, so
+        // the argument is caller-supplied JSON rather than whatever the
+        // manager form happens to send.
+        //
+        // `auth` and `installed` are absent on purpose: credentials change
+        // only through updateAdminCredentials, and install state only through
+        // completeInstallation.
+        const safeData: Partial<SiteConfig> = {};
+        for (const key of SETTABLE_SETTINGS) {
+            if (Object.hasOwn(data, key) && data[key] !== undefined) {
+                Object.assign(safeData, { [key]: data[key] });
+            }
+        }
 
         // Re-validate the endpoint whenever it is changed from the manager, so
         // the SSRF guard cannot be sidestepped via the settings form.
