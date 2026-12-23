@@ -10,6 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The comment form showed visitors the inside of the WordPress install when a
+  submission failed. `createComment` returned `error.message` as the message,
+  and `graphql-request` puts the whole exchange there. Measured against a
+  WordPress returning 500: any visitor who submitted a comment was shown the
+  mutation name and its variables (`commentOn`, `authorEmail`), the response
+  body, the server path `/var/www/wp-content/plugins/...`, the plugin's name
+  and a PHP line number. WordPress's own validation text, such as "Duplicate
+  comment detected", still reaches the visitor -- the form would be useless
+  otherwise -- but anything carrying a query, a response body or a path is
+  replaced with a sentence, and the detail is logged for the operator.
+
+
 - The two buttons on the installer's final screen navigated with `router.push`
   instead of being links, so neither could be opened in a new tab or middle
   clicked, and a screen reader announced them as buttons. "View Site" also

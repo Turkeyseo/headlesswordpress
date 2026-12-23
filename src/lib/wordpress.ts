@@ -8,12 +8,6 @@ interface GraphQLErrorResponse {
 
 // Extracts the most relevant message from an unknown error thrown by the
 // GraphQL client: prefers the first GraphQL error, then the Error message.
-const getGraphQLErrorMessage = (e: unknown): string | undefined => {
-  const gqlMessage = (e as GraphQLErrorResponse)?.response?.errors?.[0]?.message;
-  if (gqlMessage) return gqlMessage;
-  if (e instanceof Error) return e.message;
-  return undefined;
-};
 
 // Types
 export interface WPPost {
@@ -256,6 +250,35 @@ export const getWPClient = (url: string): GraphQLClient => {
  * Pointing the installer at a WordPress that has no WPGraphQL is the most
  * common way a first install fails, so it is worth naming.
  */
+/**
+ * What a visitor may be told when their comment does not post.
+ *
+ * WordPress's own validation text is worth passing on -- "Duplicate comment
+ * detected", "Please provide a valid email address" -- and it arrives as a
+ * GraphQL error message. Anything else is a transport or HTTP failure, and
+ * graphql-request puts the whole exchange in `error.message`: measured against
+ * a WordPress returning 500, the comment form showed the visitor the mutation
+ * name, its variables (commentOn, authorEmail), the response body, the server
+ * path /var/www/wp-content/plugins/..., the plugin's name and a PHP line
+ * number. None of that is the visitor's business, and all of it is useful to
+ * someone probing the site.
+ */
+export function visitorSafeCommentError(error: unknown): string {
+    const generic = 'Your comment could not be posted. Please try again later.';
+    const gql = (error as GraphQLErrorResponse)?.response?.errors?.[0]?.message;
+
+    if (typeof gql !== 'string' || !gql.trim()) return generic;
+
+    const message = gql.trim();
+
+    // A WordPress validation message is a sentence. A dump is not: these
+    // markers mean the string carries the query, a response body or a path.
+    const leaks = /DOCTYPE|<html|GraphQL Error|mutation\s|query\s*\{|\/var\/|\/wp-content\/|\.php|\bstack\b|\{"response"/i;
+    if (message.length > 200 || leaks.test(message)) return generic;
+
+    return message;
+}
+
 export function describeWordPressError(error: unknown, url: string): string {
     // Node's fetch reports a connection failure as the bare message "fetch
     // failed" and puts the real reason -- ECONNREFUSED, ENOTFOUND, a TLS
@@ -853,9 +876,9 @@ export const createComment = async (
     }
     return { success: false, message: 'Failed to submit comment' };
   } catch (e) {
-    console.error('Error creating comment:', e);
-    const errorMsg = getGraphQLErrorMessage(e) || 'Unknown error';
-    return { success: false, message: errorMsg };
+    // The operator gets the detail, the visitor gets a sentence.
+    console.error('Error creating comment:', describeWordPressError(e, wpUrl));
+    return { success: false, message: visitorSafeCommentError(e) };
   }
 };
 

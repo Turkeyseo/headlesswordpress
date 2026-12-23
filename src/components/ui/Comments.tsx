@@ -46,7 +46,11 @@ export default function Comments({ postId, comments: initialComments }: Comments
                 setError(res.message);
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'An error occurred.');
+            // Not err.message: this is a public form, and whatever failed
+            // between the browser and the server is not something a visitor can
+            // act on. The server logs the detail.
+            console.error('Comment submission failed:', err);
+            setError('Your comment could not be posted. Please try again later.');
         } finally {
             setIsSubmitting(false);
         }

@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeWordPressError } from '../src/lib/wordpress.ts';
+import { describeWordPressError , visitorSafeCommentError} from '../src/lib/wordpress.ts';
 
 /**
  * `graphql-request` puts the whole exchange in `error.message` -- status,
@@ -111,5 +111,51 @@ describe('WordPress failures are described in terms the operator can act on', ()
             const msg = describeWordPressError(c, URL_UNDER_TEST);
             assert.ok(msg.length > 0 && msg.length <= 250, `${msg.length} characters: ${msg.slice(0, 60)}`);
         }
+    });
+});
+
+describe('visitorSafeCommentError', () => {
+    const generic = 'Your comment could not be posted. Please try again later.';
+
+    test("passes WordPress's own validation text through", () => {
+        const message = 'Duplicate comment detected; it looks as though you have already said that.';
+        assert.equal(
+            visitorSafeCommentError({ response: { errors: [{ message }] } }),
+            message,
+        );
+    });
+
+    test('does not hand a transport failure to the visitor', () => {
+        // graphql-request puts the whole exchange in error.message, which is how
+        // the mutation, its variables and the WordPress server path reached the
+        // comment form.
+        const dump =
+            'GraphQL Error (Code: 500): {"response":{"status":500,"body":"<!DOCTYPE html>' +
+            '<h1>Fatal error</h1><p>Uncaught Error in /var/www/wp-content/plugins/x/comment.php:214</p>"},' +
+            '"request":{"query":"mutation CreateComment($input: CreateCommentInput!)"}}';
+        assert.equal(visitorSafeCommentError(new Error(dump)), generic);
+    });
+
+    test('refuses a GraphQL message that is itself a dump', () => {
+        for (const message of [
+            'GraphQL Error (Code: 500): something',
+            '<!DOCTYPE html><html><body>Fatal</body></html>',
+            'Error in /var/www/wp-content/plugins/thing/file.php on line 2',
+            'mutation CreateComment($input: CreateCommentInput!) failed',
+            'x'.repeat(201),
+        ]) {
+            assert.equal(
+                visitorSafeCommentError({ response: { errors: [{ message }] } }),
+                generic,
+                `leaked: ${message.slice(0, 40)}`,
+            );
+        }
+    });
+
+    test('falls back when there is no GraphQL message at all', () => {
+        assert.equal(visitorSafeCommentError(new Error('fetch failed')), generic);
+        assert.equal(visitorSafeCommentError({ response: { errors: [] } }), generic);
+        assert.equal(visitorSafeCommentError({ response: { errors: [{ message: '   ' }] } }), generic);
+        assert.equal(visitorSafeCommentError(null), generic);
     });
 });
