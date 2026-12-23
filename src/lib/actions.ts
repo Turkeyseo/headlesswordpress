@@ -2,6 +2,7 @@
 
 import { updateSiteConfig, getSiteConfig, SiteConfig, MenuItem, HomepageSection } from './config';
 import { testConnection, checkForElementor, getSiteCounts, getCategories, getSafeWordPressBaseUrl, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField } from './wordpress';
+import { assertSafeWordPressUrlWithDns } from './url-guard';
 import { revalidatePath } from 'next/cache';
 import {
     hashPassword,
@@ -50,7 +51,10 @@ export async function testWPConnection(url: string): Promise<{
     }
 
     try {
-        const result = await testConnection(url);
+        // Pre-auth path: also check where the hostname resolves, so a public
+        // name pointing at a private address is refused before any request.
+        const safeUrl = await assertSafeWordPressUrlWithDns(url);
+        const result = await testConnection(safeUrl);
 
         return {
             success: result.success,
@@ -87,10 +91,12 @@ export async function analyzeWPSite(url: string): Promise<{
     }
 
     try {
+        const safeUrl = await assertSafeWordPressUrlWithDns(url);
+
         const [counts, categories, elementorCheck] = await Promise.all([
-            getSiteCounts(url),
-            getCategories(url),
-            checkForElementor(url),
+            getSiteCounts(safeUrl),
+            getCategories(safeUrl),
+            checkForElementor(safeUrl),
         ]);
 
         return {
@@ -134,8 +140,11 @@ export async function completeInstallation(data: {
         }
 
         // Validate + normalise the endpoint before it is persisted, so a
-        // private-network URL never reaches site-config.json.
-        const wordpressUrl = getSafeWordPressBaseUrl(data.wordpressUrl);
+        // private-network URL never reaches site-config.json. The wizard can be
+        // reached pre-auth, so the resolved address is checked as well.
+        const wordpressUrl = await assertSafeWordPressUrlWithDns(
+            getSafeWordPressBaseUrl(data.wordpressUrl)
+        );
 
         // Auto-generate primary menu from top categories
         let primaryMenu: MenuItem[] = [];

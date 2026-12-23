@@ -1,7 +1,11 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { assertSafeWordPressUrl, UnsafeUrlError } from '../src/lib/url-guard.ts';
+import {
+    assertSafeWordPressUrl,
+    assertSafeWordPressUrlWithDns,
+    UnsafeUrlError,
+} from '../src/lib/url-guard.ts';
 
 /** Assert that a URL is rejected by the SSRF guard. */
 function expectRejected(url: string) {
@@ -91,5 +95,70 @@ describe('assertSafeWordPressUrl', () => {
         expectRejected('');
         expectRejected('example.com');       // no scheme
         expectRejected('not a url');
+    });
+});
+
+describe('assertSafeWordPressUrlWithDns', () => {
+    /** Stub resolver returning fixed addresses, so the test does not depend on
+     *  what this machine's DNS happens to answer. */
+    const resolvesTo = (...addresses: string[]) => async () =>
+        addresses.map((address) => ({
+            address,
+            family: address.includes(':') ? 6 : 4,
+        }));
+
+    test('rejects a public hostname that resolves to loopback (DNS rebinding)', async () => {
+        await assert.rejects(
+            () => assertSafeWordPressUrlWithDns('https://rebind.example.com', resolvesTo('127.0.0.1')),
+            UnsafeUrlError
+        );
+    });
+
+    test('rejects a hostname resolving to cloud metadata', async () => {
+        await assert.rejects(
+            () => assertSafeWordPressUrlWithDns('https://meta.example.com', resolvesTo('169.254.169.254')),
+            UnsafeUrlError
+        );
+    });
+
+    test('rejects when any one of several addresses is private', async () => {
+        await assert.rejects(
+            () => assertSafeWordPressUrlWithDns(
+                'https://mixed.example.com',
+                resolvesTo('93.184.216.34', '10.1.2.3')
+            ),
+            UnsafeUrlError
+        );
+    });
+
+    test('rejects a hostname resolving to a private IPv6 address', async () => {
+        await assert.rejects(
+            () => assertSafeWordPressUrlWithDns('https://v6.example.com', resolvesTo('fd00::1')),
+            UnsafeUrlError
+        );
+    });
+
+    test('accepts a hostname resolving to public addresses', async () => {
+        const result = await assertSafeWordPressUrlWithDns(
+            'https://example.com',
+            resolvesTo('93.184.216.34', '2606:2800:220:1:248:1893:25c8:1946')
+        );
+        assert.equal(result, 'https://example.com');
+    });
+
+    test('allows the request through when resolution fails', async () => {
+        // Documented behaviour: an unresolvable name is not evidence of a
+        // private target, and egress-proxied deployments cannot resolve
+        // locally at all. The request fails on its own instead.
+        const failing = async () => { throw new Error('EAI_AGAIN'); };
+        const result = await assertSafeWordPressUrlWithDns('https://example.com', failing);
+        assert.equal(result, 'https://example.com');
+    });
+
+    test('still applies the synchronous checks to IP literals', async () => {
+        await assert.rejects(
+            () => assertSafeWordPressUrlWithDns('http://10.0.0.1'),
+            UnsafeUrlError
+        );
     });
 });

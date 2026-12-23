@@ -148,3 +148,26 @@ describe('buildSiteSchema', () => {
         assert.equal(target.urlTemplate, `${SITE}/search?q={search_term_string}`);
     });
 });
+
+describe('toPlainText entity decoding', () => {
+    test('decodes each entity exactly once', () => {
+        // Regression (CodeQL "Double escaping or unescaping"): chained
+        // .replace() calls turned "&amp;lt;" into "<" because the output of the
+        // &amp; pass was re-examined by the &lt; pass.
+        assert.equal(toPlainText('&amp;lt;'), '&lt;');
+        assert.equal(toPlainText('&amp;amp;'), '&amp;');
+        assert.equal(toPlainText('&amp;quot;'), '&quot;');
+    });
+
+    test('still decodes ordinary entities', () => {
+        assert.equal(toPlainText('Tom &amp; Jerry'), 'Tom & Jerry');
+        assert.equal(toPlainText('&lt;b&gt;'), '<b>');
+        assert.equal(toPlainText('a&nbsp;b'), 'a b');
+        assert.equal(toPlainText('it&#8217;s'), 'it\u2019s');
+        assert.equal(toPlainText('&hellip;'), '\u2026');
+    });
+
+    test('leaves unknown entities untouched', () => {
+        assert.equal(toPlainText('&copy;'), '&copy;');
+    });
+});

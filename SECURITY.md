@@ -89,7 +89,17 @@ rate limit on `/manager/login` at your proxy or CDN if you run several replicas.
 - HMAC-signed, expiring session cookies (`httpOnly`, `sameSite=lax`).
 - SSRF guard on every outbound WordPress request: loopback, private, CGNAT,
   link-local and cloud-metadata addresses are refused, including IPv4-mapped
-  IPv6 forms.
+  IPv6 forms. On paths reachable before authentication (the install wizard's
+  probes) the hostname is also resolved and its addresses checked, so a public
+  name pointing at a private address is refused.
+
+  Two limits are worth knowing. The resolved-address check has a
+  time-of-check/time-of-use window, because the HTTP client resolves the name
+  again when it connects; closing it needs connection pinning, which Node's
+  core `fetch` does not expose. And a failed lookup is not treated as hostile —
+  deployments behind an egress proxy often cannot resolve names locally at all,
+  so the request is allowed to fail on its own instead. If you need a hard
+  guarantee, restrict egress at the network layer.
 - Server actions that mutate state verify the session server-side.
 - Constant-time comparison for passwords, session signatures and the
   revalidation secret.

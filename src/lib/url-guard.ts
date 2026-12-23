@@ -29,7 +29,7 @@ export class UnsafeUrlError extends Error {
 }
 
 /** True for an IPv4 literal inside a private, loopback, link-local or reserved range. */
-function isPrivateIPv4(host: string): boolean {
+export function isPrivateIPv4(host: string): boolean {
     const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
     if (!match) return false;
 
@@ -101,7 +101,7 @@ function expandIPv6(raw: string): number[] | null {
  *  hex form `::ffff:7f00:1`, so matching the dotted-quad text alone would miss
  *  it. The address is expanded to groups and the embedded IPv4 reconstructed.
  */
-function isPrivateIPv6(host: string): boolean {
+export function isPrivateIPv6(host: string): boolean {
     // URL parsing keeps IPv6 literals in brackets.
     const raw = host.replace(/^\[/, '').replace(/\]$/, '').toLowerCase();
     if (!raw.includes(':')) return false;
@@ -180,6 +180,75 @@ export function assertSafeWordPressUrl(input: string): string {
     url.hash = '';
     url.search = '';
     const normalised = url.toString().replace(/\/$/, '');
+    return normalised;
+}
+
+/**
+ * Validate a URL, then additionally check where its hostname actually resolves.
+ *
+ * The synchronous checks above only inspect the hostname as written, so a
+ * public name whose DNS record points at `127.0.0.1` or `169.254.169.254` —
+ * the classic DNS-rebinding setup — passes them. This resolves the name and
+ * rejects it if any returned address is private.
+ *
+ * Two honest limitations:
+ *
+ *  - **Time-of-check/time-of-use.** The name is resolved here and again by the
+ *    HTTP client when it connects; a record with a very short TTL can differ
+ *    between the two. Closing that window requires pinning the connection to
+ *    the validated address, which Node's core `fetch` does not expose.
+ *  - **Resolution failures are not treated as hostile.** If the lookup fails,
+ *    the request is allowed to proceed and will fail on its own. Deployments
+ *    behind an egress proxy often cannot resolve names locally at all (the
+ *    proxy resolves and applies its own policy), and failing closed there
+ *    would break every valid host.
+ *
+ * Use this on paths reachable before authentication. Once a site is installed,
+ * the endpoint is set by an authenticated admin.
+ *
+ * `lookup` is injectable so the resolved-address policy can be tested without
+ * depending on what the test machine's DNS happens to return.
+ */
+export type HostLookup = (host: string) => Promise<{ address: string; family: number }[]>;
+
+/** Default resolver, backed by the platform's DNS. */
+const defaultLookup: HostLookup = async (host) => {
+    const dns = await import('dns/promises');
+    return dns.lookup(host, { all: true });
+};
+
+export async function assertSafeWordPressUrlWithDns(
+    input: string,
+    lookup: HostLookup = defaultLookup
+): Promise<string> {
+    const normalised = assertSafeWordPressUrl(input);
+    const { hostname } = new URL(normalised);
+    const host = hostname.replace(/^\[/, '').replace(/\]$/, '');
+
+    // An IP literal was already checked by the synchronous pass.
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':')) {
+        return normalised;
+    }
+
+    let addresses: { address: string; family: number }[];
+    try {
+        addresses = await lookup(host);
+    } catch {
+        // See the limitation noted above: an unresolvable name is not evidence
+        // of a private target, and the request will fail by itself.
+        return normalised;
+    }
+
+    for (const { address, family } of addresses) {
+        const isPrivate = family === 6 ? isPrivateIPv6(address) : isPrivateIPv4(address);
+        if (isPrivate) {
+            throw new UnsafeUrlError(
+                `Refusing to connect to "${host}": it resolves to ${address}, ` +
+                'which is a private, loopback or link-local address.'
+            );
+        }
+    }
+
     return normalised;
 }
 

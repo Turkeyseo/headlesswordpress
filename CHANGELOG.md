@@ -31,10 +31,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   version, to anonymous callers. Both now require a manager session;
   `/api/health` keeps a public liveness response.
 - Manager logins are throttled (5 failures, then a 15-minute lockout per client).
+- The SSRF guard now also resolves the hostname on pre-authentication paths and
+  refuses any name whose addresses are private, closing the DNS-rebinding case
+  that hostname-only validation misses.
 - Outbound WordPress requests have timeouts, so a black-holed origin can no
   longer pin a server worker indefinitely.
 
 ### Fixed
+- `toPlainText()` decoded HTML entities with chained replacements, so
+  `&amp;lt;` was unescaped twice and emerged as a literal `<`. Entities are now
+  decoded in a single pass.
 - `getSiteConfig()` assigned the shared default config by reference and then
   mutated it, so the first environment-configured request permanently poisoned
   module state for the rest of the process.

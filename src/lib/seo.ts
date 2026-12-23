@@ -66,17 +66,42 @@ export function absoluteUrl(pathname: string): string {
     return `${base}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
 }
 
-/** Remove HTML tags and collapse whitespace – for descriptions and headlines. */
+/** Named and numeric HTML entities this decoder understands. */
+const HTML_ENTITIES: Record<string, string> = {
+    '&nbsp;': ' ',
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&apos;': "'",
+    '&#39;': "'",
+    '&#039;': "'",
+    '&#8217;': '\u2019',
+    '&#8216;': '\u2018',
+    '&#8220;': '\u201c',
+    '&#8221;': '\u201d',
+    '&#8211;': '\u2013',
+    '&#8212;': '\u2014',
+    '&hellip;': '\u2026',
+};
+
+/**
+ * Remove HTML tags and decode entities – for descriptions and headlines.
+ *
+ * Entities are decoded in a SINGLE pass. Decoding them with chained
+ * `.replace()` calls double-unescapes: `&amp;lt;` becomes `&lt;` on the
+ * `&amp;` pass and is then turned into `<` by the `&lt;` pass, so text that
+ * deliberately displayed "&lt;" comes out as a literal angle bracket. One pass
+ * over the input means no replacement's output is ever re-examined.
+ */
 export function toPlainText(html: string | undefined | null): string {
     if (!html) return '';
     return html
         .replace(/<[^>]*>/g, ' ')
-        .replace(/&nbsp;/g, ' ')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#8217;|&#39;/g, "'")
+        .replace(
+            /&(?:nbsp|amp|lt|gt|quot|apos|hellip|#0?39|#8216|#8217|#8220|#8221|#8211|#8212);/g,
+            (entity) => HTML_ENTITIES[entity] ?? entity
+        )
         .replace(/\s+/g, ' ')
         .trim();
 }
