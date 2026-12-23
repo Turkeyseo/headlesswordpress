@@ -10,6 +10,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- **Stored XSS through comments.** Comment content, which is written by
+  visitors, was injected with `dangerouslySetInnerHTML`. It arrives in the
+  server-rendered document rather than through client-side innerHTML, so a
+  `<script>` tag in it executed; measured in a browser, both `<script>` and
+  `<img onerror>` ran. WordPress normally sanitises comments on the way in, but
+  the front end no longer depends on the CMS for whether code runs on its own
+  origin -- the origin the manager's session belongs to. Comment HTML is now
+  parsed and rebuilt against an allowlist of tags and attributes, with
+  `javascript:` and `data:` links removed and surviving links marked
+  `nofollow ugc noopener noreferrer`. Post and page content is unaffected: it is
+  written by the site's own editors. See SECURITY.md.
+
+
 - `uiStrings.share` was editable and labelled nothing: `getShareUrls` was
   written, complete and exported, and no component used it, so posts had no
   share links. A post now carries a share row built from that helper -- X,

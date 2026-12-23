@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { sanitizeCommentHtml } from '@/lib/sanitize-comment';
 import SafeImage from '@/components/ui/SafeImage';
 import { WPComment } from '@/lib/wordpress';
 import { postCommentAction } from '@/lib/actions';
@@ -101,10 +102,9 @@ export default function Comments({ postId, comments: initialComments, strings }:
                                 content is null rendered as an empty bubble with an author and a
                                 date above it; there is nothing to show, so show nothing. */}
                             {comment.content ? (
-                                <div
-                                    className={styles.commentContent}
-                                    dangerouslySetInnerHTML={{ __html: comment.content }}
-                                />
+                                <div className={styles.commentContent}>
+                                    {sanitizeCommentHtml(comment.content)}
+                                </div>
                             ) : null}
                         </div>
                     ))

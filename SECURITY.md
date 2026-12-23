@@ -200,6 +200,49 @@ vulnerability fix, so it is noted here rather than made.
 CI fails the build on `high` and above, so this low one does not block, and it
 is visible in every `npm install`.
 
+## A comment is not the editor's content
+
+WordPress content arrives as HTML and is rendered as HTML, which is the point of
+a headless front end: an editor who writes a table, an embed or a shortcode's
+markup expects to see it. Comments are different. They are written by visitors,
+and they used to be rendered the same way, with `dangerouslySetInnerHTML`.
+
+That is worse here than the usual intuition suggests. `innerHTML` does not run
+`<script>` tags, so raw HTML injected on the client is often assumed inert -- but
+a comment arrives inside the **server-rendered** HTML document, where a script
+tag executes like any other. Measured in a browser, a comment containing
+`<script>` and `<img onerror>` ran both.
+
+An ordinary WordPress sanitises comments with `kses` before storing them, so it
+would not normally serve that. The front end does not rely on it. A plugin that
+stores raw content, an author with `unfiltered_html`, or a compromised WordPress
+all defeat that assumption, and what runs here runs on *this* origin -- the one
+the manager's session cookie belongs to. The cookie is `httpOnly`, so script
+cannot read it, but script on the origin can act as a signed-in administrator.
+
+Comment HTML is therefore parsed and rebuilt against an allowlist
+(`src/lib/sanitize-comment-policy.ts`):
+
+- ordinary formatting is kept: `p`, `a`, `em`, `strong`, `code`, `pre`,
+  `blockquote`, lists and a few more;
+- `script`, `style`, `iframe`, `object`, `embed`, `svg` and friends are dropped
+  with their children;
+- any other tag is unwrapped -- its text stays, the tag goes;
+- every attribute is dropped except a short per-tag list, so `on*` handlers and
+  `style` cannot survive;
+- `href` and `cite` must be `http:`, `https:`, `mailto:` or relative, so
+  `javascript:` and `data:` are removed;
+- a link that survives gets `rel="nofollow ugc noopener noreferrer"` and opens in
+  a new tab, so visitor content passes on neither authority nor a referrer.
+
+Verified against a built site with a hostile comment: nothing executed, the
+surviving tags were `p`, `strong`, `a`, `code`, `blockquote`, `ul`, `li`, no
+element carried `style` or an `on*` attribute, the `javascript:` and `data:`
+links had no `href` at all, and the comment still read normally.
+
+Post and page content is deliberately not filtered this way. The distinction is
+who wrote it, not where it renders.
+
 ## Theme colours are written into a stylesheet
 
 `ThemeInjector` publishes the palette as CSS custom properties inside a
