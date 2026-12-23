@@ -50,6 +50,26 @@ interface PageProps {
  * which is what tells a crawler to come back later instead of dropping the URL;
  * `noindex` keeps the stub itself out of the index in the meantime.
  */
+// Posts and pages were served `private, no-cache, no-store, must-revalidate`:
+// this route declared neither `revalidate` nor `dynamic`, so every request
+// re-rendered from WordPress and nothing -- browser, CDN or back/forward cache
+// -- could keep a copy. Five minutes, because publishing already purges these
+// paths on demand: the revalidation webhook and the manager both call
+// revalidatePath('/[slug]', 'page') (src/lib/actions.ts). The window is the
+// fallback for an install that never wires the webhook up, not the main path.
+export const revalidate = 300;
+
+// An empty list on purpose. Without a `generateStaticParams` at all, the route
+// is fully dynamic and `revalidate` above does nothing: measured, the headers
+// stayed `no-store` until this export existed. Returning nothing is the right
+// list for this project -- WordPress is configured after the build, by the
+// installer, so there are no slugs to know about at build time. Paths are
+// rendered on first request and then cached, which is what `dynamicParams`
+// (true by default) means here.
+export async function generateStaticParams(): Promise<{ slug: string[] }[]> {
+    return [];
+}
+
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
     try {
         return await buildMetadata(props);

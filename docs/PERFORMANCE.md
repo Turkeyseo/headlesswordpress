@@ -9,10 +9,10 @@ backed by a local mock WordPress.
 
 | Category | Score |
 | --- | --- |
-| Performance | 96 |
+| Performance | 98 |
 | Accessibility | 100 |
 | SEO | 100 |
-| Best Practices | 82 (see caveat) |
+| Best Practices | 100 |
 
 | Metric | Value |
 | --- | --- |
@@ -70,3 +70,44 @@ CHROME_PATH=/path/to/chromium npx lighthouse@12 http://127.0.0.1:3000/<a-post> \
 Compare against the table above. Scores move with the machine, so re-measure
 the baseline on the same hardware before concluding that a change caused a
 drop.
+
+
+## What is cached, and what that cost before
+
+Two page types carry almost all of a blog's traffic, and both were served
+`private, no-cache, no-store, max-age=0, must-revalidate`: no browser cache, no
+CDN cache, and no back/forward cache either. Lighthouse reported the last of
+those as "Page prevented back/forward cache restoration", which is how the
+problem surfaced.
+
+| Route | Before | Now |
+| --- | --- | --- |
+| `/` | `no-store` | `s-maxage=60, stale-while-revalidate` |
+| `/[...slug]` (posts and pages) | `no-store` | `s-maxage=300, stale-while-revalidate` |
+| `/category` | already prerendered | unchanged |
+| `/rss.xml` | `public, max-age=3600` | unchanged |
+
+The homepage declared `dynamic = 'force-dynamic'` and `revalidate = 60` at the
+same time. Those contradict each other, `force-dynamic` wins, and the 60 was
+dead code that read as if caching were configured.
+
+The catch-all route declared neither, and adding `revalidate` alone changed
+nothing: without a `generateStaticParams` the route stays fully dynamic. It now
+exports one that returns an empty list, which is the honest answer for this
+project -- WordPress is configured by the installer, after the build, so there
+are no slugs to know at build time. Paths render on first request and are
+cached from then on.
+
+### Does a change still appear immediately?
+
+Yes, and this was measured rather than assumed, because stale content is the
+risk the cache introduces:
+
+1. Request a post: title A.
+2. Change the title in WordPress: the page still serves A -- the cache is real.
+3. `POST /api/revalidate` with the shared secret: `{"revalidated": true}`.
+4. Request again: title B.
+
+Publishing already purged these paths before this change: the revalidation
+webhook and the manager both call `revalidatePath`. The windows above are the
+fallback for an install that never wires the webhook up, not the main path.

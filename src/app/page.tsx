@@ -11,7 +11,14 @@ import PostGrid from '@/components/ui/PostGrid';
 import AdUnit from '@/components/AdUnit';
 import styles from './page.module.css';
 
-export const dynamic = 'force-dynamic';
+// `force-dynamic` used to sit here alongside `revalidate`, and the two
+// contradict each other: force-dynamic wins, so the 60 was dead and the
+// homepage was served `private, no-cache, no-store, must-revalidate`. Measured:
+// no browser cache, no CDN cache, and no back/forward cache either, on the most
+// visited page of the site. Nothing here needs a request -- the page reads the
+// config file and WordPress -- and a manager saving settings already calls
+// revalidatePath('/') (src/lib/actions.ts), so a change still appears at once
+// rather than after the window.
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {

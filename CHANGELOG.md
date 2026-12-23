@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The homepage and every post and page were served `no-store`, so nothing --
+  browser, CDN or back/forward cache -- could keep a copy of the two page types
+  a blog serves most. The homepage declared `force-dynamic` and `revalidate = 60`
+  together, which contradict each other, and the catch-all route declared
+  neither. They now answer `s-maxage=60` and `s-maxage=300` with
+  `stale-while-revalidate`, and publishing still updates them at once through
+  the existing revalidation webhook, which was tested end to end.
+
+
 - The installer and the manager login rendered no landmark elements at all --
   no `main`, no `header`, no `footer` -- because they sit outside the site
   layout. Lighthouse reported "Document does not have a main landmark" on the
