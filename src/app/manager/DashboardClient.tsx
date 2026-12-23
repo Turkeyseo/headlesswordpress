@@ -2188,8 +2188,13 @@ export default function DashboardClient() {
                     </div>
                 )}
 
-                {/* Security Tab */}
-                {activeTab === 'security' && <SecurityTab />}
+                {/* The security tab is rendered once, up in the tab content area
+                    with every other tab. A second <SecurityTab /> used to sit here
+                    as well, outside that container and just above the save bar, so
+                    opening Security showed the credential form twice -- two
+                    "ADMIN CREDENTIALS" headings, two username fields, two Update
+                    Credentials buttons, each belonging to a separate component
+                    instance with its own state. */}
 
                 {activeTab !== 'dashboard' && activeTab !== 'updates' && activeTab !== 'help' && activeTab !== 'security' && (
                     <div className={styles.saveBar}>

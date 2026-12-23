@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The Security tab rendered the credential form twice. `<SecurityTab />` was
+  mounted in two places with the same condition, one of them outside the tab
+  content container, so opening it showed two "ADMIN CREDENTIALS" headings, two
+  username fields and two Update Credentials buttons -- two component instances
+  with separate state, where filling in one and submitting the other does
+  nothing. Only the Security tab was affected; Languages and Help also have
+  several conditions but render distinct sections.
+
+
 - A failed save in the manager reported success. `updateSettings` signals a
   refusal by returning `{ success: false }` rather than throwing, and the
   handler discarded the result and showed the success toast either way. Proved
