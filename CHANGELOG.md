@@ -10,6 +10,13 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The two buttons on the installer's final screen navigated with `router.push`
+  instead of being links, so neither could be opened in a new tab or middle
+  clicked, and a screen reader announced them as buttons. "View Site" also
+  carried an external-link icon while navigating in place; it is now a real
+  link that opens a new tab, matching the icon, and "Open Manager" is a `Link`.
+
+
 - Eight controls in the manager had no accessible name, all of them in rows
   that only exist after the operator adds something: the Label and URL fields
   of a menu item (primary, footer and sub-items), and the four plugin toggles

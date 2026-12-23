@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { Check, AlertTriangle, Loader2, Globe, Palette, Zap, ArrowRight, ExternalLink, Lock } from 'lucide-react';
 import { testWPConnection, analyzeWPSite, completeInstallation } from '@/lib/actions';
 import { WPCategory } from '@/lib/wordpress';
@@ -109,7 +109,6 @@ const generateDefaultSections = (categories: WPCategory[]): HomepageSection[] =>
 };
 
 export default function InstallWizard() {
-    const router = useRouter();
     const [currentStep, setCurrentStep] = useState(1);
     const [wpUrl, setWpUrl] = useState('');
     const [siteName, setSiteName] = useState('');
@@ -435,15 +434,27 @@ export default function InstallWizard() {
                                     Logged in as <strong>{adminUsername}</strong>.
                                 </p>
                             </div>
+                            {/* Links, not buttons that navigate. These two go
+                                somewhere, so they should behave like it: open in a
+                                new tab on a middle click, show their target on hover,
+                                and be announced as links. "View Site" carries an
+                                external-link icon, so it now actually opens a new tab
+                                -- the icon used to promise that while router.push
+                                navigated in place. */}
                             <div className={styles.successButtons}>
-                                <button className={styles.primaryButton} onClick={() => router.push('/')}>
+                                <a
+                                    className={styles.primaryButton}
+                                    href="/"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
                                     View Site
                                     <ExternalLink size={18} />
-                                </button>
-                                <button className={styles.secondaryButton} onClick={() => router.push('/manager')}>
+                                </a>
+                                <Link className={styles.secondaryButton} href="/manager">
                                     <Palette size={18} />
                                     Open Manager
-                                </button>
+                                </Link>
                             </div>
                         </div>
                     )}
