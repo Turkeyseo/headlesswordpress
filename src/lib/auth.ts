@@ -98,13 +98,6 @@ export async function isManagerAuthenticated(): Promise<boolean> {
     return access === 'authenticated' || access === 'unconfigured';
 }
 
-/** Throw `Unauthorized` unless the request is allowed to use the manager. */
-export async function requireManagerAuth(): Promise<void> {
-    if (!(await isManagerAuthenticated())) {
-        throw new Error('Unauthorized');
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Login throttling
 // ---------------------------------------------------------------------------

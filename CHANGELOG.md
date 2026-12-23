@@ -404,6 +404,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Removed
 
+- `isExternalUrl` from `src/lib/utils.ts`. It compared against
+  `window.location.hostname` in a module four server components import, with no
+  `'use client'`, so on the server it threw, its own `catch` swallowed that, and
+  it reported every URL as internal. Unused, so it never misled anything.
+- `cn` from `src/lib/utils.ts`, and with it the `clsx` dependency, which nothing
+  else used.
+- `requireManagerAuth` from `src/lib/auth.ts`. Unused, and it threw where the
+  codebase returns a refusal -- the shape that made `POST /api/revalidate`
+  answer correct-secret requests with `500 Unauthorized` earlier in this branch.
+- `isInstalled` from `src/lib/config.ts`, duplicating a check made elsewhere.
+
+
 - Five unused Server Actions: `checkSession`, `updateMenu`, `syncCategories`,
   `checkInstallation` and `getUpdateBackups`. Every export of a `'use server'`
   file is a callable endpoint, so these were reachable over HTTP with no caller

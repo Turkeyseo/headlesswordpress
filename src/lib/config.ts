@@ -226,8 +226,3 @@ export const getEnhancedSiteConfig = async (): Promise<SiteConfig> => {
 
   return config;
 };
-
-export const isInstalled = (): boolean => {
-  const config = getSiteConfig();
-  return config.installed && !!config.wordpressUrl;
-};
