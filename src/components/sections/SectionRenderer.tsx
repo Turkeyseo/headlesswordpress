@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import SafeImage from '@/components/ui/SafeImage';
+import ContactForm7 from '@/components/ui/ContactForm7';
 import { UI_STRING_DEFAULTS, type UiStrings } from '@/lib/ui-strings';
 import parse from 'html-react-parser';
 import {
@@ -696,24 +697,17 @@ function ContactRenderer({ section }: { section: ContactSection }) {
                             )}
                         </div>
                     </div>
-                    <div>
-                        {/* Placeholder form since we don't have backend logic for it yet */}
-                        <form className={styles.contactForm}>
-                            <div className={styles.formGroup}>
-                                <label>Name</label>
-                                <input type="text" className={styles.formInput} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label>Email</label>
-                                <input type="email" className={styles.formInput} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label>Message</label>
-                                <textarea className={styles.formTextarea} rows={4} />
-                            </div>
-                            <button type="button" className={styles.submitButton}>Send Message</button>
-                        </form>
-                    </div>
+                    {/* A form only when it has somewhere to send to. This used to be a
+                        placeholder wired to nothing -- `type="button"`, no handler -- so a
+                        visitor typed their name, email and message, pressed Send, and got
+                        no request, no error and no acknowledgement. Contact Form 7 is
+                        already integrated and the action is already here; the section just
+                        needs the form's id. */}
+                    {section.formId ? (
+                        <div>
+                            <ContactForm7 formId={section.formId} className={styles.contactForm} />
+                        </div>
+                    ) : null}
                 </div>
             </div>
         </section>

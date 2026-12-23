@@ -1135,6 +1135,19 @@ function ContactEditor({ section, onChange }: { section: ContactSection; onChang
         <div className={styles.editorFields}>
             <div className={styles.fieldRow}>
                 <div className={styles.field}>
+                    <label htmlFor={`${uid}-formid`}>Contact Form 7 form ID</label>
+                    <input
+                        id={`${uid}-formid`} type="text" value={section.formId ?? ''}
+                        placeholder="e.g. 123"
+                        onChange={e => onChange({ formId: e.target.value })} />
+                    <span className={styles.fieldHint}>
+                        Leave empty to show the contact details without a form. A form with
+                        no ID cannot send anything.
+                    </span>
+                </div>
+            </div>
+            <div className={styles.fieldRow}>
+                <div className={styles.field}>
                     <label htmlFor={`${uid}-title`}>Title</label>
                     <input
                         id={`${uid}-title`} type="text" value={section.title} onChange={e => onChange({ title: e.target.value })} />

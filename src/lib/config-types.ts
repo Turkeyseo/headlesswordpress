@@ -289,6 +289,12 @@ export interface ContactSection {
     id: string;
     title: string;
     subtitle?: string;
+    /**
+     * Contact Form 7 form id. Without one this section shows the contact
+     * details only: it used to render a form that was wired to nothing, so a
+     * visitor's message went nowhere and they were told nothing.
+     */
+    formId?: string;
     email?: string;
     phone?: string;
     address?: string;
@@ -915,6 +921,7 @@ export const getDefaultSection = (type: SectionType): HomepageSection => {
             return {
                 type: 'contact',
                 id,
+                formId: '',
                 title: 'Get in Touch',
                 subtitle: 'We would love to hear from you',
                 email: 'hello@example.com',

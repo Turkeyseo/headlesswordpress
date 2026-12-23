@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The homepage's contact section rendered a form that was wired to nothing. A
+  visitor could fill in their name, email and message, press Send Message, and
+  no request was made, no error shown and nothing acknowledged -- the message
+  was silently discarded. The code said as much: "Placeholder form since we
+  don't have backend logic for it yet". Contact Form 7 was already integrated,
+  the server action already existed and `ContactForm7` already worked; the
+  section just never used them. It now renders the real form when the section
+  carries a form ID, and no form at all without one, so nothing invites a
+  visitor to type into a dead field. The ID is editable in the section editor.
+
+
 - A site set to another language still showed visitors English. The comment
   form's placeholders, the empty-state text in the footer and category tabs,
   and the header's accessibility labels were all hardcoded in their components
