@@ -171,6 +171,23 @@ The alert should therefore be resolved in one of two ways, not by configuration:
   and only helps deployments that resolve names locally, so it is a deployment
   decision rather than a drive-by fix.
 
+### Server actions are endpoints, so an unused one is still reachable
+
+Everything exported from a `'use server'` file is a callable HTTP endpoint, not
+just an import for the screen that uses it. An exported action with no caller
+in the codebase is therefore not dead code: it is an endpoint nobody
+maintains, nobody tests, and nobody notices when it drifts.
+
+Five such actions were removed in December 2026. Three were properly guarded
+and simply unused. Two were not guarded at all: `checkSession`, which let any
+caller test whether their own cookie was valid, and `checkInstallation`, which
+returned whether the site was installed and configured to anyone who asked --
+the same deployment-fingerprinting class already closed on `/api/health` and
+`/api/updates`, missed there because it was an action rather than a route.
+
+When adding an action, check that it has a caller and a guard. When removing a
+screen, remove the actions it used.
+
 ### The legacy password hash CodeQL reports
 
 `js/insufficient-password-hash` is reported against the SHA-256 call in

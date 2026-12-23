@@ -261,11 +261,6 @@ export async function logout(): Promise<void> {
     revalidatePath('/manager');
 }
 
-// Check session (verifies the signed token, not just cookie presence)
-export async function checkSession(): Promise<boolean> {
-    return (await getSessionUser()) !== null;
-}
-
 // Update site settings
 /**
  * Config keys the manager's settings screen may write.
@@ -324,72 +319,12 @@ export async function updateSettings(data: Partial<SiteConfig>): Promise<{
     }
 }
 
-// Update menu
-export async function updateMenu(
-    menuType: 'primary' | 'footer',
-    items: MenuItem[]
-): Promise<{ success: boolean; message: string }> {
-    if (!(await isManagerAuthenticated())) {
-        return { success: false, message: 'Unauthorized' };
-    }
-    try {
-        const config = getSiteConfig();
-        const menus = { ...config.menus, [menuType]: items };
-        updateSiteConfig({ menus });
-
-        revalidatePath('/');
-
-        return { success: true, message: 'Menu updated successfully!' };
-    } catch (error) {
-        return {
-            success: false,
-            message: error instanceof Error ? error.message : 'Failed to update menu',
-        };
-    }
-}
-
-// Sync categories from WordPress
-export async function syncCategories(): Promise<{
-    success: boolean;
-    categories: WPCategory[];
-    message: string;
-}> {
-    if (!(await isManagerAuthenticated())) {
-        return { success: false, categories: [], message: 'Unauthorized' };
-    }
-    try {
-        const config = getSiteConfig();
-        if (!config.wordpressUrl) {
-            return { success: false, categories: [], message: 'WordPress URL not configured' };
-        }
-
-        const categories = await getCategories(config.wordpressUrl);
-        return {
-            success: true,
-            categories,
-            message: `Synced ${categories.length} categories`,
-        };
-    } catch (error) {
-        return {
-            success: false,
-            categories: [],
-            message: error instanceof Error ? error.message : 'Sync failed',
-        };
-    }
-}
-
 // Get current config (client-safe)
 export async function getConfig(): Promise<SiteConfig> {
     const config = getSiteConfig();
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { auth, ...safeConfig } = config;
     return safeConfig;
-}
-
-// Check if installation is complete
-export async function checkInstallation(): Promise<boolean> {
-    const config = getSiteConfig();
-    return config.installed && !!config.wordpressUrl;
 }
 
 // Revalidate cache (for webhook)
@@ -587,11 +522,6 @@ export async function getUpdatePreflightCheck(): Promise<PreflightResult> {
 export async function hasUpdateBackup(): Promise<boolean> {
     if (!(await isManagerAuthenticated())) return false;
     return hasBackup();
-}
-
-export async function getUpdateBackups(): Promise<{ path: string; date: string; version?: string }[]> {
-    if (!(await isManagerAuthenticated())) return [];
-    return listBackups();
 }
 
 // Post Comment Action
