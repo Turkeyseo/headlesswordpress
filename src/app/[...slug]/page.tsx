@@ -227,8 +227,11 @@ export default async function SlugPage({ params }: PageProps) {
     const content = post || page!;
     const isPost = !!post;
     const readingTime = calculateReadingTime(content.content);
-    const toc = extractTableOfContents(content.content);
+    // Order matters: ids are assigned first, then the contents list is read
+    // back out of the processed markup, so each entry points at an anchor that
+    // is actually present (a heading arriving with its own id keeps it).
     const contentWithIds = addHeadingIds(content.content);
+    const toc = extractTableOfContents(contentWithIds);
 
     // Split content for TOC placement
     const firstH2Index = contentWithIds.indexOf('<h2');

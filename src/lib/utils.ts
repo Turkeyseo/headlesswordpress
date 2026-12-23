@@ -39,41 +39,115 @@ export interface TocItem {
     level: number;
 }
 
-export function extractTableOfContents(content: string): TocItem[] {
-    const headingRegex = /<h([2-4])[^>]*(?:id="([^"]*)")?[^>]*>([^<]+)<\/h[2-4]>/gi;
-    const toc: TocItem[] = [];
-    let match;
+/**
+ * Matches an h2-h4 and captures its attributes and inner HTML.
+ *
+ * The inner part is lazy and allows markup, because `<h2>A <strong>bold</strong>
+ * word</h2>` is ordinary in WordPress and a `[^<]+` inner pattern skips such a
+ * heading entirely — it would get no id and never appear in the contents.
+ */
+const HEADING_RE = /<h([2-4])([^>]*)>([\s\S]*?)<\/h\1\s*>/gi;
 
-    while ((match = headingRegex.exec(content)) !== null) {
-        const level = parseInt(match[1], 10);
-        const id = match[2] || generateSlug(match[3]);
-        const text = match[3].trim();
-        toc.push({ id, text, level });
-    }
-
-    return toc;
-}
-
-// Generate slug from text
-export function generateSlug(text: string): string {
-    return text
-        .toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
+/** Strip tags and decode the few entities WordPress emits inside headings. */
+function headingText(innerHtml: string): string {
+    return innerHtml
+        .replace(/<[^>]*>/g, '')
+        .replace(/&(?:nbsp|amp|lt|gt|quot|#0?39|#8217);/g, (e) =>
+            ({ '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'", '&#8217;': '\u2019' }[e] ?? e)
+        )
+        .replace(/\s+/g, ' ')
         .trim();
 }
 
-// Add IDs to headings in content for TOC linking
+/**
+ * Build the contents list from content that has already been through
+ * `addHeadingIds`, so the anchors are the ids actually in the markup.
+ *
+ * Reading the ids rather than recomputing them matters: a heading that arrived
+ * from WordPress with its own `id` keeps it, and a recomputed slug would not
+ * match, leaving the contents entry pointing at an anchor that is not there.
+ */
+export function extractTableOfContents(content: string): TocItem[] {
+    const toc: TocItem[] = [];
+    for (const match of content.matchAll(HEADING_RE)) {
+        const [, level, attrs, inner] = match;
+        const text = headingText(inner);
+        if (!text) continue;
+        const id = /\bid\s*=\s*"([^"]*)"/i.exec(attrs)?.[1] || '';
+        toc.push({ id, text, level: parseInt(level, 10) });
+    }
+    return toc;
+}
+
+/**
+ * Turn heading text into an anchor id.
+ *
+ * This used to strip everything outside `[a-z0-9\s-]`, which is fine for
+ * English and wrong for most of the languages this project ships: a Russian or
+ * Chinese heading slugged to an empty string, an Arabic one to "-", and Turkish
+ * "Başlık Örneği" to "balk-rnei". Several such headings on a page then shared
+ * one id, so every contents link led to the same place or nowhere.
+ *
+ * Unicode letters and digits are kept. Latin text with diacritics is folded to
+ * ASCII where that is lossless (ö to o), because those slugs end up in URLs that
+ * people copy and paste; non-Latin scripts are kept as-is, which browsers and
+ * search engines handle via percent-encoding.
+ */
+/**
+ * Latin letters that NFKD does not decompose, so they survive the combining-mark
+ * strip below and leave a slug mixing ASCII with non-ASCII — Turkish "Başlık"
+ * would fold to "baslık", since ş decomposes but dotless ı does not.
+ */
+const LATIN_FOLDING: Record<string, string> = {
+    'ı': 'i', 'ø': 'o', 'đ': 'd', 'ð': 'd', 'ł': 'l',
+    'æ': 'ae', 'œ': 'oe', 'ß': 'ss', 'þ': 'th',
+};
+
+export function generateSlug(text: string): string {
+    const slug = text
+        .normalize('NFKD')
+        // Drop combining marks, so "ö" folds to "o" rather than being dropped.
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[ıøđðłæœßþ]/g, (c) => LATIN_FOLDING[c] ?? c)
+        .replace(/[^\p{L}\p{N}\s-]/gu, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+    return slug;
+}
+
+/**
+ * Give every h2-h4 an id so the contents list can link to it.
+ *
+ * Ids are made unique within the document, and a heading whose text yields no
+ * usable slug (an emoji-only heading, say) still gets a stable fallback —
+ * an empty or repeated `id` is invalid markup and breaks every anchor that
+ * shares it.
+ */
 export function addHeadingIds(content: string): string {
-    return content.replace(
-        /<h([2-4])([^>]*)>([^<]+)<\/h([2-4])>/gi,
-        (match, level, attrs, text, closeLevel) => {
-            if (attrs.includes('id=')) return match;
-            const id = generateSlug(text);
-            return `<h${level}${attrs} id="${id}">${text}</h${closeLevel}>`;
+    const used = new Set<string>();
+    let index = 0;
+
+    return content.replace(HEADING_RE, (match, level, attrs, inner) => {
+        index += 1;
+
+        const existing = /\bid\s*=\s*"([^"]*)"/i.exec(attrs)?.[1];
+        if (existing) {
+            used.add(existing);
+            return match;
         }
-    );
+
+        let id = generateSlug(headingText(inner)) || `section-${index}`;
+        if (used.has(id)) {
+            let n = 2;
+            while (used.has(`${id}-${n}`)) n += 1;
+            id = `${id}-${n}`;
+        }
+        used.add(id);
+
+        return `<h${level}${attrs} id="${id}">${inner}</h${level}>`;
+    });
 }
 
 // Social share URLs

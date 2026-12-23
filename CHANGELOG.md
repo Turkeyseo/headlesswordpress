@@ -38,6 +38,22 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- Heading anchors were unusable in most of the languages this project ships.
+  `generateSlug()` stripped everything outside `[a-z0-9\s-]`, so a Russian or
+  Chinese heading slugged to an empty string and an Arabic one to `-`; several
+  such headings then shared a single `id`, and every table-of-contents link led
+  to the same place or nowhere. Unicode letters are now kept, and Latin
+  diacritics fold to ASCII where that is lossless (Turkish `Başlık Örneği` now
+  gives `baslik-ornegi` rather than `balk-rnei`).
+- Headings containing inline markup — `<h2>A <strong>bold</strong> word</h2>`,
+  ordinary in WordPress — were skipped entirely: no `id` was added and they never
+  appeared in the table of contents.
+- A heading that arrived from WordPress with its own `id` kept it, but the table
+  of contents linked to a freshly computed slug instead, so the anchor pointed at
+  an element that did not exist. The contents list is now read back out of the
+  processed markup.
+- Heading ids are now unique within a document, with a fallback for a heading
+  whose text yields no slug at all.
 - Right-to-left languages rendered left-to-right. An `isRTL()` helper existed
   but nothing ever called it, so choosing Arabic, Hebrew, Persian or Urdu set
   `<html lang>` and left `dir` unset. The document direction now follows the
