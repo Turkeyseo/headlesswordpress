@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- No form field in the installer or the manager login had an `id`, a `name` or a
+  label associated with it. The visible "Username" and "Password" text was plain
+  text beside the field, so the accessibility tree named each field by its
+  placeholder -- which is the last resort in the name computation and disappears
+  as soon as the operator types -- `getByLabel("Password")` matched nothing, and
+  clicking a label did not focus its field. Without `name` and `autocomplete`, a
+  password manager could not reliably fill or save the manager login either.
+  Both forms now pair `htmlFor` with `id` and carry `name` and `autocomplete`.
+
+
 - Comment dates were formatted with `toLocaleDateString()` and no locale, so
   the browser's own locale decided: the same comment read 06.01.2026 in Turkish,
   1/6/2026 in US English and 6.1.2026 in German, on a page whose post date said

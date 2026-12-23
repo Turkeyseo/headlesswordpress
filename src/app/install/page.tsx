@@ -281,12 +281,20 @@ export default function InstallWizard() {
                     {/* Step 1: Connect WordPress */}
                     {currentStep === 1 && (
                         <div className={styles.stepBody}>
+                            {/* htmlFor/id pairs, names and autocomplete. These labels
+                                were plain text beside the fields: measured, the
+                                accessibility tree named each field by its placeholder,
+                                getByLabel matched nothing and clicking a label did not
+                                focus its field. */}
                             <div className={styles.inputGroup}>
-                                <label className={styles.inputLabel}>WordPress Site URL</label>
+                                <label className={styles.inputLabel} htmlFor="install-wp-url">WordPress Site URL</label>
                                 <div className={styles.urlInputWrapper}>
                                     <Globe size={18} className={styles.inputIcon} />
                                     <input
+                                        id="install-wp-url"
+                                        name="wordpressUrl"
                                         type="url"
+                                        autoComplete="url"
                                         className={styles.urlInput}
                                         placeholder="https://your-wordpress-site.com"
                                         value={wpUrl}
@@ -375,11 +383,14 @@ export default function InstallWizard() {
                     {currentStep === 3 && (
                         <div className={styles.stepBody}>
                             <div className={styles.inputGroup}>
-                                <label className={styles.inputLabel}>Admin Username</label>
+                                <label className={styles.inputLabel} htmlFor="install-admin-username">Admin Username</label>
                                 <div className={styles.urlInputWrapper}>
                                     <Lock size={18} className={styles.inputIcon} />
                                     <input
+                                        id="install-admin-username"
+                                        name="username"
                                         type="text"
+                                        autoComplete="username"
                                         className={styles.urlInput}
                                         placeholder="admin"
                                         value={adminUsername}
@@ -388,11 +399,14 @@ export default function InstallWizard() {
                                 </div>
                             </div>
                             <div className={styles.inputGroup}>
-                                <label className={styles.inputLabel}>Admin Password</label>
+                                <label className={styles.inputLabel} htmlFor="install-admin-password">Admin Password</label>
                                 <div className={styles.urlInputWrapper}>
                                     <Lock size={18} className={styles.inputIcon} />
                                     <input
+                                        id="install-admin-password"
+                                        name="new-password"
                                         type="password"
+                                        autoComplete="new-password"
                                         className={styles.urlInput}
                                         placeholder="••••••••"
                                         value={adminPassword}
