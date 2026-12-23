@@ -92,6 +92,28 @@ describe('plain-text reduction', () => {
         assert.ok(!hasMarkup(out), `markup survived: ${JSON.stringify(out)}`);
     });
 
+    test('stripHtml leaves no markup when removing a script splices one', () => {
+        // Dropping the inner <script>...</script> rejoins the text either side
+        // of it, which is how a single-pass strip hands back a live tag.
+        for (const input of [
+            '<scr<script>x</script>ipt>alert(1)',
+            '<scri<script>alert(1)</script>pt>',
+            '<sty<style>x</style>le>body{}</style>',
+            '<<script>script>alert(1)</script>',
+            '<script <script>>alert(1)</script>',
+        ]) {
+            const out = stripHtml(input);
+            assert.ok(
+                !/<\s*(?:script|style)/i.test(out),
+                `script or style survived ${JSON.stringify(input)}: ${JSON.stringify(out)}`
+            );
+        }
+    });
+
+    test('stripHtml is case-insensitive about script tags', () => {
+        assert.equal(stripHtml('<SCRIPT>alert(1)</SCRIPT>'), '');
+    });
+
     test('heading text drops an unterminated tag', () => {
         const { toc } = process('<h2>Hi <img src=x onerror=alert(1)</h2>');
         assert.equal(toc[0].text, 'Hi');

@@ -10,11 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
-- `stripHtml` and the heading-text helper now loop their tag removal until the
-  string stops changing, and drop an unterminated trailing `<...`. A single
-  `replace` pass left markup behind in two cases: input such as `<scr<x>ipt>`,
-  where removing the inner tag splices a new one out of the halves either side,
-  and a tag with no closing bracket, which `<[^>]*>` never matches at all.
+- `stripHtml` and the heading-text helper now apply every removal inside a loop
+  that runs until the string stops changing, and drop an unterminated trailing
+  `<...`. A single `replace` pass left markup behind in two cases: input such as
+  `<scr<x>ipt>` or `<scr<script>x</script>ipt>`, where removing the inner
+  construct splices a new one out of the halves either side, and a tag with no
+  closing bracket, which `<[^>]*>` never matches at all. The script and style
+  removals in particular used to run once, ahead of the loop rather than within
+  it, so they could hand a tag back to text that nothing revisited.
   Both helpers produce plain text for a JSX text child, which escapes, so
   nothing was exploitable through today's call sites; the loop makes that an
   invariant of the helpers rather than a property of their current callers.

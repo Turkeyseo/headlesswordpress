@@ -18,26 +18,29 @@ export function formatDate(dateString: string, locale = 'en'): string {
 /**
  * Reduce HTML to plain text, for excerpts and card summaries.
  *
- * As with `headingText`, the result is PLAIN TEXT for a text node only, and the
- * tag removal loops rather than running once: a single pass over markup such as
- * `<scr<x>ipt>` can splice a new tag out of what is left behind, and an
- * unterminated trailing `<...` never matches `<[^>]*>` at all, so it would
- * otherwise survive the strip intact.
+ * As with `headingText`, the result is PLAIN TEXT for a text node only.
+ *
+ * Every removal sits inside the loop, and the loop runs to a fixpoint. Removing
+ * a construct can splice a new one out of the text on either side of it --
+ * `<scr<x>ipt>` is the short example, and dropping a whole `<script>...</script>`
+ * can rejoin its neighbours the same way -- so a removal that runs once, or one
+ * that runs before the loop rather than within it, can hand markup back. An
+ * unterminated trailing `<...` is dropped too, since `<[^>]*>` needs a closing
+ * bracket and would otherwise pass it through untouched.
  */
 export function stripHtml(html: string): string {
     if (!html) return '';
-    let text = html
-        .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') // Remove scripts
-        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');   // Remove styles
+    let text = html;
     for (let pass = 0; pass < 8; pass += 1) {
-        const stripped = text.replace(/<[^>]*>/g, ' ');
+        const stripped = text
+            .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') // Scripts, contents and all
+            .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')    // Styles, contents and all
+            .replace(/<[^>]*>/g, ' ')                                            // Any remaining tag
+            .replace(/<[^>]*$/, '');                                             // Unterminated trailing tag
         if (stripped === text) break;
         text = stripped;
     }
-    return text
-        .replace(/<[^>]*$/, '')      // Unterminated trailing tag
-        .replace(/\s+/g, ' ')        // Collapse whitespace
-        .trim();
+    return text.replace(/\s+/g, ' ').trim();
 }
 
 // Truncate text to a certain length
