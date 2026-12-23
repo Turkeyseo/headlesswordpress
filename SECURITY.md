@@ -80,8 +80,14 @@ app over HTTPS so the cookie is never sent in clear text.
 ### 7. Rate-limit the login route at the edge
 
 The app throttles failed manager logins in-process (5 attempts, then a 15
-minute lockout). That state is per-instance and resets on restart, so put a
-rate limit on `/manager/login` at your proxy or CDN if you run several replicas.
+minute lockout), keyed on the client address from `x-forwarded-for` or
+`x-real-ip`. That state is per-instance and resets on restart, so put a rate
+limit on `/manager/login` at your proxy or CDN if you run several replicas.
+
+Note what the key depends on: unless a proxy you control overwrites
+`x-forwarded-for`, a caller can vary that header per request and get a fresh
+bucket each time, which defeats the lockout. A rate limit at the edge, keyed on
+the real connection, is the thing that actually holds.
 
 ## Security measures already in place
 

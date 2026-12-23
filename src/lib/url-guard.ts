@@ -221,7 +221,20 @@ export async function assertSafeWordPressUrlWithDns(
     input: string,
     lookup: HostLookup = defaultLookup
 ): Promise<string> {
-    const normalised = assertSafeWordPressUrl(input);
+    // Use the same syntactic pass as the rest of the app, so the documented
+    // development escape hatch keeps working: CONTRIBUTING.md tells
+    // contributors to point this at a local WordPress with
+    // ALLOW_PRIVATE_WORDPRESS_URL=true, and calling the strict validator here
+    // silently broke the install wizard for them.
+    const normalised = assertSafeWordPressUrlAllowingLocal(input);
+
+    // When that hatch is open a private target is the whole point, so there is
+    // nothing for the resolved-address check to add.
+    const allowPrivate =
+        process.env.NODE_ENV !== 'production' &&
+        process.env.ALLOW_PRIVATE_WORDPRESS_URL === 'true';
+    if (allowPrivate) return normalised;
+
     const { hostname } = new URL(normalised);
     const host = hostname.replace(/^\[/, '').replace(/\]$/, '');
 

@@ -162,3 +162,33 @@ describe('assertSafeWordPressUrlWithDns', () => {
         );
     });
 });
+
+describe('assertSafeWordPressUrlWithDns and the development escape hatch', () => {
+    test('honours ALLOW_PRIVATE_WORDPRESS_URL outside production', async () => {
+        // Regression: this called the strict validator, so a contributor
+        // following CONTRIBUTING.md could not point the install wizard at a
+        // local WordPress — the wizard just said "connection failed".
+        const prevFlag = process.env.ALLOW_PRIVATE_WORDPRESS_URL;
+        try {
+            process.env.ALLOW_PRIVATE_WORDPRESS_URL = 'true';
+            const result = await assertSafeWordPressUrlWithDns('http://127.0.0.1:8083');
+            assert.equal(result, 'http://127.0.0.1:8083');
+        } finally {
+            if (prevFlag === undefined) delete process.env.ALLOW_PRIVATE_WORDPRESS_URL;
+            else process.env.ALLOW_PRIVATE_WORDPRESS_URL = prevFlag;
+        }
+    });
+
+    test('still refuses private targets when the hatch is closed', async () => {
+        const prev = process.env.ALLOW_PRIVATE_WORDPRESS_URL;
+        delete process.env.ALLOW_PRIVATE_WORDPRESS_URL;
+        try {
+            await assert.rejects(
+                () => assertSafeWordPressUrlWithDns('http://127.0.0.1:8083'),
+                UnsafeUrlError
+            );
+        } finally {
+            if (prev !== undefined) process.env.ALLOW_PRIVATE_WORDPRESS_URL = prev;
+        }
+    });
+});
