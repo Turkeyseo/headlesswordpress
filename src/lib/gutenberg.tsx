@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Element, Text, domToReact, HTMLReactParserOptions, DOMNode } from 'html-react-parser';
 import ImageWithLightbox from '@/components/ui/ImageWithLightbox';
 import GalleryGrid, { GalleryImage } from '@/components/ui/GalleryGrid';
+import { isOptimizableSrc } from '@/lib/image-src';
 
 /**
  * Extracts column count from gallery classes
@@ -122,6 +123,19 @@ export const gutenbergOptions: HTMLReactParserOptions = {
 
             const w = width ? parseInt(width) : 800;
             const h = height ? parseInt(height) : 600;
+
+            // A src next/image cannot take would throw and 500 the page.
+            if (!isOptimizableSrc(src)) {
+                return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        src={src}
+                        alt={alt || ''}
+                        className={className}
+                        style={{ width: '100%', height: 'auto', maxWidth: '100%' }}
+                    />
+                );
+            }
 
             return (
                 <ImageWithLightbox

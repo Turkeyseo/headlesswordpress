@@ -89,6 +89,22 @@ Note what the key depends on: unless a proxy you control overwrites
 bucket each time, which defeats the lockout. A rate limit at the edge, keyed on
 the real connection, is the thing that actually holds.
 
+## What this front end trusts
+
+**Post and page HTML from WordPress is rendered as-is**, which means a
+`<script>` tag inside post content runs on the front end. That is deliberate —
+embeds, widgets and analytics snippets placed in content are expected to work —
+but it makes WordPress a trust boundary: anyone who can publish unfiltered HTML
+there can run JavaScript on your site. WordPress restricts unfiltered HTML to
+administrators by default; keep it that way, and treat your WordPress user list
+as the list of people who can execute code on the front end.
+
+Verified behaviour, so you know where the line sits: `<script>` tags in content
+execute, while inline handlers such as `onerror=` and `javascript:` URLs do not
+— those arrive as React props and are never attached as handlers. Post titles,
+excerpts and author names are escaped everywhere they are written into
+attributes, JSON-LD and the RSS feed.
+
 ## Security measures already in place
 
 - Salted scrypt password hashing, with transparent upgrade from legacy hashes.

@@ -38,6 +38,11 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- Any `<img>` in post content whose `src` was not an absolute http(s) URL or a
+  root-relative path returned HTTP 500 for the entire page. `next/image` throws
+  on those rather than degrading, and relative paths like `images/photo.jpg` are
+  common in hand-written and imported WordPress content. Such images now render
+  as a plain `<img>`.
 - Post pages had no `<main>` landmark, so assistive technology had nothing to
   skip to: the only `<main>` sat in the "not configured" branch, while the real
   render path used a bare `<article>`.
