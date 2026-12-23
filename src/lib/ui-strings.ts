@@ -22,6 +22,7 @@ export const UI_STRING_DEFAULTS = {
     loadMore: 'Load More',
     readingTime: 'min read',
     author: 'Author',
+    tableOfContents: 'Contents',
 } as const;
 
 export type UiStrings = { -readonly [K in keyof typeof UI_STRING_DEFAULTS]: string };

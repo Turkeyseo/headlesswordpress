@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
 import { WPComment } from '@/lib/wordpress';
 import { postCommentAction } from '@/lib/actions';
 import styles from './Comments.module.css';
@@ -67,7 +67,7 @@ export default function Comments({ postId, comments: initialComments }: Comments
                             <div className={styles.commentHeader}>
                                 <div className={styles.avatar}>
                                     {comment.author?.node?.avatar?.url ? (
-                                        <Image
+                                        <SafeImage
                                             src={comment.author.node.avatar.url}
                                             alt={comment.author.node.name}
                                             width={40}

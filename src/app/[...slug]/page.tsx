@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
 import TableOfContents from '@/components/ui/TableOfContents';
 import { gutenbergOptions } from '@/lib/gutenberg';
 import { getUiStrings } from '@/lib/ui-strings';
@@ -296,7 +296,7 @@ export default async function SlugPage({ params }: PageProps) {
             {heroImage && (
                 <div className={styles.heroSection}>
                     <div className={styles.heroImageWrapper}>
-                        <Image
+                        <SafeImage
                             src={heroImage}
                             alt={content.featuredImage?.node?.altText || content.title}
                             fill
@@ -326,7 +326,7 @@ export default async function SlugPage({ params }: PageProps) {
                         {isPost && post?.author?.node && (
                             <div className={styles.author} style={{ marginTop: '0.5rem' }}>
                                 {post.author.node.avatar?.url && (
-                                    <Image
+                                    <SafeImage
                                         src={post.author.node.avatar.url}
                                         alt={post.author.node.name}
                                         width={40}
@@ -374,7 +374,7 @@ export default async function SlugPage({ params }: PageProps) {
                         {isPost && post?.author?.node && (
                             <div className={styles.author}>
                                 {post.author.node.avatar?.url && (
-                                    <Image
+                                    <SafeImage
                                         src={post.author.node.avatar.url}
                                         alt={post.author.node.name}
                                         width={48}
@@ -400,7 +400,7 @@ export default async function SlugPage({ params }: PageProps) {
 
                 <div className={`${styles.postContent} prose max-w-none`}>
                     {parse(processContentForGalleries(contentBeforeTOC), gutenbergOptions)}
-                    {toc.length > 2 && <TableOfContents toc={toc} />}
+                    {toc.length > 2 && <TableOfContents toc={toc} title={strings.tableOfContents} />}
 
                     <AdUnit
                         slotId="post_content_1"

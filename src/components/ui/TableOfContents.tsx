@@ -6,9 +6,11 @@ import styles from './TableOfContents.module.css';
 
 interface TableOfContentsProps {
     toc: { id: string; text: string; level: number }[];
+    /** Heading for the list, from the site's configurable interface strings. */
+    title: string;
 }
 
-export default function TableOfContents({ toc }: TableOfContentsProps) {
+export default function TableOfContents({ toc, title }: TableOfContentsProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [activeId, setActiveId] = useState<string>('');
 
@@ -42,7 +44,7 @@ export default function TableOfContents({ toc }: TableOfContentsProps) {
             >
                 <div className={styles.tocTitleWrapper}>
                     <List size={18} className={styles.tocIcon} />
-                    <span className={styles.tocTitle}>İçindekiler</span>
+                    <span className={styles.tocTitle}>{title}</span>
                     <span className={styles.tocActiveTitle}>
                         {activeId ? toc.find(t => t.id === activeId)?.text || '' : ''}
                     </span>

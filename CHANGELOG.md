@@ -10,6 +10,32 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Images are no longer refused by the optimizer. `next.config.ts` never declared
+  `images.qualities`, so Next 16 allowed only its default of `[75]` and rejected
+  the post hero's `quality={90}` with HTTP 400 on every render. Both values the
+  app uses are now declared, and a test fails if a `quality` appears in the
+  source without being configured.
+- The post page, post cards and comment avatars now use `SafeImage` like the
+  rest of the app. They were still calling `next/image` directly, so an image on
+  a host outside `images.remotePatterns` came back as a broken image instead of
+  falling back to a plain `<img>`.
+- `SafeImage`'s fallback now reproduces the layout `next/image` applies for
+  `fill`, and carries `sizes` and `priority` through. A `fill` image that fell
+  back was previously laid out at its intrinsic size, which broke the post hero
+  and the card thumbnails.
+- The table-of-contents heading was the hardcoded Turkish string
+  "İçindekiler". It is now an interface string with an English default,
+  editable from the manager like the others.
+- `.tocTitle` was referenced by the table of contents but never defined in its
+  stylesheet, so the heading rendered unstyled beside its styled sibling.
+
+### Changed
+
+- Removed three leftover scaffolding comments from the manager dashboard
+  ("... (diğer state'ler aynı kalıyor)" and friends) that described an editing
+  session rather than the code.
+
+
 - `stripHtml` and the heading-text helper no longer strip tags with regexes.
   Both now share a left-to-right scanner, which fixes cases no `<[^>]*>` variant
   handles: a tag carrying angle brackets inside a quoted attribute

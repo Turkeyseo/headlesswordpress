@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
 import { Clock, ImageIcon, ArrowRight } from 'lucide-react';
 import { WPPost } from '@/lib/wordpress';
 import { formatDate, stripHtml, truncate, calculateReadingTime } from '@/lib/utils';
@@ -34,7 +34,7 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
             <Link href={post.uri || `/${post.slug}`}>
                 <div className={styles.cardImage}>
                     {post.featuredImage?.node?.sourceUrl ? (
-                        <Image
+                        <SafeImage
                             src={post.featuredImage.node.sourceUrl}
                             alt={post.featuredImage.node.altText || post.title}
                             fill
@@ -80,7 +80,7 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
                             {post.author?.node && (
                                 <div className={styles.cardAuthor}>
                                     {post.author.node.avatar?.url && (
-                                        <Image
+                                        <SafeImage
                                             src={post.author.node.avatar.url}
                                             alt={post.author.node.name}
                                             width={28}

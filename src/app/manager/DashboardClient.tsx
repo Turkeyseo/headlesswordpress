@@ -112,12 +112,6 @@ export default function DashboardClient() {
     const [headerCta, setHeaderCta] = useState<{ text: string; url: string } | undefined>(undefined);
     const [gaId, setGaId] = useState('');
 
-    // ... (diğer state'ler aynı kalıyor)
-
-    // loadConfig içindeki checkUpdates çağrısı aynı kalabilir ama checkUpdates fonksiyonunun kendisini aşağıda güncelleyeceğiz.
-
-    // ... (loadConfig ve handleSync fonksiyonları)
-
     const checkUpdates = useCallback(async () => {
         setUpdateInfo(prev => ({ ...prev, isChecking: true, error: undefined }));
         try {

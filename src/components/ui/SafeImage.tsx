@@ -40,16 +40,29 @@ export default function SafeImage({ src, wordpressUrl, alt, ...rest }: SafeImage
         (host === null || isOptimizableImageHost(host, hosts));
 
     if (!optimizable) {
-        const { width, height, className, style } = rest;
+        const { width, height, className, style, fill, loading, sizes } = rest;
+
+        // `fill` images are laid out by the optimizer, which stretches them to
+        // the positioned ancestor. A bare <img> would fall back to its
+        // intrinsic size and break the layout -- the post hero and the card
+        // thumbnails all use `fill` -- so reproduce what next/image applies.
+        const fillStyle: React.CSSProperties = fill
+            ? { position: 'absolute', inset: 0, width: '100%', height: '100%' }
+            : {};
+
         return (
             // eslint-disable-next-line @next/next/no-img-element
             <img
                 src={src}
                 alt={alt}
-                width={typeof width === 'number' ? width : undefined}
-                height={typeof height === 'number' ? height : undefined}
+                width={!fill && typeof width === 'number' ? width : undefined}
+                height={!fill && typeof height === 'number' ? height : undefined}
+                sizes={sizes}
+                // `priority` has no <img> equivalent, but its opposite does:
+                // never lazy-load an image the caller marked as priority.
+                loading={loading ?? (rest.priority ? 'eager' : undefined)}
                 className={className}
-                style={style as React.CSSProperties}
+                style={{ ...fillStyle, ...(style as React.CSSProperties) }}
             />
         );
     }
