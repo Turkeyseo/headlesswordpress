@@ -10,6 +10,21 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The installer reported connection failures by handing `graphql-request`'s
+  own message to the UI, which contains the response status, headers, body and
+  the full query. Against four broken WordPress sites that was 342, 533, 55 and
+  306 characters, and in three of the four the cause never appeared at all: a
+  WordPress without WPGraphQL reported a JSON dump containing its own 404 page,
+  with the words "WPGraphQL" and "plugin" nowhere in it. An unreachable host --
+  the commonest failure of all -- said only "fetch failed", because Node's
+  fetch hides the reason on `error.cause`.
+- A throw inside `generateMetadata` is not caught by `error.tsx`; Next renders
+  its own error shell. The catch-all route made four remote calls there, so a
+  WordPress that was down produced an unbranded screen whatever the error page
+  looked like. Metadata degrades to a `noindex` stub now and lets the page
+  component be the one that throws.
+
+
 - A post with a null or missing `content` answered HTTP 500. WPGraphQL declares
   `title`, `content`, `excerpt` and `date` as nullable Strings and returns null
   for them in practice, while `WPPost` and `WPPage` declare them as `string` and
@@ -504,6 +519,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   sitemap full of localhost URLs. Both now resolve the origin per request.
 
 ### Added
+
+- A category index at `/category`, which `not-found.tsx` has always linked to
+  with its "Browse Categories" button and which had no route -- so the 404
+  page's own escape hatch led to another 404. The stylesheet for the
+  single-category route already carried `.categoriesGrid`, `.categoryCard`,
+  `.categoryCardName` and `.categoryCardCount`, used by nothing: the page had
+  been designed and never built. Links honour a custom `seo.categoryBase`.
+- `error.tsx` and `global-error.tsx`. A visitor who navigates to a post while
+  WordPress is unreachable now gets a page in the site's own design with a
+  working "Try again", rather than Next's bare "Application error" screen.
+- `describeWordPressError`, which turns a failed request into one sentence the
+  operator can act on, and which the installer's connection test now reports.
+
 
 - `docs/TROUBLESHOOTING.md`, covering the failures that are hard to diagnose
   from the browser alone -- chiefly that Next returns one identical 400 and one

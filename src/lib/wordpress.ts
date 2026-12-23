@@ -243,6 +243,86 @@ export const getWPClient = (url: string): GraphQLClient => {
 };
 
 // Test connection
+/**
+ * Turn a thrown request error into something the operator can act on.
+ *
+ * `graphql-request` puts the entire exchange in `error.message`: the response
+ * status, its headers, its body and the full query text. Measured against four
+ * ways a WordPress can be wrong, the installer was showing 342, 533, 55 and 306
+ * characters respectively, and in three of the four the actual cause never
+ * appeared -- a WordPress without WPGraphQL reported a JSON dump containing its
+ * own 404 page, and nowhere in it the words "WPGraphQL" or "plugin".
+ *
+ * Pointing the installer at a WordPress that has no WPGraphQL is the most
+ * common way a first install fails, so it is worth naming.
+ */
+export function describeWordPressError(error: unknown, url: string): string {
+    // Node's fetch reports a connection failure as the bare message "fetch
+    // failed" and puts the real reason -- ECONNREFUSED, ENOTFOUND, a TLS
+    // failure -- on `error.cause`, sometimes nested. Without walking the chain
+    // the commonest failure of all, a URL with a typo in it, said nothing more
+    // than "fetch failed".
+    const parts: string[] = [];
+    for (let e: unknown = error, depth = 0; e && depth < 5; depth += 1) {
+        if (e instanceof Error) {
+            parts.push(e.message);
+            const code = (e as NodeJS.ErrnoException).code;
+            if (code) parts.push(code);
+            e = (e as { cause?: unknown }).cause;
+        } else {
+            parts.push(String(e));
+            break;
+        }
+    }
+    const raw = parts.join(' | ') || String(error);
+    const status = (() => {
+        const m = /\(Code: (\d{3})\)/.exec(raw) ?? /"status":\s*(\d{3})/.exec(raw);
+        return m ? Number(m[1]) : null;
+    })();
+
+    const host = (() => {
+        try {
+            return new URL(url).host;
+        } catch {
+            return url;
+        }
+    })();
+
+    // A GraphQL endpoint that answers 404 is a WordPress without WPGraphQL: the
+    // request reached the site, and the site had nothing at /graphql.
+    if (status === 404) {
+        return `No GraphQL endpoint at ${host}. Install and activate the WPGraphQL plugin on that WordPress, then try again.`;
+    }
+
+    if (status !== null && status >= 500) {
+        return `WordPress answered HTTP ${status}. That is an error on the WordPress side -- check its PHP error log, and whether a plugin is failing.`;
+    }
+
+    if (status === 401 || status === 403) {
+        return `WordPress refused the request (HTTP ${status}). Something in front of it -- a security plugin, basic auth, Cloudflare -- is blocking the GraphQL endpoint.`;
+    }
+
+    // Output printed before the JSON body: a PHP notice, a plugin's echo, an
+    // HTML error page served with a JSON content type.
+    if (/is not valid JSON|Unexpected token/i.test(raw)) {
+        return `${host} answered with something other than JSON, which usually means PHP warnings or HTML were printed before the response. Open its GraphQL endpoint in a browser to see what comes back.`;
+    }
+
+    if (/ECONNREFUSED|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ECONNRESET|CERT_|abort|timeout|fetch failed/i.test(raw)) {
+        return `Could not reach ${host}. Check the URL, that the site is up, and that this server can reach it.`;
+    }
+
+    // A schema-level GraphQL error: the first sentence is the useful part, the
+    // rest is the dumped exchange.
+    const schemaError = /^([\s\S]+?):\s*\{"response"/.exec(raw);
+    if (schemaError) {
+        return `${schemaError[1].trim()} (reported by ${host})`;
+    }
+
+    // Unknown shape: keep it, but not all of it.
+    return raw.length > 200 ? `${raw.slice(0, 200)}…` : raw;
+}
+
 export const testConnection = async (url: string): Promise<{ success: boolean; message: string; siteInfo?: WPSiteInfo }> => {
   try {
     const client = getWPClient(url);
@@ -267,7 +347,7 @@ export const testConnection = async (url: string): Promise<{ success: boolean; m
   } catch (error) {
     return {
       success: false,
-      message: error instanceof Error ? error.message : 'Connection failed',
+      message: describeWordPressError(error, url),
     };
   }
 };

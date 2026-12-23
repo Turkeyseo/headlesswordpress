@@ -8,7 +8,7 @@ import { getUiStrings } from '@/lib/ui-strings';
 import { Clock, FileQuestion, MapPin } from 'lucide-react';
 import parse from 'html-react-parser';
 import { getSiteConfig, getEnhancedSiteConfig } from '@/lib/config';
-import { getPostBySlug, getPageBySlug, getRelatedPosts, getCategories, getPosts, getTags, getComments, getPostAcfData, WPPost, WPCategory } from '@/lib/wordpress';
+import { getPostBySlug, getPageBySlug, getRelatedPosts, getCategories, getPosts, getTags, getComments, getPostAcfData, WPPost, WPCategory, describeWordPressError } from '@/lib/wordpress';
 import { processContentForGalleries } from '@/lib/content-processor';
 import { formatDate, extractTableOfContents, addHeadingIds, calculateReadingTime, stripHtml } from '@/lib/utils';
 import Header from '@/components/layout/Header';
@@ -34,7 +34,36 @@ interface PageProps {
 }
 
 // Generate metadata for SEO
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+/**
+ * Metadata for every slug this catch-all serves.
+ *
+ * Wrapped as a whole rather than per call. An error thrown inside
+ * generateMetadata is NOT caught by error.tsx -- Next renders its own
+ * "Application error" shell instead -- so a WordPress that is down or has no
+ * WPGraphQL produced an unbranded screen no matter how good the error page was.
+ * There are four remote calls in here across the archive, post and page
+ * branches, and a guard on one of them just moves the throw to the next, so the
+ * guard belongs at the function.
+ *
+ * Degrading to a minimal title leaves the page component below to be the one
+ * that throws, which the error boundary does catch. The response stays 5xx,
+ * which is what tells a crawler to come back later instead of dropping the URL;
+ * `noindex` keeps the stub itself out of the index in the meantime.
+ */
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+    try {
+        return await buildMetadata(props);
+    } catch (error) {
+        const config = getSiteConfig();
+        console.error(
+            'Metadata: could not reach WordPress -',
+            describeWordPressError(error, config.wordpressUrl || ''),
+        );
+        return { title: config.siteName || 'Error', robots: { index: false, follow: false } };
+    }
+}
+
+async function buildMetadata({ params }: PageProps): Promise<Metadata> {
     const resolvedParams = await params;
     const slugSegments = Array.isArray(resolvedParams.slug) ? resolvedParams.slug : [resolvedParams.slug];
     const slug = slugSegments[slugSegments.length - 1];
