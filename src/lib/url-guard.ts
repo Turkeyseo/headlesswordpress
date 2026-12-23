@@ -36,7 +36,7 @@ export function isPrivateIPv4(host: string): boolean {
     const octets = match.slice(1).map(Number);
     if (octets.some((o) => o > 255)) return true; // malformed – treat as unsafe
 
-    const [a, b] = octets;
+    const [a, b, c] = octets;
 
     if (a === 0) return true; // 0.0.0.0/8  "this network"
     if (a === 10) return true; // 10.0.0.0/8 private
@@ -45,7 +45,10 @@ export function isPrivateIPv4(host: string): boolean {
     if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12 private
     if (a === 192 && b === 168) return true; // 192.168.0.0/16 private
     if (a === 100 && b >= 64 && b <= 127) return true; // 100.64.0.0/10 CGNAT
-    if (a === 192 && b === 0) return true; // 192.0.0.0/24 IETF protocol assignments
+    // 192.0.0.0/24 only. Testing the second octet alone covered 192.0.0.0/16 --
+    // 65,536 addresses, of which all but the two reserved /24s are public,
+    // routable space, so a WordPress site hosted in 192.0.x.x was refused.
+    if (a === 192 && b === 0 && c === 0) return true; // IETF protocol assignments
     if (a >= 224) return true; // multicast + reserved
 
     return false;

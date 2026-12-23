@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
     assertSafeWordPressUrl,
     assertSafeWordPressUrlWithDns,
+    isPrivateIPv4,
     UnsafeUrlError,
 } from '../src/lib/url-guard.ts';
 
@@ -191,4 +192,22 @@ describe('assertSafeWordPressUrlWithDns and the development escape hatch', () =>
             if (prev !== undefined) process.env.ALLOW_PRIVATE_WORDPRESS_URL = prev;
         }
     });
+});
+
+test('isPrivateIPv4 reserves only 192.0.0.0/24, not the whole 192.0.0.0/16', () => {
+    // The second octet alone matched 65,536 addresses. All but the two
+    // reserved /24s in 192.0.x.x are public, routable space, so a WordPress
+    // host there was refused as if it were on a private network.
+    assert.equal(isPrivateIPv4('192.0.0.1'), true, '192.0.0.0/24 stays reserved');
+    assert.equal(isPrivateIPv4('192.0.0.255'), true, 'upper end of that /24');
+    assert.equal(isPrivateIPv4('192.0.1.1'), false, 'public');
+    assert.equal(isPrivateIPv4('192.0.77.5'), false, 'public');
+    assert.equal(isPrivateIPv4('192.0.255.255'), false, 'public');
+
+    // The ranges that actually matter are untouched.
+    assert.equal(isPrivateIPv4('192.168.1.1'), true, 'RFC1918');
+    assert.equal(isPrivateIPv4('127.0.0.1'), true, 'loopback');
+    assert.equal(isPrivateIPv4('169.254.169.254'), true, 'cloud metadata');
+    assert.equal(isPrivateIPv4('100.64.0.1'), true, 'CGNAT');
+    assert.equal(isPrivateIPv4('8.8.8.8'), false, 'public');
 });

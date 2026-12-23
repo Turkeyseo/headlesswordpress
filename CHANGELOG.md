@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The SSRF guard refused public addresses. The reserved-range check tested
+  `a === 192 && b === 0`, which is `192.0.0.0/16` -- 65,536 addresses -- while
+  its comment, and the intent, named `192.0.0.0/24`. Everything in `192.0.x.x`
+  outside the two reserved `/24`s is public, routable space, so a WordPress
+  site hosted there was rejected as if it sat on a private network. The check
+  now compares the third octet as well.
+
+
 - Tag archives told search engines not to index them. The catch-all route
   serves `/<tagBase>/<slug>` and rendered the posts correctly, but
   `generateMetadata` had no branch for it, so the page reported the
