@@ -222,8 +222,11 @@ export default function InstallWizard() {
         }
     };
 
+    // A landmark. Measured before this: the install page rendered no main, no
+    // header and no footer at all -- the first page every new operator sees
+    // offered a screen reader no structure whatsoever.
     return (
-        <div className={styles.installPage}>
+        <main className={styles.installPage}>
             {/* Background gradient */}
             <div className={styles.bgGradient} />
 
@@ -495,6 +498,6 @@ export default function InstallWizard() {
             <div className={styles.installFooter}>
                 <p>Powered by <strong>Next.js</strong> + <strong>WordPress</strong> | <a href="https://whspe.com" target="_blank" rel="noopener noreferrer">Whspe</a></p>
             </div>
-        </div>
+        </main>
     );
 }

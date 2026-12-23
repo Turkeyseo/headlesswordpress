@@ -458,7 +458,6 @@ import {
     rollbackUpdate as doRollback,
     preflightCheck,
     hasBackup,
-    listBackups,
     UpdateCheckResult,
     UpdateResult,
     VersionInfo,

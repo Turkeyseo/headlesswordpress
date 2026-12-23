@@ -35,8 +35,11 @@ export default function LoginPage() {
         }
     };
 
+    // A landmark. This page sits outside the site layout and had none at all:
+    // Lighthouse reported "Document does not have a main landmark", and a
+    // screen-reader user had nothing to jump to.
     return (
-        <div className={styles.loginPage}>
+        <main className={styles.loginPage}>
             <div className={styles.loginCard}>
                 <div className={styles.loginHeader}>
                     <Globe size={32} className={styles.logo} strokeWidth={1.5} />
@@ -110,6 +113,6 @@ export default function LoginPage() {
                     </Link>
                 </div>
             </div>
-        </div>
+        </main>
     );
 }

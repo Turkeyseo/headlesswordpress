@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The installer and the manager login rendered no landmark elements at all --
+  no `main`, no `header`, no `footer` -- because they sit outside the site
+  layout. Lighthouse reported "Document does not have a main landmark" on the
+  login, and a screen-reader user had nothing to jump to on the first page a new
+  operator ever sees. Both wrap their content in `main` now and score 100.
+- Removed an unused `listBackups` import in `src/lib/actions.ts`, the one lint
+  warning in the project. The function itself stays part of the updater's API.
+
+
 - The manager's settings tabs could not be reached with a keyboard at all. The
   navigation was a list of `<li>` elements carrying an `onClick`, with no
   `tabindex` and no role, so 25 presses of Tab cycled through the whole manager
