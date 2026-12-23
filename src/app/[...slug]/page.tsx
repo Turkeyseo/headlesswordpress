@@ -338,6 +338,9 @@ export default async function SlugPage({ params }: PageProps) {
                 </div>
             )}
 
+            {/* <main> gives assistive technology a landmark to jump to; without
+                it the post page had none, which an accessibility audit flags. */}
+            <main>
             <article className={styles.article}>
                 {/* Fallback Post Header */}
                 {!heroImage && (
@@ -448,6 +451,7 @@ export default async function SlugPage({ params }: PageProps) {
                     </section>
                 )}
             </article>
+            </main>
 
             <Footer config={config} />
         </div>

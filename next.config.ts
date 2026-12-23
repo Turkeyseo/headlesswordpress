@@ -33,6 +33,15 @@ function rootDomain(host: string): string {
   return parts.length <= 2 ? host : parts.slice(-2).join('.');
 }
 
+/**
+ * True for a bare IP address. The "sibling subdomains" wildcard below is
+ * meaningless for one — `rootDomain('192.168.1.50')` would yield `1.50`, and a
+ * pattern of `**.1.50` matches nothing while looking like it matches something.
+ */
+function isIpLiteral(host: string): boolean {
+  return /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(':');
+}
+
 function buildRemotePatterns(): RemotePattern[] {
   const wpHost = getWordPressHost();
 
@@ -62,7 +71,7 @@ function buildRemotePatterns(): RemotePattern[] {
     // from a reputable host rather than arbitrary URLs, so it is accepted here;
     // narrow it by setting NEXT_PUBLIC_IMAGE_HOSTS and removing this if your
     // threat model needs per-site scoping.
-    hosts.add(`**.${rootDomain(wpHost)}`);
+    if (!isIpLiteral(wpHost)) hosts.add(`**.${rootDomain(wpHost)}`);
   }
 
   // Allow operators to whitelist additional image hosts.
@@ -77,6 +86,7 @@ function buildRemotePatterns(): RemotePattern[] {
     patterns.push({ protocol: 'https', hostname });
     patterns.push({ protocol: 'http', hostname });
   }
+
   return patterns;
 }
 

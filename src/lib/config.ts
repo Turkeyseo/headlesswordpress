@@ -22,7 +22,10 @@ const DEFAULT_CONFIG: SiteConfig = {
     primaryForeground: "#fafafa",
     secondary: "#f4f4f5",
     secondaryForeground: "#18181b",
-    accent: "#6366f1",
+    // indigo-600, not indigo-500 (#6366f1): white text on #6366f1 measures
+    // 4.47:1, just under the 4.5:1 WCAG AA needs, which made the category
+    // chips on post cards fail an accessibility audit.
+    accent: "#4f46e5",
     accentForeground: "#ffffff",
     muted: "#f4f4f5",
     border: "#e4e4e7",

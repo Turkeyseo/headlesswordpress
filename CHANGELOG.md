@@ -38,6 +38,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- Post pages had no `<main>` landmark, so assistive technology had nothing to
+  skip to: the only `<main>` sat in the "not configured" branch, while the real
+  render path used a bare `<article>`.
+- Two footer greys (`#71717a` on the footer's always-black background) measured
+  4.34:1, under the 4.5:1 WCAG AA requires for body text. The rest of the file
+  already used `#a1a1aa` (8.19:1) on that background.
+- The default accent was indigo-500 (`#6366f1`), which gives white text 4.47:1 —
+  a hair under AA, failing on post-card category chips. Now indigo-600.
+- The image allowlist derived a sibling-subdomain wildcard from the WordPress
+  host without checking whether it was an IP address, so a site on `127.0.0.1`
+  produced the meaningless pattern `**.0.1`.
 - The image optimizer accepted `hostname: '**'` whenever the WordPress host was
   unknown at build time — which is the normal case for a deployment configured
   through the install wizard, since `next.config.ts` runs at build time and

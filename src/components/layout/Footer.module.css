@@ -93,7 +93,10 @@
 .footerPostDate {
     display: block;
     font-size: 0.75rem;
-    color: #71717a;
+    /* The footer is always on #000. #71717a gives 4.34:1, under the 4.5:1 that
+       WCAG AA requires for body text; #a1a1aa (8.19:1) is what the rest of this
+       file already uses on the same background. */
+    color: #a1a1aa;
 }
 
 /* Footer Bottom */
@@ -132,7 +135,7 @@
 
 .copyright {
     font-size: 0.875rem;
-    color: #71717a;
+    color: #a1a1aa; /* 4.34:1 fails AA on the black footer; see note above */
 }
 
 /* Responsive */
