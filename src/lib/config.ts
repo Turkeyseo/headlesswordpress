@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 
 // Re-export types from config-types (safe for both client and server)
-export * from './config-types';
+export * from './config-types.ts';
 export type { SiteConfig, MenuItem, HomepageSection, SectionType } from './config-types';
 
 import type { SiteConfig, MenuItem } from './config-types';
@@ -130,9 +130,42 @@ export const getSiteConfig = (): SiteConfig => {
   return config;
 };
 
+/**
+ * Merge an update over the stored config.
+ *
+ * Like `deepMerge`, but an explicitly `undefined` value removes the key rather
+ * than being ignored. Callers clear a field by sending `undefined` for it (the
+ * manager does exactly this for the analytics id), so the two rules have to
+ * coexist: nested objects merge, and an explicit undefined deletes.
+ *
+ * A plain `{ ...current, ...update }` was wrong for the same reason the read
+ * path deep-merges. It replaced a nested object wholesale, so an update
+ * carrying `{ uiStrings: { readMore: 'x' } }` dropped every other interface
+ * string -- permanently, for the keys that have no entry in DEFAULT_CONFIG to
+ * restore them. Nothing in the app sends a partial nested object today, but
+ * the signature invites one.
+ */
+export function mergeUpdate<T>(base: T, update: unknown): T {
+  if (!isPlainObject(update)) return base;
+  if (!isPlainObject(base)) return update as T;
+
+  const result: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(update)) {
+    if (value === undefined) {
+      delete result[key];
+      continue;
+    }
+    const current = result[key];
+    result[key] = isPlainObject(value) && isPlainObject(current)
+      ? mergeUpdate(current, value)
+      : value;
+  }
+  return result as T;
+}
+
 export const updateSiteConfig = (newConfig: Partial<SiteConfig>): SiteConfig => {
   const currentConfig = getSiteConfig();
-  const updatedConfig = { ...currentConfig, ...newConfig };
+  const updatedConfig = mergeUpdate(currentConfig, newConfig);
 
   try {
     fs.writeFileSync(CONFIG_PATH, JSON.stringify(updatedConfig, null, 2));

@@ -60,6 +60,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Changed
 
+- `updateSiteConfig` now deep-merges the update instead of spreading it over
+  the stored config, while still treating an explicit `undefined` as "remove
+  this key". The shallow spread replaced a nested object wholesale, so an
+  update carrying only part of one (`{ uiStrings: { readMore: 'x' } }`) dropped
+  every other key in it -- permanently, for the objects that have no entry in
+  the defaults to restore them. The function takes a `Partial<SiteConfig>`, so
+  a partial write is exactly what it advertises; nothing in the app sends one
+  today.
+- `src/lib/config.ts` re-exported `./config-types` without a file extension.
+  The bundler resolves that, Node's ESM loader does not, which made the whole
+  config module -- and the merge rules in it -- impossible to load from the
+  test runner.
+
+
 - Removed three leftover scaffolding comments from the manager dashboard
   ("... (diğer state'ler aynı kalıyor)" and friends) that described an editing
   session rather than the code.
