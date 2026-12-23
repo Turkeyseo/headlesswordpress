@@ -270,13 +270,21 @@ export function visitorSafeCommentError(error: unknown): string {
     if (typeof gql !== 'string' || !gql.trim()) return generic;
 
     const message = gql.trim();
+    return looksLikeInternalDetail(message) ? generic : message;
+}
 
-    // A WordPress validation message is a sentence. A dump is not: these
-    // markers mean the string carries the query, a response body or a path.
-    const leaks = /DOCTYPE|<html|GraphQL Error|mutation\s|query\s*\{|\/var\/|\/wp-content\/|\.php|\bstack\b|\{"response"/i;
-    if (message.length > 200 || leaks.test(message)) return generic;
-
-    return message;
+/**
+ * Whether a message is carrying the inside of the install rather than a
+ * sentence for a reader.
+ *
+ * A message meant for a visitor is prose. These markers mean it is a query, a
+ * response body, a file path or a parser's complaint about one.
+ */
+export function looksLikeInternalDetail(message: string): boolean {
+    if (message.length > 200) return true;
+    return /DOCTYPE|<html|GraphQL Error|mutation\s|query\s*\{|\/var\/|\/wp-content\/|\.php|\bstack\b|\{"response"|is not valid JSON|Unexpected token|rest_no_route|No route was found/i.test(
+        message,
+    );
 }
 
 export function describeWordPressError(error: unknown, url: string): string {
@@ -883,6 +891,9 @@ export const createComment = async (
 };
 
 // Submit Contact Form 7
+const CF7_GENERIC_ERROR =
+  'Your message could not be sent. Please try again later.';
+
 export const submitContactForm7 = async (
   wpUrl: string,
   formId: string,
@@ -907,12 +918,29 @@ export const submitContactForm7 = async (
 
     if (data.status === 'mail_sent') {
       return { success: true, message: data.message };
-    } else {
-      return { success: false, message: data.message, invalidFields: data.invalid_fields };
     }
+
+    // Contact Form 7 always names a status: validation_failed, mail_failed,
+    // spam, aborted. Anything without one is not Contact Form 7 answering --
+    // a 404 from WordPress's REST router, say -- and its message is not for a
+    // visitor to read. Measured: with the plugin's route absent, the form told
+    // the visitor "No route was found matching the URL and request method".
+    if (typeof data.status !== 'string' || looksLikeInternalDetail(String(data.message ?? ''))) {
+      console.error('CF7 did not answer as itself:', {
+        endpoint,
+        status: res.status,
+        message: data.message,
+      });
+      return { success: false, message: CF7_GENERIC_ERROR };
+    }
+
+    return { success: false, message: data.message, invalidFields: data.invalid_fields };
   } catch (e) {
-    console.error('Error submitting CF7:', e);
-    return { success: false, message: e instanceof Error ? e.message : 'Error submitting form' };
+    // A failed fetch, a timeout, or a body that is not JSON -- the last of
+    // which reached the visitor as "Unexpected token '<' ... is not valid
+    // JSON".
+    console.error('Error submitting CF7:', describeWordPressError(e, wpUrl));
+    return { success: false, message: CF7_GENERIC_ERROR };
   }
 };
 

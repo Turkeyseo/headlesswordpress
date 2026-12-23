@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The contact form showed visitors WordPress's internals in the same way. With
+  the Contact Form 7 route missing, a visitor read "No route was found matching
+  the URL and request method"; with WordPress returning an error page, they read
+  "Unexpected token '<', \"<!DOCTYPE \"... is not valid JSON". Neither is
+  something a visitor can act on. Contact Form 7's own messages still reach
+  them, identified by the status field the plugin always sends; anything else
+  becomes one sentence and the detail is logged. The response status was never
+  checked at all, so a 404 from the REST router was treated as the plugin
+  answering.
+
+
 - `npm test` could exit 0 while a suite had failed. When the error is thrown
   inside a `describe` callback rather than inside a test, Node's runner reports
   `not ok ... type: 'suite'` but counts `# fail 0` and exits 0, and the tests

@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { describeWordPressError , visitorSafeCommentError} from '../src/lib/wordpress.ts';
+import { describeWordPressError , visitorSafeCommentError, looksLikeInternalDetail} from '../src/lib/wordpress.ts';
 
 /**
  * `graphql-request` puts the whole exchange in `error.message` -- status,
@@ -157,5 +157,35 @@ describe('visitorSafeCommentError', () => {
         assert.equal(visitorSafeCommentError({ response: { errors: [] } }), generic);
         assert.equal(visitorSafeCommentError({ response: { errors: [{ message: '   ' }] } }), generic);
         assert.equal(visitorSafeCommentError(null), generic);
+    });
+});
+
+describe('looksLikeInternalDetail', () => {
+    test('lets a message written for a reader through', () => {
+        for (const message of [
+            'Duplicate comment detected; it looks as though you have already said that.',
+            'One or more fields have an error. Please check and try again.',
+            'Thank you for your message. It has been sent.',
+            'Please provide a valid email address.',
+        ]) {
+            assert.equal(looksLikeInternalDetail(message), false, message);
+        }
+    });
+
+    test('catches the shapes measured reaching visitors', () => {
+        for (const message of [
+            // The comment form, against a WordPress returning 500.
+            'GraphQL Error (Code: 500): {"response":{"status":500}}',
+            '<!DOCTYPE html><html><body>Fatal error</body></html>',
+            'Uncaught Error in /var/www/wp-content/plugins/x/comment.php:214',
+            'mutation CreateComment($input: CreateCommentInput!)',
+            // The contact form, with the plugin route missing or WordPress down.
+            'No route was found matching the URL and request method',
+            `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`,
+            'rest_no_route',
+            'x'.repeat(201),
+        ]) {
+            assert.equal(looksLikeInternalDetail(message), true, message.slice(0, 40));
+        }
     });
 });
