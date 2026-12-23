@@ -419,11 +419,19 @@ export const getCategories = async (wpUrl: string): Promise<WPCategory[]> => {
 };
 
 // Fetch all pages
-export const getPages = async (wpUrl: string): Promise<WPPage[]> => {
+/**
+ * One page of pages. `first` is a request, not a guarantee: WPGraphQL caps how
+ * many nodes a connection will return, so callers that need everything must
+ * follow the cursor rather than ask for a big number.
+ */
+export const getPages = async (
+  wpUrl: string,
+  options: { first?: number; after?: string } = {}
+): Promise<{ pages: WPPage[]; pageInfo: { hasNextPage: boolean; endCursor: string } }> => {
   const client = getWPClient(wpUrl);
   const query = gql`
-    query GetPages {
-      pages(first: 100) {
+    query GetPages($first: Int!, $after: String) {
+      pages(first: $first, after: $after) {
         nodes {
           id
           databaseId
@@ -432,11 +440,60 @@ export const getPages = async (wpUrl: string): Promise<WPPage[]> => {
           date
           uri
         }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
       }
     }
   `;
-  const data = await client.request<{ pages: { nodes: (WPPage & { date: string, uri: string })[] } }>(query);
-  return data.pages.nodes;
+  const data = await client.request<{
+    pages: {
+      nodes: (WPPage & { date: string; uri: string })[];
+      pageInfo: { hasNextPage: boolean; endCursor: string };
+    };
+  }>(query, { first: options.first ?? 100, after: options.after });
+  return { pages: data.pages.nodes, pageInfo: data.pages.pageInfo };
+};
+
+/**
+ * Every page, following the cursor until the server says there are no more.
+ *
+ * `limit` is a safety stop, not an expectation — without it a very large site
+ * could page indefinitely if the server misreports `hasNextPage`.
+ */
+export const getAllPages = async (wpUrl: string, limit = 5000): Promise<WPPage[]> => {
+  const all: WPPage[] = [];
+  let after: string | undefined;
+
+  while (all.length < limit) {
+    const { pages, pageInfo } = await getPages(wpUrl, { first: 100, after });
+    all.push(...pages);
+    if (!pageInfo?.hasNextPage || !pageInfo.endCursor || pages.length === 0) break;
+    after = pageInfo.endCursor;
+  }
+
+  return all.slice(0, limit);
+};
+
+/**
+ * Every post, following the cursor the same way.
+ *
+ * Used by the sitemap, where asking for one big page silently loses everything
+ * past the server's own connection cap.
+ */
+export const getAllPosts = async (wpUrl: string, limit = 5000): Promise<WPPost[]> => {
+  const all: WPPost[] = [];
+  let after: string | undefined;
+
+  while (all.length < limit) {
+    const { posts, pageInfo } = await getPosts(wpUrl, { first: 100, after });
+    all.push(...posts);
+    if (!pageInfo?.hasNextPage || !pageInfo.endCursor || posts.length === 0) break;
+    after = pageInfo.endCursor;
+  }
+
+  return all.slice(0, limit);
 };
 
 // Fetch page by slug

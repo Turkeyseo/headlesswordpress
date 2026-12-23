@@ -38,6 +38,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- **The sitemap silently omitted most of the site.** `getPages` asked for
+  `first: 100` with no pagination at all, so a site with more pages than that
+  could never have them indexed; the sitemap also called `getPosts` once and
+  ignored the `pageInfo` cursor it returns, asking for 1000 in a single
+  connection — which is a request, not a guarantee, since WPGraphQL caps how many
+  nodes one connection returns. Measured against a server offering 250 posts and
+  180 pages, the sitemap contained 100 of each. Both now follow the cursor:
+  250 and 180. The manager's page picker had the same 100-page ceiling, where a
+  missing page simply cannot be linked in a menu.
 - **Setting a logo hosted anywhere unlisted took the whole site down.** The
   header passed `config.logoUrl` straight to `next/image`, which throws during
   render on a host missing from `images.remotePatterns` — and the header is in

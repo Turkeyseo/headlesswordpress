@@ -425,7 +425,7 @@ export async function updateAdminCredentials(data: { username: string; password?
 import fs from 'fs/promises';
 import path from 'path';
 import { LocalPage } from './config-types';
-import { getPages } from './wordpress';
+import { getAllPages } from './wordpress';
 
 const PAGES_FILE = path.join(process.cwd(), 'src/data/pages.json');
 
@@ -482,7 +482,9 @@ export async function getWordPressPagesList(): Promise<{ id: string; title: stri
         const config = getSiteConfig();
         if (!config.wordpressUrl) return [];
 
-        const pages = await getPages(config.wordpressUrl);
+        // Every page, not the first connection page: this feeds the menu
+        // editor's page picker, where a missing page cannot be linked at all.
+        const pages = await getAllPages(config.wordpressUrl);
         return pages.map(p => ({
             id: String(p.databaseId),
             title: p.title,

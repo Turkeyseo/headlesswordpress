@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { getSiteConfig } from '@/lib/config';
-import { getPosts, getCategories, getPages, getTags } from '@/lib/wordpress';
+import { getAllPosts, getCategories, getAllPages, getTags } from '@/lib/wordpress';
 import { getSiteUrl } from '@/lib/seo';
 
 // Build the sitemap per request.
@@ -16,7 +16,9 @@ import { getSiteUrl } from '@/lib/seo';
 // GraphQL query per content type, so resolving it live is the cheaper trade.
 export const dynamic = 'force-dynamic';
 
-const MAX_POSTS = 1000;
+// Google accepts 50,000 URLs in one sitemap. This is a safety stop for a
+// runaway crawl, not a view of how big a site is expected to be.
+const MAX_URLS_PER_TYPE = 5000;
 
 /** Coerce a WordPress date into a valid Date, falling back to now. */
 function safeDate(value: string | undefined): Date {
@@ -49,14 +51,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // sitemap. A partial sitemap is far better than a single-entry one.
     const [postsResult, pagesResult, categoriesResult, tagsResult] =
         await Promise.allSettled([
-            getPosts(config.wordpressUrl, { first: MAX_POSTS }),
-            getPages(config.wordpressUrl),
+            getAllPosts(config.wordpressUrl, MAX_URLS_PER_TYPE),
+            getAllPages(config.wordpressUrl, MAX_URLS_PER_TYPE),
             getCategories(config.wordpressUrl),
             getTags(config.wordpressUrl),
         ]);
 
     if (postsResult.status === 'fulfilled') {
-        for (const post of postsResult.value.posts) {
+        for (const post of postsResult.value) {
             entries.push({
                 url: `${baseUrl}/${post.slug}`,
                 lastModified: safeDate(post.date),
