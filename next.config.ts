@@ -36,19 +36,7 @@ function rootDomain(host: string): string {
 function buildRemotePatterns(): RemotePattern[] {
   const wpHost = getWordPressHost();
 
-  // No known WordPress host (fresh install / local demo): stay permissive so
-  // nothing breaks. Lock this down by setting WORDPRESS_URL (or add hosts via
-  // NEXT_PUBLIC_IMAGE_HOSTS) once the site is configured.
-  if (!wpHost) {
-    return [
-      { protocol: 'https', hostname: '**' },
-      { protocol: 'http', hostname: '**' },
-    ];
-  }
-
   const hosts = new Set<string>([
-    wpHost,
-    `**.${rootDomain(wpHost)}`, // CDN / media subdomains of the same domain
     'secure.gravatar.com',
     '**.gravatar.com',
     'images.unsplash.com', // used by the bundled default homepage sections
@@ -64,6 +52,18 @@ function buildRemotePatterns(): RemotePattern[] {
     'i3.wp.com',
     '**.files.wordpress.com',
   ]);
+
+  if (wpHost) {
+    hosts.add(wpHost);
+    // CDN / media subdomains of the same domain, e.g. media.example.com for a
+    // site at example.com. Note the trade-off on shared hosting: a site at
+    // myblog.wordpress.com widens this to **.wordpress.com, so the optimizer
+    // will also serve images from other sites on that platform. That is images
+    // from a reputable host rather than arbitrary URLs, so it is accepted here;
+    // narrow it by setting NEXT_PUBLIC_IMAGE_HOSTS and removing this if your
+    // threat model needs per-site scoping.
+    hosts.add(`**.${rootDomain(wpHost)}`);
+  }
 
   // Allow operators to whitelist additional image hosts.
   (process.env.NEXT_PUBLIC_IMAGE_HOSTS || '')
@@ -87,9 +87,31 @@ const serverActionOrigins = (process.env.SERVER_ACTION_ORIGINS || '')
   .map((s) => s.trim())
   .filter(Boolean);
 
+/**
+ * Whether the image optimizer can be scoped to a known set of hosts.
+ *
+ * `next.config.ts` is evaluated at BUILD time, while this project is designed
+ * to be pointed at a WordPress site at RUN time through the install wizard —
+ * and `site-config.json` is gitignored, so it does not exist during a CI or
+ * Vercel build. A deployment built without `WORDPRESS_URL` therefore has no
+ * idea which hosts are legitimate.
+ *
+ * This used to fall back to `hostname: '**'`, which turns `/_next/image` into
+ * an OPEN IMAGE PROXY: anyone can have the server fetch an arbitrary remote
+ * URL and serve it from this domain, on this domain's bandwidth. That is worse
+ * than a broken image, so the fallback is now to switch the optimizer OFF
+ * instead of opening it up. Images still render — Next serves the original URL
+ * untouched — they are simply not resized or converted.
+ *
+ * Set `WORDPRESS_URL` as a build-time variable to get optimization back.
+ */
+const imageHostsAreKnown = getWordPressHost() !== null;
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: buildRemotePatterns(),
+    // Fail safe, not open: see the note above.
+    unoptimized: !imageHostsAreKnown,
   },
 
   experimental: {

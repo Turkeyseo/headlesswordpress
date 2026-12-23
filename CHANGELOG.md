@@ -38,6 +38,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- The image optimizer accepted `hostname: '**'` whenever the WordPress host was
+  unknown at build time — which is the normal case for a deployment configured
+  through the install wizard, since `next.config.ts` runs at build time and
+  `site-config.json` is gitignored. Every such deployment shipped an open image
+  proxy: `/_next/image?url=…` would fetch and serve any remote URL on the site's
+  own domain and bandwidth. The optimizer is now switched off when the hosts are
+  unknown, so images still render but nothing is proxied.
+- Media served from a host outside the allowlist returned HTTP 500 for the whole
+  page, because `next/image` raises instead of degrading. Jetpack's image CDN
+  (`i0`-`i3.wp.com`, `*.files.wordpress.com`) is allowed by default.
+- Breadcrumb `name` values were emitted HTML-encoded, so a post titled
+  `Tom &amp; Jerry` showed the entity in Google's breadcrumb trail.
 - `toPlainText()` decoded HTML entities with chained replacements, so
   `&amp;lt;` was unescaped twice and emerged as a literal `<`. Entities are now
   decoded in a single pass.

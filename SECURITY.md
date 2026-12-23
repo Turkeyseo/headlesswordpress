@@ -87,6 +87,14 @@ rate limit on `/manager/login` at your proxy or CDN if you run several replicas.
 
 - Salted scrypt password hashing, with transparent upgrade from legacy hashes.
 - HMAC-signed, expiring session cookies (`httpOnly`, `sameSite=lax`).
+- The image optimizer is never opened to arbitrary hosts. `next.config.ts` is
+  evaluated at build time, but this project is pointed at WordPress at run time
+  through the install wizard, so a build without `WORDPRESS_URL` cannot know
+  which image hosts are legitimate. In that case the optimizer is switched off
+  rather than opened up: `/_next/image` is disabled and images are served from
+  their original URLs. Set `WORDPRESS_URL` at build time to scope the optimizer
+  to your hosts and get resizing back.
+
 - SSRF guard on every outbound WordPress request: loopback, private, CGNAT,
   link-local and cloud-metadata addresses are refused, including IPv4-mapped
   IPv6 forms. On paths reachable before authentication (the install wizard's

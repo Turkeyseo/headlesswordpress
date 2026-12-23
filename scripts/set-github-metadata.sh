@@ -12,7 +12,10 @@
 #
 # Equivalent manual route: repository home -> the gear icon beside "About" ->
 # fill in Description and Topics.
-set -euo pipefail
+# Each step runs independently: if one is refused (rate limit, permissions),
+# the other is still applied rather than silently skipped.
+set -uo pipefail
+failed=0
 
 REPO="Turkeyseo/headlesswordpress"
 
@@ -20,7 +23,7 @@ echo "==> Setting description and homepage"
 gh api -X PATCH "repos/$REPO" \
   -f description='Turn any WordPress site into a fast, SEO-ready Next.js front end. Headless WordPress starter with WPGraphQL, an admin dashboard, homepage builder, live theming, JSON-LD structured data and 80+ languages.' \
   -f homepage='https://headless-wordpress-flax.vercel.app' \
-  --silent
+  --silent || { echo '!! description/homepage not applied' >&2; failed=1; }
 
 echo "==> Setting topics"
 gh api -X PUT "repos/$REPO/topics" \
@@ -45,7 +48,15 @@ gh api -X PUT "repos/$REPO/topics" \
   -f 'names[]=nextjs-starter' \
   -f 'names[]=wordpress-nextjs' \
   -f 'names[]=website-builder' \
-  --silent
+  --silent || { echo '!! topics not applied' >&2; failed=1; }
 
-echo "==> Done. Current state:"
+echo "==> Current state:"
 gh api "repos/$REPO" --jq '{description, homepage, topics}'
+
+if [ "$failed" -ne 0 ]; then
+  echo
+  echo 'One or more steps failed. Both can also be set by hand: repository home ->'
+  echo 'the gear icon beside "About" -> Description and Topics.'
+  exit 1
+fi
+echo '==> Done.'
