@@ -76,6 +76,24 @@ describe('post and page normalisation at the fetch boundary', () => {
 });
 
 describe('an unknown date is not rendered as text', () => {
+    test('a null or absent date is unknown, not the epoch', () => {
+        // `new Date(null)` is the epoch rather than an invalid date, so a null
+        // date read "January 1, 1970" until this guard went in. Posts arrive
+        // normalised to a string, but comment dates do not, and a comment with
+        // no date is an ordinary case.
+        assert.equal(formatDate(null as unknown as string), '');
+        assert.equal(formatDate(undefined as unknown as string), '');
+        assert.equal(formatDate(0 as unknown as string), '');
+        assert.equal(formatDate('   '), '');
+        assert.equal(formatDate({} as unknown as string), '');
+    });
+
+    test('a real date is still formatted the same way for everyone', () => {
+        // Pinned locale, because the comment list used the browser's own: the
+        // same comment read 06.01.2026 in Turkish and 1/6/2026 in US English.
+        assert.equal(formatDate('2026-01-06T10:00:00'), 'January 6, 2026');
+    });
+
     for (const value of ['', 'kesinlikle-tarih-degil', 'not a date']) {
         test(`formatDate(${JSON.stringify(value)}) is empty, not "Invalid Date"`, () => {
             const out = formatDate(value);

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import SafeImage from '@/components/ui/SafeImage';
 import { WPComment } from '@/lib/wordpress';
 import { postCommentAction } from '@/lib/actions';
+import { formatDate } from '@/lib/utils';
 import styles from './Comments.module.css';
 import { User, MessageSquare, Send } from 'lucide-react';
 
@@ -79,10 +80,25 @@ export default function Comments({ postId, comments: initialComments }: Comments
                                 </div>
                                 <div className={styles.meta}>
                                     <span className={styles.authorName}>{comment.author?.node?.name || 'Anonymous'}</span>
-                                    <span className={styles.date}>{comment.date ? new Date(comment.date).toLocaleDateString() : ''}</span>
+                                    {/* formatDate, not toLocaleDateString: with no locale argument the
+                                        browser's own locale decides, so the same comment read
+                                        06.01.2026 in Turkish, 1/6/2026 in US English and 6.1.2026
+                                        in German -- all on a page whose post date, which does go
+                                        through formatDate, said "January 5, 2026" to everyone.
+                                        formatDate also answers an unparseable date with nothing
+                                        instead of the words "Invalid Date". */}
+                                    <span className={styles.date}>{formatDate(comment.date)}</span>
                                 </div>
                             </div>
-                            <div className={styles.commentContent} dangerouslySetInnerHTML={{ __html: comment.content }} />
+                            {/* WPGraphQL types `content` as a nullable String. A comment whose
+                                content is null rendered as an empty bubble with an author and a
+                                date above it; there is nothing to show, so show nothing. */}
+                            {comment.content ? (
+                                <div
+                                    className={styles.commentContent}
+                                    dangerouslySetInnerHTML={{ __html: comment.content }}
+                                />
+                            ) : null}
                         </div>
                     ))
                 )}

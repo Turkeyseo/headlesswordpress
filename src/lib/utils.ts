@@ -1,7 +1,13 @@
 // Utility functions
 
 // Format date for display
-export function formatDate(dateString: string, locale = 'en'): string {
+export function formatDate(dateString: string | null | undefined, locale = 'en'): string {
+    // `new Date(null)` is not an invalid date -- it is the epoch, so a null date
+    // would read "January 1, 1970" rather than being treated as unknown. Posts
+    // reach this already normalised to a string, but comment dates do not, and a
+    // comment with no date is an ordinary case.
+    if (typeof dateString !== 'string' || !dateString.trim()) return '';
+
     const date = new Date(dateString);
     // WPGraphQL returns `date` as a nullable String, and a post can carry an
     // empty or unparseable one. `toLocaleDateString` renders that as the literal

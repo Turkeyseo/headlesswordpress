@@ -10,6 +10,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Comment dates were formatted with `toLocaleDateString()` and no locale, so
+  the browser's own locale decided: the same comment read 06.01.2026 in Turkish,
+  1/6/2026 in US English and 6.1.2026 in German, on a page whose post date said
+  "January 5, 2026" to everyone. They go through `formatDate` now, like every
+  other date on the site, and an unparseable one is blank rather than the words
+  "Invalid Date".
+- `formatDate(null)` returned "January 1, 1970", because `new Date(null)` is the
+  epoch rather than an invalid date. Posts are normalised before they reach it,
+  but comment dates are not, and a comment with no date is an ordinary case.
+- A comment whose content is null -- WPGraphQL types it as nullable -- rendered
+  as an empty bubble with an author and a date above it. It renders nothing now.
+
+
 - Theme colours were interpolated into a `<style>` element with no validation,
   so a palette value could close the element, open a `<script>` and run it --
   measured, with the flag read back out of `window`. Only an authenticated
