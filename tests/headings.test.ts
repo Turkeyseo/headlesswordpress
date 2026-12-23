@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { addHeadingIds, extractTableOfContents, generateSlug } from '../src/lib/utils.ts';
+import { addHeadingIds, extractTableOfContents, generateSlug, stripHtml } from '../src/lib/utils.ts';
 
 /** What the page does: assign ids, then read the contents back out. */
 const process = (html: string) => {
@@ -62,5 +62,49 @@ describe('heading ids and the contents list', () => {
     test('ignores h1 and h5', () => {
         const { toc } = process('<h1>No</h1><h5>No</h5><h2>Yes</h2>');
         assert.deepEqual(toc.map((t) => t.text), ['Yes']);
+    });
+});
+
+/**
+ * `stripHtml` and the heading text helper both reduce HTML to plain text for a
+ * JSX text child. Their output is allowed to contain `<` that came from an
+ * entity, because a heading reading "5 &lt; 10" should read "5 < 10"; what it
+ * must not contain is markup that survived the strip. One `replace` pass is not
+ * enough for that, so these pin both the splice case and the unterminated tag.
+ */
+const hasMarkup = (s: string) => /<\s*[a-z/!]/i.test(s);
+
+describe('plain-text reduction', () => {
+    test('stripHtml drops ordinary tags, scripts and styles', () => {
+        assert.equal(stripHtml('<p>Hello <b>there</b></p>'), 'Hello there');
+        assert.equal(stripHtml('<script>alert(1)</script>Text'), 'Text');
+        assert.equal(stripHtml('<style>a{}</style>Text'), 'Text');
+    });
+
+    test('stripHtml drops an unterminated trailing tag', () => {
+        const out = stripHtml('Text <img src=x onerror=alert(1)');
+        assert.equal(out, 'Text');
+        assert.ok(!hasMarkup(out), `markup survived: ${JSON.stringify(out)}`);
+    });
+
+    test('stripHtml leaves no markup when a pass splices a new tag', () => {
+        const out = stripHtml('<scr<x>ipt>alert(1)</script>');
+        assert.ok(!hasMarkup(out), `markup survived: ${JSON.stringify(out)}`);
+    });
+
+    test('heading text drops an unterminated tag', () => {
+        const { toc } = process('<h2>Hi <img src=x onerror=alert(1)</h2>');
+        assert.equal(toc[0].text, 'Hi');
+        assert.ok(!hasMarkup(toc[0].text), `markup survived: ${JSON.stringify(toc[0].text)}`);
+    });
+
+    test('heading text leaves no markup when a pass splices a new tag', () => {
+        const { toc } = process('<h2><scr<x>ipt>alert(1)</h2>');
+        assert.ok(!hasMarkup(toc[0].text), `markup survived: ${JSON.stringify(toc[0].text)}`);
+    });
+
+    test('heading text keeps comparison signs written as entities', () => {
+        const { toc } = process('<h2>5 &lt; 10 and 20 &gt; 3</h2>');
+        assert.equal(toc[0].text, '5 < 10 and 20 > 3');
     });
 });

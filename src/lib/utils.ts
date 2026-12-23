@@ -15,14 +15,28 @@ export function formatDate(dateString: string, locale = 'en'): string {
     });
 }
 
-// Strip HTML tags from content with better cleanup
+/**
+ * Reduce HTML to plain text, for excerpts and card summaries.
+ *
+ * As with `headingText`, the result is PLAIN TEXT for a text node only, and the
+ * tag removal loops rather than running once: a single pass over markup such as
+ * `<scr<x>ipt>` can splice a new tag out of what is left behind, and an
+ * unterminated trailing `<...` never matches `<[^>]*>` at all, so it would
+ * otherwise survive the strip intact.
+ */
 export function stripHtml(html: string): string {
     if (!html) return '';
-    return html
+    let text = html
         .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') // Remove scripts
-        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')   // Remove styles
-        .replace(/<[^>]*>/g, ' ')                                           // Standard tag removal
-        .replace(/\s+/g, ' ')                                               // Collapse whitespace
+        .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '');   // Remove styles
+    for (let pass = 0; pass < 8; pass += 1) {
+        const stripped = text.replace(/<[^>]*>/g, ' ');
+        if (stripped === text) break;
+        text = stripped;
+    }
+    return text
+        .replace(/<[^>]*$/, '')      // Unterminated trailing tag
+        .replace(/\s+/g, ' ')        // Collapse whitespace
         .trim();
 }
 
@@ -48,10 +62,33 @@ export interface TocItem {
  */
 const HEADING_RE = /<h([2-4])([^>]*)>([\s\S]*?)<\/h\1\s*>/gi;
 
-/** Strip tags and decode the few entities WordPress emits inside headings. */
+/**
+ * Strip tags and decode the few entities WordPress emits inside headings.
+ *
+ * The return value is PLAIN TEXT, for use as a text node only — never as HTML.
+ * It can legitimately contain `<` and `>`, because a heading reading
+ * `5 &lt; 10` decodes to `5 < 10`, and because the decode has to run after the
+ * tag strip: decoding first would make `a &lt; b &gt; c` look like a tag and
+ * eat the middle of the sentence. Callers must therefore render it through a
+ * mechanism that escapes (a JSX text child does), not `dangerouslySetInnerHTML`
+ * and not raw interpolation into markup or a meta tag.
+ *
+ * The strip itself loops until the string stops changing. One pass is not
+ * enough: removing `<x>` from `<scr<x>ipt>` can splice a fresh tag out of the
+ * remaining halves, so a single `replace` leaves markup behind on input built
+ * to do that. An unterminated trailing `<...` is dropped as well, since
+ * `<[^>]*>` needs a closing bracket and would otherwise pass it straight
+ * through.
+ */
 function headingText(innerHtml: string): string {
-    return innerHtml
-        .replace(/<[^>]*>/g, '')
+    let text = innerHtml;
+    for (let pass = 0; pass < 8; pass += 1) {
+        const stripped = text.replace(/<[^>]*>/g, '');
+        if (stripped === text) break;
+        text = stripped;
+    }
+    return text
+        .replace(/<[^>]*$/, '')
         .replace(/&(?:nbsp|amp|lt|gt|quot|#0?39|#8217);/g, (e) =>
             ({ '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&#039;': "'", '&#8217;': '\u2019' }[e] ?? e)
         )

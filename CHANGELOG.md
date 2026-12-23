@@ -8,6 +8,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ## [Unreleased]
 
+### Fixed
+
+- `stripHtml` and the heading-text helper now loop their tag removal until the
+  string stops changing, and drop an unterminated trailing `<...`. A single
+  `replace` pass left markup behind in two cases: input such as `<scr<x>ipt>`,
+  where removing the inner tag splices a new one out of the halves either side,
+  and a tag with no closing bracket, which `<[^>]*>` never matches at all.
+  Both helpers produce plain text for a JSX text child, which escapes, so
+  nothing was exploitable through today's call sites; the loop makes that an
+  invariant of the helpers rather than a property of their current callers.
+  Comparison signs written as entities (`5 &lt; 10`) still decode to text.
+
+
 ### Security
 - **Manager access could be fully open.** A site marked installed without an
   admin account granted unrestricted dashboard access. Because `WORDPRESS_URL`
