@@ -80,6 +80,31 @@ pointing the app at a WordPress on localhost, and it is honoured only when
 WordPress URL is refused there even with the variable set. Use `next dev` for a
 local WordPress, or give WordPress a resolvable hostname.
 
+## My canonical tags say localhost even though `NEXT_PUBLIC_SITE_URL` is set
+
+Check whether it was set when the app was **built**, not only when it was
+started. `NEXT_PUBLIC_*` variables are read at prerender time, so a page built
+without the variable keeps serving `http://localhost:3000` in its canonical and
+`og:url` until that page revalidates for the first time.
+
+Measured on this project: the homepage recovers after 60 seconds, a post after
+300, and `sitemap.xml` after up to an hour. During that window `sitemap.xml`
+and `robots.txt` can already be correct while the pages themselves are not,
+because those routes are rendered per request while the pages are served from
+the build.
+
+Two ways out, either is fine:
+
+- Put the variable in the environment of the build step as well, which is the
+  one-line fix: `NEXT_PUBLIC_SITE_URL=https://example.com npm run build`.
+- Or rebuild after setting it, and wait out one revalidation before checking.
+
+To confirm which value a page is carrying:
+
+```bash
+curl -s https://example.com/ | grep -o 'rel="canonical" href="[^"]*"'
+```
+
 ## My `NEXT_PUBLIC_SITE_URL` has a path and the path is missing from URLs
 
 Only the scheme and host are used. The app has no `basePath`, so canonical

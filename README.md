@@ -221,6 +221,15 @@ Search behaviour is a first-class concern here, not an afterthought:
 Set `NEXT_PUBLIC_SITE_URL` before going live or all of the above points at
 localhost.
 
+**Set it for the build, not just for the process.** `NEXT_PUBLIC_*` values are
+read when a page is prerendered, so pages built without it keep serving
+`http://localhost:3000` in their canonical and Open Graph tags until each one
+first revalidates -- measured here as 60 seconds for the homepage, 300 for a
+post, and up to an hour for `sitemap.xml`. A crawler arriving in that window
+records localhost. If you deploy with `npm ci && npm run build && npm start`,
+the variable has to be in the environment of the `build` step too, not only in
+the service definition that runs `start`.
+
 ---
 
 ## Architecture
