@@ -412,6 +412,19 @@ export async function performUpdate(): Promise<UpdateResult> {
         }
 
         // Step 4: Stash local changes (safety measure)
+        //
+        // Note this stash is never popped or dropped, and that is not an
+        // oversight in the data path: everything that matters comes back
+        // without it -- PRESERVED_FILES from memory in step 8, PRESERVED_DIRS
+        // from the backup in step 9.
+        //
+        // It does mean each update leaves an entry in `git stash list`, and
+        // those entries hold the untracked files as they were, site-config.json
+        // among them -- so an old admin password hash and session secret stay
+        // recoverable from .git after the operator rotates them. Dropping it
+        // automatically would need to identify this stash rather than whatever
+        // the operator had stashed already, so it is documented in SECURITY.md
+        // instead of guessed at here.
         try {
             execSync('git stash --include-untracked', { cwd: process.cwd(), stdio: 'pipe' });
         } catch {

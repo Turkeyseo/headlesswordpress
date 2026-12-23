@@ -171,6 +171,25 @@ The alert should therefore be resolved in one of two ways, not by configuration:
   and only helps deployments that resolve names locally, so it is a deployment
   decision rather than a drive-by fix.
 
+### Old secrets left behind by in-app updates
+
+Updating from the dashboard runs `git stash --include-untracked` before it
+resets the working tree. The stash is never popped: it does not need to be,
+because `site-config.json` and the `.env*` files are restored from memory and
+`src/data` from the backup once the reset completes.
+
+The side effect is that every update leaves a stash entry in `.git`, and each
+one holds the untracked files as they were at that moment -- including
+`site-config.json`, which carries the admin password hash and the session
+signing secret. Rotating either does not remove the old value from those
+entries, so anyone who can read the repository directory can recover
+superseded credentials.
+
+This matters where the deployment directory is shared or backed up to somewhere
+less trusted than the host itself. After confirming an update, `git stash clear`
+removes them. Dropping the stash automatically is not done because the update
+would have to tell its own stash from one the operator had already created.
+
 ### About the open npm advisory
 
 `npm audit` reports one low-severity advisory: GHSA-v3m3-f69x-jf25, cross-site
