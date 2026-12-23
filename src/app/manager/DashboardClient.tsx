@@ -40,6 +40,7 @@ import SectionBuilder from '@/components/manager/SectionBuilder';
 import PagesManager from '@/components/manager/PagesManager';
 import HelpDocumentation from '@/components/manager/HelpDocumentation';
 import styles from './manager.module.css';
+import { UI_STRING_DEFAULTS, UI_STRING_LABELS, getUiStrings, type UiStrings } from '@/lib/ui-strings';
 
 type Tab = 'dashboard' | 'general' | 'homepage' | 'pages' | 'menus' | 'theme' | 'languages' | 'ads' | 'updates' | 'security' | 'help' | 'integrations';
 
@@ -240,20 +241,7 @@ export default function DashboardClient() {
     const [postSettings, setPostSettings] = useState({
         relatedPosts: { enabled: true, title: 'Related Posts', count: 3 }
     });
-    const [uiStrings, setUiStrings] = useState({
-        readMore: 'Read More',
-        relatedPosts: 'Related Posts',
-        latestPosts: 'Latest Posts',
-        categories: 'Categories',
-        tags: 'Tags',
-        share: 'Share',
-        search: 'Search',
-        searchPlaceholder: 'Search posts...',
-        noResults: 'No results found',
-        loadMore: 'Load More',
-        readingTime: 'min read',
-        author: 'Author'
-    });
+    const [uiStrings, setUiStrings] = useState<UiStrings>({ ...UI_STRING_DEFAULTS });
 
     const loadConfig = useCallback(async () => {
         // No `setIsLoading(true)` here: the state already starts true and this
@@ -297,21 +285,10 @@ export default function DashboardClient() {
             });
             setHeaderCta(cfg.headerCta);
             if (cfg.uiStrings) {
-                setUiStrings({
-                    readMore: cfg.uiStrings.readMore || 'Read More',
-                    relatedPosts: cfg.uiStrings.relatedPosts || 'Related Posts',
-                    latestPosts: cfg.uiStrings.latestPosts || 'Latest Posts',
-                    categories: cfg.uiStrings.categories || 'Categories',
-                    tags: cfg.uiStrings.tags || 'Tags',
-                    share: cfg.uiStrings.share || 'Share',
-                    search: cfg.uiStrings.search || 'Search',
-                    searchPlaceholder: cfg.uiStrings.searchPlaceholder || 'Search posts...',
-                    noResults: cfg.uiStrings.noResults || 'No results found',
-                    loadMore: cfg.uiStrings.loadMore || 'Load More',
-                    readingTime: cfg.uiStrings.readingTime || 'min read',
-                    author: cfg.uiStrings.author || 'Author'
-                });
-            }
+                    // Merge over the defaults rather than listing each key: the tab
+                    // used to name them one by one and fell behind the defaults.
+                    setUiStrings(getUiStrings(cfg));
+                }
 
             // Fetch site stats if URL is configured
             if (cfg.wordpressUrl) {
@@ -1472,126 +1449,21 @@ export default function DashboardClient() {
                             </div>
                             <div className={styles.sectionContent}>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-read-more`}>Read More</label>
-                                        <input
-                                            id={`${uid}-read-more`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.readMore}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, readMore: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-related-posts`}>Related Posts</label>
-                                        <input
-                                            id={`${uid}-related-posts`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.relatedPosts}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, relatedPosts: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-latest-posts`}>Latest Posts</label>
-                                        <input
-                                            id={`${uid}-latest-posts`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.latestPosts}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, latestPosts: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-categories`}>Categories</label>
-                                        <input
-                                            id={`${uid}-categories`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.categories}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, categories: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-tags`}>Tags</label>
-                                        <input
-                                            id={`${uid}-tags`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.tags}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, tags: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-share`}>Share</label>
-                                        <input
-                                            id={`${uid}-share`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.share}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, share: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-search`}>Search</label>
-                                        <input
-                                            id={`${uid}-search`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.search}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, search: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-search-placeholder`}>Search Placeholder</label>
-                                        <input
-                                            id={`${uid}-search-placeholder`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.searchPlaceholder}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, searchPlaceholder: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-no-results`}>No Results</label>
-                                        <input
-                                            id={`${uid}-no-results`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.noResults}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, noResults: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-load-more`}>Load More</label>
-                                        <input
-                                            id={`${uid}-load-more`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.loadMore}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, loadMore: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-reading-time-suffix`}>Reading Time (suffix)</label>
-                                        <input
-                                            id={`${uid}-reading-time-suffix`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.readingTime}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, readingTime: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-author`}>Author</label>
-                                        <input
-                                            id={`${uid}-author`}
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.author}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, author: e.target.value })}
-                                        />
-                                    </div>
+                                    {(Object.keys(UI_STRING_LABELS) as (keyof UiStrings)[]).map((key) => (
+                                        <div className={styles.formGroup} key={key}>
+                                            <label className="label" htmlFor={`${uid}-ui-${key}`}>
+                                                {UI_STRING_LABELS[key]}
+                                            </label>
+                                            <input
+                                                id={`${uid}-ui-${key}`}
+                                                type="text"
+                                                className="input"
+                                                value={uiStrings[key] ?? ''}
+                                                placeholder={UI_STRING_DEFAULTS[key]}
+                                                onChange={(e) => setUiStrings({ ...uiStrings, [key]: e.target.value })}
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </div>

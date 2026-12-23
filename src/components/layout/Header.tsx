@@ -191,8 +191,8 @@ export default function Header({ config }: HeaderProps) {
                         <button
                             className={styles.searchButton}
                             onClick={() => setShowSearch(true)}
-                            aria-label="Search (Ctrl+K)"
-                            title="Search (Ctrl+K)"
+                            aria-label={`${strings.search} (Ctrl+K)`}
+                            title={`${strings.search} (Ctrl+K)`}
                         >
                             <Search size={18} />
                         </button>
@@ -201,7 +201,7 @@ export default function Header({ config }: HeaderProps) {
 
                         <button
                             className={styles.mobileMenuButton}
-                            aria-label="Menu"
+                            aria-label={strings.openMenu}
                             onClick={() => setShowMobileMenu(!showMobileMenu)}
                         >
                             {showMobileMenu ? <X size={20} /> : <Menu size={20} />}

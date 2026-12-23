@@ -10,6 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A site set to another language still showed visitors English. The comment
+  form's placeholders, the empty-state text in the footer and category tabs,
+  and the header's accessibility labels were all hardcoded in their components
+  rather than read from `uiStrings`. Eight strings were added and wired, so the
+  public site reads in the configured language throughout.
+- The manager's Languages tab edited twelve strings while the site read
+  thirteen, because the tab listed its fields by hand. It now derives them from
+  `UI_STRING_DEFAULTS` through a label map typed against those defaults, so the
+  two cannot drift: the tab shows twenty-one fields, 128 lines of repeated
+  markup are gone, and a string added to the defaults is editable immediately.
+
+
 - The manager's update said only "Update completed successfully!" after setting
   the operator's uncommitted work aside with `git stash`, so customised code
   looked lost. The message now says where it went and how to take a file back,

@@ -134,7 +134,7 @@ export default async function Footer({ config }: FooterProps) {
                                     </li>
                                 ))
                             ) : (
-                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>No posts found.</li>
+                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>{strings.noPostsFound}</li>
                             )}
                         </ul>
                     </div>
@@ -152,7 +152,7 @@ export default async function Footer({ config }: FooterProps) {
                                     </li>
                                 ))
                             ) : (
-                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>No categories found.</li>
+                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>{strings.noCategoriesFound}</li>
                             )}
                         </ul>
                     </div>

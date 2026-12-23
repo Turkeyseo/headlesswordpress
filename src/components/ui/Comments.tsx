@@ -7,13 +7,16 @@ import { postCommentAction } from '@/lib/actions';
 import { formatDate } from '@/lib/utils';
 import styles from './Comments.module.css';
 import { User, MessageSquare, Send } from 'lucide-react';
+import { UI_STRING_DEFAULTS, type UiStrings } from '@/lib/ui-strings';
 
 interface CommentsProps {
     postId: number;
     comments: WPComment[];
+    /** Interface strings, so the form reads in the site's language. */
+    strings?: Pick<UiStrings, 'commentName' | 'commentEmail' | 'commentPlaceholder'>;
 }
 
-export default function Comments({ postId, comments: initialComments }: CommentsProps) {
+export default function Comments({ postId, comments: initialComments, strings }: CommentsProps) {
     const [comments, setComments] = useState<WPComment[]>(initialComments || []);
     const [author, setAuthor] = useState('');
     const [email, setEmail] = useState('');
@@ -116,7 +119,7 @@ export default function Comments({ postId, comments: initialComments }: Comments
                 <div className={styles.formRow}>
                     <input
                         type="text"
-                        placeholder="Name"
+                        placeholder={strings?.commentName ?? UI_STRING_DEFAULTS.commentName}
                         value={author}
                         onChange={e => setAuthor(e.target.value)}
                         required
@@ -124,7 +127,7 @@ export default function Comments({ postId, comments: initialComments }: Comments
                     />
                     <input
                         type="email"
-                        placeholder="Email"
+                        placeholder={strings?.commentEmail ?? UI_STRING_DEFAULTS.commentEmail}
                         value={email}
                         onChange={e => setEmail(e.target.value)}
                         required
@@ -132,7 +135,7 @@ export default function Comments({ postId, comments: initialComments }: Comments
                     />
                 </div>
                 <textarea
-                    placeholder="Write your comment here..."
+                    placeholder={strings?.commentPlaceholder ?? UI_STRING_DEFAULTS.commentPlaceholder}
                     value={content}
                     onChange={e => setContent(e.target.value)}
                     required

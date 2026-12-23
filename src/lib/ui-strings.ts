@@ -23,7 +23,51 @@ export const UI_STRING_DEFAULTS = {
     readingTime: 'min read',
     author: 'Author',
     tableOfContents: 'Contents',
+    // Empty states and form labels. These were hardcoded in their components,
+    // so a site set to any other language still showed a visitor English
+    // placeholders in the comment form and English text wherever a list came
+    // back empty.
+    noPostsFound: 'No posts found.',
+    noCategoriesFound: 'No categories found.',
+    noPostsInCategory: 'No posts found in this category.',
+    commentName: 'Name',
+    commentEmail: 'Email',
+    commentPlaceholder: 'Write your comment here...',
+    closeImage: 'Close image',
+    openMenu: 'Menu',
 } as const;
+
+/**
+ * Field labels for the manager's Languages tab.
+ *
+ * Typed against the defaults, so adding a string without a label here -- or
+ * leaving a label behind for a string that is gone -- fails the typecheck. The
+ * tab used to list its fields by hand, which let the two drift: it edited
+ * thirteen strings while the site read more than that.
+ */
+export const UI_STRING_LABELS: Record<keyof typeof UI_STRING_DEFAULTS, string> = {
+    readMore: 'Read More',
+    relatedPosts: 'Related Posts',
+    latestPosts: 'Latest Posts',
+    categories: 'Categories',
+    tags: 'Tags',
+    share: 'Share',
+    search: 'Search',
+    searchPlaceholder: 'Search Placeholder',
+    noResults: 'No Results',
+    loadMore: 'Load More',
+    readingTime: 'Reading Time Suffix',
+    author: 'Author',
+    tableOfContents: 'Table of Contents',
+    noPostsFound: 'Empty: No Posts',
+    noCategoriesFound: 'Empty: No Categories',
+    noPostsInCategory: 'Empty: No Posts in Category',
+    commentName: 'Comment Form: Name',
+    commentEmail: 'Comment Form: Email',
+    commentPlaceholder: 'Comment Form: Message',
+    closeImage: 'Image Viewer: Close',
+    openMenu: 'Mobile Menu',
+};
 
 export type UiStrings = { -readonly [K in keyof typeof UI_STRING_DEFAULTS]: string };
 

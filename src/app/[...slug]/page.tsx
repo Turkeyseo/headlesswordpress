@@ -574,7 +574,7 @@ export default async function SlugPage({ params }: PageProps) {
 
                 {/* Comments */}
                 {isPost && config.plugins?.comments?.enabled && (
-                    <Comments postId={post!.databaseId} comments={comments} />
+                    <Comments postId={post!.databaseId} comments={comments} strings={strings} />
                 )}
 
 

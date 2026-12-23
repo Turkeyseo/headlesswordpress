@@ -5,12 +5,15 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { X } from 'lucide-react';
 import { isOptimizableSrc } from '@/lib/image-src';
+import { UI_STRING_DEFAULTS } from '@/lib/ui-strings';
 
 // Stable no-op subscription: the snapshot never changes after hydration, so we
 // only need it to read true on the client and false on the server.
 const emptySubscribe = () => () => {};
 
 interface ImageWithLightboxProps {
+    /** Label for the close button, so it reads in the site's language. */
+    closeLabel?: string;
     src: string;
     alt: string;
     width: number;
@@ -27,6 +30,7 @@ interface ImageWithLightboxProps {
  * Displays an image that opens in a fullscreen lightbox when clicked
  */
 export default function ImageWithLightbox({
+    closeLabel,
     src,
     alt,
     width,
@@ -129,7 +133,7 @@ export default function ImageWithLightbox({
                     e.stopPropagation();
                     setIsOpen(false);
                 }}
-                aria-label="Close lightbox"
+                aria-label={closeLabel ?? UI_STRING_DEFAULTS.closeImage}
             >
                 <X size={32} />
             </button>

@@ -56,6 +56,17 @@ describe('homepage sections tolerate a config that is missing fields', () => {
         });
     }
 
+    test('page.tsx reads no config array without a guard', () => {
+        // Same defect class one level up: config.homepageSections.map() throws
+        // if the field is not an array, and an object gets past a `.length`
+        // check silently because `{}.length` is undefined, not 0.
+        const source = withoutComments(readFileSync('src/app/page.tsx', 'utf8'));
+        const unguarded = [
+            ...source.matchAll(new RegExp(String.raw`(?<![\w.)\]])config\.([a-zA-Z]+)\s*\n?\s*\.(${METHODS})\(`, 'g')),
+        ].map((m) => `config.${m[1]}.${m[2]}()`);
+        assert.deepEqual(unguarded, [], `Found: ${unguarded.join(', ')}`);
+    });
+
     test('the scan reaches real source', () => {
         for (const file of FILES) {
             const source = readFileSync(file, 'utf8');

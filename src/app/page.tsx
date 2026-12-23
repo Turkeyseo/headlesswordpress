@@ -126,9 +126,10 @@ export default async function HomePage() {
   }
 
   // If sections are configured, use them
-  if (config.homepageSections && config.homepageSections.length > 0) {
+  const sections = asArray(config.homepageSections);
+    if (sections.length > 0) {
     // Fetch posts for all post sections
-    const postsMap = await fetchAllSectionPosts(config.wordpressUrl, config.homepageSections);
+    const postsMap = await fetchAllSectionPosts(config.wordpressUrl, sections);
 
     // config now already has the enhanced menu if needed
 
@@ -144,12 +145,13 @@ export default async function HomePage() {
       <div className={styles.homePage}>
         <Header config={config} />
         <main className={styles.main}>
-          {config.homepageSections.map((section, index) => (
+          {sections.map((section, index) => (
             <div key={section.id}>
               <SectionRenderer
                 section={section}
                 posts={postsMap.get(section.id) || []}
                 categories={categories}
+                strings={strings}
               />
               {index === 0 && (
                 <AdUnit

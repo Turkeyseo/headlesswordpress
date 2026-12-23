@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import SafeImage from '@/components/ui/SafeImage';
+import { UI_STRING_DEFAULTS, type UiStrings } from '@/lib/ui-strings';
 import parse from 'html-react-parser';
 import {
     HomepageSection,
@@ -52,9 +53,11 @@ interface SectionRendererProps {
     section: HomepageSection;
     posts?: WPPost[];
     categories?: WPCategory[];
+    /** Interface strings, so an empty category reads in the site's language. */
+    strings?: Pick<UiStrings, 'noPostsInCategory'>;
 }
 
-export default function SectionRenderer({ section, posts = [], categories = [] }: SectionRendererProps) {
+export default function SectionRenderer({ section, posts = [], categories = [], strings }: SectionRendererProps) {
     switch (section.type) {
         case 'hero':
             return <HeroRenderer section={section} />;
@@ -78,7 +81,7 @@ export default function SectionRenderer({ section, posts = [], categories = [] }
         case 'testimonials':
             return <TestimonialsRenderer section={section} />;
         case 'category-tabs':
-            return <CategoryTabsRenderer section={section} posts={posts} categories={categories} />;
+            return <CategoryTabsRenderer section={section} posts={posts} categories={categories} strings={strings} />;
         case 'hero-video': return <HeroVideoRenderer section={section} />;
         case 'hero-slider': return <HeroSliderRenderer section={section} />;
         case 'cta-split': return <CtaSplitRenderer section={section} />;
@@ -302,7 +305,7 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
 }
 
 // Category Tabs Section
-function CategoryTabsRenderer({ section, posts, categories }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[] }) {
+function CategoryTabsRenderer({ section, posts, categories, strings }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[]; strings?: Pick<UiStrings, 'noPostsInCategory'> }) {
     const [activeTab, setActiveTab] = useState<number>(asArray(section.categories)[0] || 0);
 
     const activePosts = posts.filter(post =>
@@ -343,7 +346,7 @@ function CategoryTabsRenderer({ section, posts, categories }: { section: Categor
                         <PostGrid posts={activePosts.slice(0, section.postCount)} layout={section.layout} />
                     ) : (
                         <div className={styles.emptyTab}>
-                            <p>No posts found in this category.</p>
+                            <p>{strings?.noPostsInCategory ?? UI_STRING_DEFAULTS.noPostsInCategory}</p>
                         </div>
                     )}
                 </div>
