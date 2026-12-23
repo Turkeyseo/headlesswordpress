@@ -298,7 +298,13 @@ export function getWPMediaUrl(url: string, width?: number): string {
 // Calculate reading time
 export function calculateReadingTime(content: string): number {
     const wordsPerMinute = 200;
-    const text = content.replace(/<[^>]*>/g, ''); // Strip HTML
-    const wordCount = text.split(/\s+/).length;
+    // stripHtml, not a tag regex: a regex counts the body of <script> and
+    // <style> as prose, so a post carrying an embed or a tracking snippet
+    // reports several times its real reading time.
+    const text = stripHtml(content);
+    // ''.split(/\s+/) is [''], so filtering is what keeps empty content at
+    // zero minutes rather than one.
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
+    if (wordCount === 0) return 0;
     return Math.ceil(wordCount / wordsPerMinute);
 }

@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Reading time counted markup as prose. `calculateReadingTime` stripped tags
+  with a regex, so the body of a `<script>` or `<style>` block was words: a
+  200-word post carrying an embed reported 9 minutes. It now uses the
+  `stripHtml` scanner already in the same file.
+- Reading time was one minute over on whole multiples of the rate. Splitting on
+  whitespace without filtering counted the empty string after a trailing space,
+  and WordPress content has newlines between blocks, so a 200-word post read
+  "2 min". Empty content reported one minute and now reports none.
+- The reading-time label was hardcoded in two places and configurable in a
+  third: `PostCard` printed English "min", the post template printed Turkish
+  "dk okuma", and only the third site used `strings.readingTime`. All three now
+  use the configured string.
+
+
 - `processContentForGalleries` was not idempotent. Its double-wrap guard tested
   whether the *match* contained the wrapper class, but the pattern matches the
   run of paragraphs and the wrapper sits outside it, so the check could never

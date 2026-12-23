@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { UI_STRING_DEFAULTS } from '@/lib/ui-strings';
 import SafeImage from '@/components/ui/SafeImage';
 import { Clock, ImageIcon, ArrowRight } from 'lucide-react';
 import { WPPost } from '@/lib/wordpress';
@@ -8,13 +9,15 @@ import { formatDate, stripHtml, truncate, calculateReadingTime } from '@/lib/uti
 import styles from './PostCard.module.css';
 
 interface PostCardProps {
+    /** Label after the minute count. Server callers pass getUiStrings(config).readingTime. */
+    readingTimeLabel?: string;
     post: WPPost;
     layout?: string;
     featured?: boolean;
     locale?: string;
 }
 
-export default function PostCard({ post, layout = 'grid', featured = false, locale = 'en' }: PostCardProps) {
+export default function PostCard({ post, layout = 'grid', featured = false, locale = 'en', readingTimeLabel = UI_STRING_DEFAULTS.readingTime }: PostCardProps) {
     const readingTime = calculateReadingTime(post.content || post.excerpt);
     const category = post.categories?.nodes?.[0];
 
@@ -93,7 +96,7 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
                             )}
                             <span className={styles.readTime}>
                                 <Clock size={14} />
-                                {readingTime} min
+                                {readingTime} {readingTimeLabel}
                             </span>
                         </div>
                     )}

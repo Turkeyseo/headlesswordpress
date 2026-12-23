@@ -403,7 +403,7 @@ export default async function SlugPage({ params }: PageProps) {
                             )}
                             {isPost && (
                                 <span className={styles.readTime}>
-                                    {readingTime} dk okuma
+                                    {readingTime} {strings.readingTime}
                                 </span>
                             )}
                         </div>
@@ -535,7 +535,7 @@ export default async function SlugPage({ params }: PageProps) {
                         <h2 className={styles.relatedTitle}>{config.postSettings?.relatedPosts?.title || strings.relatedPosts}</h2>
                         <div className={styles.relatedGrid}>
                             {relatedPosts.map((relatedPost: WPPost) => (
-                                <PostCard key={relatedPost.id} post={relatedPost} />
+                                <PostCard key={relatedPost.id} post={relatedPost} readingTimeLabel={strings.readingTime} />
                             ))}
                         </div>
                     </section>
