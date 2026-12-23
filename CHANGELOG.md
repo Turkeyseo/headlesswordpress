@@ -38,6 +38,11 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- The public comment and contact-form actions returned raw exception text to
+  anonymous callers. A thrown GraphQL error carries the upstream message, the
+  full response body and the query, so a failure could disclose internal
+  hostnames and schema detail to any visitor. They now log server-side and
+  return a generic message; ordinary validation feedback is unaffected.
 - Any `<img>` in post content whose `src` was not an absolute http(s) URL or a
   root-relative path returned HTTP 500 for the entire page. `next/image` throws
   on those rather than degrading, and relative paths like `images/photo.jpg` are

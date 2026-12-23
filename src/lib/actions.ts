@@ -551,7 +551,14 @@ export async function postCommentAction(postId: number, content: string, author:
     try {
         return await createComment(config.wordpressUrl, { postId, content, author, email, url, parentId });
     } catch (e) {
-        return { success: false, message: e instanceof Error ? e.message : 'Failed to post comment' };
+        // This action is reachable by any anonymous visitor, so the exception
+        // text must not travel back to them. A thrown GraphQL error carries the
+        // upstream message, the whole response body and the query — enough to
+        // leak internal hostnames and schema detail. Normal failures (awaiting
+        // moderation, duplicate comment) are returned by createComment itself
+        // and are unaffected.
+        console.error('postCommentAction failed:', e);
+        return { success: false, message: 'Failed to post comment. Please try again.' };
     }
 }
 
@@ -565,7 +572,11 @@ export async function submitCF7Action(formId: string, formData: FormData): Promi
     try {
         return await submitContactForm7(config.wordpressUrl, formId, formData);
     } catch (e) {
-        return { success: false, message: e instanceof Error ? e.message : 'Failed to submit form' };
+        // Anonymous callers again: see the note in postCommentAction. Contact
+        // Form 7's own validation messages and invalidFields come back through
+        // the normal return path, so visitors still get real feedback.
+        console.error('submitCF7Action failed:', e);
+        return { success: false, message: 'Failed to submit the form. Please try again.' };
     }
 }
 
