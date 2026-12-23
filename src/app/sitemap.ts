@@ -13,9 +13,31 @@ import { readLocalPages, publishedOnly } from '@/lib/local-pages';
 // the build — a container that supplies the origin only at runtime would
 // publish a sitemap full of localhost URLs for an hour after every deploy.
 //
-// Crawlers fetch this a handful of times a day and the content costs one
-// GraphQL query per content type, so resolving it live is the cheaper trade.
+// That staleness is worth the cost, but the cost is not small and an earlier
+// version of this comment understated it. getAllPosts and getAllPages paginate
+// at 100 records a query, so a site at the per-type stop below spends fifty
+// queries on posts, fifty on pages and one each on categories and tags -- about
+// 102 sequential round trips to WordPress, not the four this comment used to
+// claim. A crawler asking a handful of times a day is fine; a bot in a loop
+// would be an amplifier pointed at the backend.
+//
+// Hence the short in-process cache: the first request after it expires pays for
+// the queries and anything within the window is served from memory. It starts
+// empty in a fresh process, so it cannot reintroduce the build-time freeze --
+// nothing is cached until a real request resolves the origin at runtime.
 export const dynamic = 'force-dynamic';
+
+/**
+ * How long a resolved sitemap may be reused within one process.
+ *
+ * The cost of the window is staleness: a post published inside it appears in
+ * the sitemap up to ten minutes late. The route it replaced was an hour stale
+ * by design, and no crawler refetches a sitemap faster than that, so the trade
+ * is in the right direction.
+ */
+const CACHE_MS = 10 * 60 * 1000;
+
+let cached: { at: number; origin: string; entries: MetadataRoute.Sitemap } | null = null;
 
 // Google accepts 50,000 URLs in one sitemap. This is a safety stop for a
 // runaway crawl, not a view of how big a site is expected to be.
@@ -48,6 +70,12 @@ function safeDate(value: string | undefined): Date {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const config = getSiteConfig();
     const baseUrl = getSiteUrl();
+
+    // Keyed on the origin as well as the clock: a deployment that only learns
+    // its own URL at runtime must not serve another origin's entries.
+    if (cached && cached.origin === baseUrl && Date.now() - cached.at < CACHE_MS) {
+        return cached.entries;
+    }
 
     const entries: MetadataRoute.Sitemap = [
         {
@@ -145,9 +173,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Guard against duplicate URLs (a page and a post sharing a slug).
     const seen = new Set<string>();
-    return entries.filter((entry) => {
+    const unique = entries.filter((entry) => {
         if (seen.has(entry.url)) return false;
         seen.add(entry.url);
         return true;
     });
+
+    cached = { at: Date.now(), origin: baseUrl, entries: unique };
+    return unique;
 }
