@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Element, Text, domToReact, HTMLReactParserOptions, DOMNode } from 'html-react-parser';
+import { Element, Text, domToReact, attributesToProps, HTMLReactParserOptions, DOMNode } from 'html-react-parser';
 import ImageWithLightbox from '@/components/ui/ImageWithLightbox';
 import GalleryGrid, { GalleryImage } from '@/components/ui/GalleryGrid';
 import { isOptimizableSrc } from '@/lib/image-src';
@@ -194,8 +194,17 @@ export const gutenbergOptions: HTMLReactParserOptions = {
             return (
                 <div className="my-8">
                     <div className="relative w-full aspect-video overflow-hidden rounded-lg">
+                        {/*
+                          * `attributesToProps` rather than spreading attribs
+                          * directly: WordPress embeds carry HTML-cased
+                          * attributes (frameborder, allowfullscreen) which React
+                          * does not recognise, and each one logs an "Invalid DOM
+                          * property" error in the browser console on every page
+                          * with an embed. Lighthouse counts those against Best
+                          * Practices.
+                          */}
                         <iframe
-                            {...domNode.attribs}
+                            {...attributesToProps(domNode.attribs)}
                             className="absolute top-0 left-0 w-full h-full"
                         />
                     </div>
@@ -209,7 +218,7 @@ export const gutenbergOptions: HTMLReactParserOptions = {
                 <div className="my-8">
                     <div className="relative w-full aspect-video overflow-hidden rounded-lg">
                         <iframe
-                            {...domNode.attribs}
+                            {...attributesToProps(domNode.attribs)}
                             className="absolute top-0 left-0 w-full h-full"
                         />
                     </div>

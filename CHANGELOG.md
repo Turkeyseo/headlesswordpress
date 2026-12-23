@@ -38,6 +38,11 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- Every post containing a YouTube or Vimeo embed logged two React errors in the
+  browser console. WordPress embeds carry HTML-cased attributes (`frameborder`,
+  `allowfullscreen`) and these were spread into the iframe unchanged, which React
+  rejects as invalid DOM properties. Converted with `attributesToProps`; the
+  attributes still reach the DOM, so fullscreen is unaffected.
 - An image in a **gallery** block with a src `next/image` cannot take still
   returned HTTP 500 for the whole page: the earlier fix covered the single-image
   branch only. The check now sits in `ImageWithLightbox`, where `next/image` is
