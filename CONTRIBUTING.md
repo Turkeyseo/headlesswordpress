@@ -158,3 +158,24 @@ across updates by `src/lib/updater.ts`. Neither is committed.
 
 By contributing you agree that your contributions are licensed under the
 [MIT License](LICENSE).
+
+## Checking contrast
+
+`scripts/check-contrast.mjs` measures every rendered text node against the
+WCAG AA thresholds -- 4.5:1, or 3:1 for large text -- using the nearest
+ancestor that actually paints a background.
+
+```bash
+npm run build && npm start &
+node scripts/check-contrast.mjs http://localhost:3000/install
+```
+
+It needs Playwright, which is deliberately **not** a dependency: the test suite
+runs on `node --test` with nothing installed, and a browser does not belong in
+that. The script tells you how to get one if it is missing, and exits non-zero
+on any failure.
+
+Run it rather than trusting a Lighthouse score. During the December 2026 review
+Lighthouse scored the install wizard 91 and named three contrast failures; this
+script found four more on the same page that axe had not reported.
+

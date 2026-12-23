@@ -49,6 +49,13 @@ so Turkish, Cyrillic and Greek text fetches its subset on demand instead of
 either blocking or falling back. `display: swap` keeps text painting
 immediately.
 
+## Contrast
+
+Accessibility scores 100 on public pages, the install wizard and the manager
+login. That was not free: the wizard and the login screen had seven WCAG AA
+failures between them, four of which Lighthouse did not report. Re-check with
+`scripts/check-contrast.mjs` rather than the score alone -- see CONTRIBUTING.md.
+
 ## Reproducing
 
 ```bash
