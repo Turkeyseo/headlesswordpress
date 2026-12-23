@@ -10,6 +10,12 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- `npm test` printed 44 lines of `MODULE_TYPELESS_PACKAGE_JSON` warnings, one
+  per test file, telling the reader to add `"type": "module"` -- which a Next
+  project cannot do lightly. The test scripts now silence that one warning by
+  name, leaving every other warning visible. Zero warning lines now.
+
+
 - The updater built two git commands by string interpolation and ran them
   through a shell. One of the values is read out of the backup directory on
   disk, so a truncated or hand-edited `git-commit.txt` became part of a command

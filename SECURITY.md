@@ -171,7 +171,36 @@ The alert should therefore be resolved in one of two ways, not by configuration:
   and only helps deployments that resolve names locally, so it is a deployment
   decision rather than a drive-by fix.
 
-### Theme colours are written into a stylesheet
+### The one dependency advisory, and why it stays
+
+`npm audit` reports one vulnerability, low severity:
+
+> Quill is vulnerable to XSS via HTML export feature
+> GHSA-v3m3-f69x-jf25, CVSS 6.1, affected range `=2.0.3`
+
+npm says a fix is available. It is not, and a maintainer should not spend time
+chasing it: 2.0.3 is the newest version of quill published, so there is nothing
+to move to. Running `npm audit fix` was tried on a clean checkout and changed
+nothing -- same version, no lockfile diff, same advisory afterwards.
+
+Where it sits: `react-quill-new` pulls quill in, and the only thing that
+imports it is the page editor in the manager (`PagesManager.tsx`), loaded
+dynamically and client-side only. Reaching it requires a manager session, and an
+administrator can already put arbitrary HTML in a page through that editor on
+purpose -- it is a rich text editor. So the advisory does not widen what someone
+with that session can do.
+
+Worth knowing: the project carries a second, hand-written editor
+(`src/components/editor/RichEditor.tsx`) used by the section builder, which does
+not depend on quill. Replacing the one quill use with it would drop the
+dependency and the advisory altogether, at the cost of whatever quill's toolbar
+does that the other does not. That is a product decision rather than a
+vulnerability fix, so it is noted here rather than made.
+
+CI fails the build on `high` and above, so this low one does not block, and it
+is visible in every `npm install`.
+
+## Theme colours are written into a stylesheet
 
 `ThemeInjector` publishes the palette as CSS custom properties inside a
 `<style>` element, so every value is written into CSS verbatim. Interpolated
