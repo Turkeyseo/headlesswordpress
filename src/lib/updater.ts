@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execSync, execFileSync } from 'child_process';
 
 const VERSION_FILE = path.join(process.cwd(), 'version.json');
 const CONFIG_FILE = path.join(process.cwd(), 'site-config.json');
@@ -19,6 +19,18 @@ const PRESERVED_FILES = [
 const PRESERVED_DIRS = [
     'src/data',  // Local pages, custom data
 ];
+
+/**
+ * A git commit id and nothing else.
+ *
+ * `restoreFromBackup` reads this out of the backup directory and hands it to
+ * git. Writing that file needs write access to the app's own directory, so it
+ * is not a way in on its own, but a truncated or hand-edited file should fail
+ * the restore rather than become part of a command.
+ */
+export function isCommitId(value: string): boolean {
+    return /^[0-9a-f]{7,40}$/.test(value);
+}
 
 export interface VersionInfo {
     version: string;
@@ -319,7 +331,18 @@ export function restoreFromBackup(backupPath?: string): { success: boolean; erro
         if (fs.existsSync(commitFile)) {
             const commit = fs.readFileSync(commitFile, 'utf-8').trim();
             try {
-                execSync(`git reset --hard ${commit}`, { cwd: process.cwd(), stdio: 'pipe' });
+                // The value comes off disk, so it is checked before it is used and
+                // passed as an argument rather than inside a shell string. Writing
+                // this file needs write access to the app's own directory, so it is
+                // not a way in on its own -- but a truncated or edited file should
+                // fail here rather than hand a shell something to interpret.
+                if (!isCommitId(commit)) {
+                    throw new Error(`Backup holds no usable commit id: ${commit.slice(0, 20)}`);
+                }
+                execFileSync('git', ['reset', '--hard', commit], {
+                    cwd: process.cwd(),
+                    stdio: 'pipe',
+                });
             } catch {
                 // Git rollback failed, but we can still restore files
             }
@@ -464,7 +487,12 @@ export async function performUpdate(): Promise<UpdateResult> {
 
         // Step 7: Apply update
         try {
-            execSync(`git reset --hard origin/${branch}`, { cwd: process.cwd(), stdio: 'pipe' });
+            // `branch` is one of two literals decided just above, but the shell
+            // buys nothing here either.
+            execFileSync('git', ['reset', '--hard', `origin/${branch}`], {
+                cwd: process.cwd(),
+                stdio: 'pipe',
+            });
         } catch (error) {
             restoreFromBackup(backup.backupPath);
             return {

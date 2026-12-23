@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The updater built two git commands by string interpolation and ran them
+  through a shell. One of the values is read out of the backup directory on
+  disk, so a truncated or hand-edited `git-commit.txt` became part of a command
+  rather than failing the restore. Both calls use `execFileSync` with an
+  argument list now -- no shell at all -- and the commit id is checked against
+  `isCommitId` first, which is exported and tested.
+
+
 - The homepage and every post and page were served `no-store`, so nothing --
   browser, CDN or back/forward cache -- could keep a copy of the two page types
   a blog serves most. The homepage declared `force-dynamic` and `revalidate = 60`
