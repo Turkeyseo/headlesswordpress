@@ -10,6 +10,13 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- `processContentForGalleries` was not idempotent. Its double-wrap guard tested
+  whether the *match* contained the wrapper class, but the pattern matches the
+  run of paragraphs and the wrapper sits outside it, so the check could never
+  fire and re-processing nested one gallery inside another. A negative
+  lookbehind now does the job the guard was written for.
+
+
 - Seven WCAG AA contrast failures on the install wizard and the manager login
   screen -- the first two pages an operator sees, and the two never audited.
   Hint text at 3.4:1, the page footer at 2.8:1, the wizard's step indicator at
