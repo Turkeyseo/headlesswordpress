@@ -1,0 +1,65 @@
+# Measured performance
+
+A baseline, so a regression is visible as a number rather than a feeling. Taken
+against a **production build** (`next build` + `next start`), not `next dev`,
+which serves unminified bundles and reports scores that mean nothing.
+
+Measured 2026-12-23, Lighthouse 12, headless Chromium, on a single post page
+backed by a local mock WordPress.
+
+| Category | Score |
+| --- | --- |
+| Performance | 96 |
+| Accessibility | 100 |
+| SEO | 100 |
+| Best Practices | 82 (see caveat) |
+
+| Metric | Value |
+| --- | --- |
+| First Contentful Paint | 0.9 s |
+| Largest Contentful Paint | 2.7 s |
+| Total Blocking Time | 80 ms |
+| Cumulative Layout Shift | 0 |
+| Speed Index | 0.9 s |
+| Total transfer | 246 KiB |
+| DOM | 209 elements, depth 13 |
+
+## Reading these honestly
+
+**Best Practices 82 is the harness, not the app.** The only failing audit is
+`is-on-https`: the mock WordPress serves images over plain HTTP. Against a real
+HTTPS origin this is 96, which is what `next dev` reported.
+
+**LCP 2.7 s is above Google's 2.5 s threshold**, and worth watching rather than
+dismissing. 83% of it is render delay, not network: TTFB is 459 ms and the
+element is the hero `<h1>`, already in the server-rendered HTML. Lighthouse
+applies 4x CPU throttling and simulated slow 4G, so this is the main thread
+becoming free to paint under deliberate load, not a blocked resource --
+`render-blocking-resources` and `font-display` both pass and the server
+responds in 30 ms. Real-world LCP on real hardware is lower. A regression here
+would show as render delay climbing further.
+
+**CLS 0** is worth protecting. Every image goes through `SafeImage` or the
+Gutenberg converter, both of which carry explicit dimensions; dropping a
+`width`/`height` pair is the usual way a project loses this.
+
+Fonts are set up correctly and need no attention: `next/font/google` declares
+each Inter subset with its own `unicode-range` and preloads only latin (48 KiB),
+so Turkish, Cyrillic and Greek text fetches its subset on demand instead of
+either blocking or falling back. `display: swap` keeps text painting
+immediately.
+
+## Reproducing
+
+```bash
+npm run build
+WORDPRESS_URL=https://your-wordpress-site.com npm start
+
+CHROME_PATH=/path/to/chromium npx lighthouse@12 http://127.0.0.1:3000/<a-post> \
+  --only-categories=performance,seo,accessibility,best-practices \
+  --chrome-flags="--headless --no-sandbox" --output=json --output-path=./lh.json
+```
+
+Compare against the table above. Scores move with the machine, so re-measure
+the baseline on the same hardware before concluding that a change caused a
+drop.
