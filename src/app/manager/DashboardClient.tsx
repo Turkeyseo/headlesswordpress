@@ -233,7 +233,6 @@ export default function DashboardClient() {
     const [seo, setSeo] = useState({
         homepageTitle: '',
         homepageDescription: '',
-        urlStructure: 'category-slug',
         categoryBase: 'category',
         tagBase: 'tag'
     });
@@ -267,7 +266,6 @@ export default function DashboardClient() {
             setSeo({
                 homepageTitle: cfg.seo?.homepageTitle || '',
                 homepageDescription: cfg.seo?.homepageDescription || '',
-                urlStructure: cfg.seo?.urlStructure || '/%postname%/',
                 categoryBase: cfg.seo?.categoryBase || 'category',
                 tagBase: cfg.seo?.tagBase || 'tag'
             });
@@ -386,7 +384,6 @@ export default function DashboardClient() {
                 seo: {
                     homepageTitle: seo.homepageTitle,
                     homepageDescription: seo.homepageDescription,
-                    urlStructure: seo.urlStructure,
                     categoryBase: seo.categoryBase,
                     tagBase: seo.tagBase,
                 },
@@ -964,81 +961,19 @@ export default function DashboardClient() {
 
                                     <h3 style={{ fontSize: '1rem', fontWeight: 600, marginTop: '1.5rem', marginBottom: '1rem', color: 'var(--manager-foreground)' }}>URL Settings</h3>
                                     <div className={styles.formGroup}>
-                                        <label className="label" htmlFor={`${uid}-permalink-structure`}>Permalink Structure</label>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                            {/* Post name */}
-                                            <label
-                                                style={{ display: 'flex', alignItems: 'flex-start', cursor: 'pointer' }}
-                                                onClick={() => setSeo({ ...seo, urlStructure: '/%postname%/' })}
-                                            >
-                                                <input
-                                                    id={`${uid}-permalink-structure`}
-                                                    type="radio"
-                                                    name="urlStructure"
-                                                    checked={seo.urlStructure === '/%postname%/' || seo.urlStructure === 'simple-slug'}
-                                                    readOnly
-                                                    style={{ marginTop: '0.25rem' }}
-                                                />
-                                                <div>
-                                                    <div style={{ fontWeight: 500 }}>Post name</div>
-                                                    <div style={{ fontSize: '0.8rem', color: 'var(--manager-muted)' }}>https://example.com/sample-post/</div>
-                                                </div>
-                                            </label>
-
-                                            {/* Day and name */}
-                                            <label
-                                                style={{ display: 'flex', alignItems: 'flex-start', cursor: 'pointer' }}
-                                                onClick={() => setSeo({ ...seo, urlStructure: '/%year%/%monthnum%/%day%/%postname%/' })}
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="urlStructure"
-                                                    checked={seo.urlStructure === '/%year%/%monthnum%/%day%/%postname%/'}
-                                                    readOnly
-                                                    style={{ marginTop: '0.25rem' }}
-                                                />
-                                                <div>
-                                                    <div style={{ fontWeight: 500 }}>Day and name</div>
-                                                    <div style={{ fontSize: '0.8rem', color: 'var(--manager-muted)' }}>https://example.com/2024/01/03/sample-post/</div>
-                                                </div>
-                                            </label>
-
-                                            {/* Custom */}
-                                            <label
-                                                style={{ display: 'flex', alignItems: 'flex-start', cursor: 'pointer' }}
-                                                onClick={() => {
-                                                    if (!seo.urlStructure.includes('%')) {
-                                                        setSeo({ ...seo, urlStructure: '/blog/%postname%/' });
-                                                    }
-                                                }}
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="urlStructure"
-                                                    checked={!['/%postname%/', '/%year%/%monthnum%/%day%/%postname%/', 'simple-slug', 'category-slug'].includes(seo.urlStructure)}
-                                                    readOnly
-                                                    style={{ marginTop: '0.25rem' }}
-                                                />
-                                                <div>
-                                                    <div style={{ fontWeight: 500 }}>Custom Structure</div>
-                                                    <div style={{ fontSize: '0.8rem', color: 'var(--manager-muted)' }}>Enter your custom structure below</div>
-                                                </div>
-                                            </label>
-
-                                            {/* Custom Input */}
-                                            {!['/%postname%/', '/%year%/%monthnum%/%day%/%postname%/', 'simple-slug', 'category-slug'].includes(seo.urlStructure) && (
-                                                <div style={{ paddingLeft: '1.5rem', marginTop: '-0.25rem' }}>
-                                                    <input
-                                                        type="text"
-                                                        className="input"
-                                                        value={seo.urlStructure}
-                                                        onChange={(e) => setSeo({ ...seo, urlStructure: e.target.value })}
-                                                        placeholder="/blog/%postname%/"
-                                                    />
-                                                    <div style={{ fontSize: '0.75rem', color: 'var(--manager-muted)', marginTop: '0.25rem' }}>Available tags: %postname%, %post_id%, %year%, %monthnum%, %day%</div>
-                                                </div>
-                                            )}
-                                        </div>
+                                        {/* The permalink radio group that used to be here offered
+                                            WordPress's structures -- "Post name", "Day and name",
+                                            "Month and name" -- and changed nothing: this app serves a
+                                            post at /<slug> and nothing else, so a date structure
+                                            promised URLs that now correctly 404. Category and tag
+                                            bases below are honoured, so they stayed. */}
+                                        <label className="label">Post URLs</label>
+                                        <p className="hint">
+                                            Posts and pages are served at <code>/your-post-slug</code>.
+                                            This is fixed: WordPress&apos;s dated permalink structures are
+                                            not reproduced here, and a path with any other prefix returns
+                                            404 rather than serving the post twice.
+                                        </p>
                                     </div>
 
                                     {/* Optional Base Settings */}

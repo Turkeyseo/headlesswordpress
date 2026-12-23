@@ -63,7 +63,6 @@ const DEFAULT_CONFIG: SiteConfig = {
   seo: {
     homepageTitle: '',
     homepageDescription: '',
-    urlStructure: '/%postname%/',
     categoryBase: 'category',
     tagBase: 'tag'
   },

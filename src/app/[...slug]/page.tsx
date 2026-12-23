@@ -27,6 +27,7 @@ import {
     pageTitle,
 } from '@/lib/seo';
 import styles from './slug.module.css';
+import { isServableShape } from '@/lib/route-shape';
 import { readLocalPages, publishedOnly } from '@/lib/local-pages';
 
 interface PageProps {
@@ -98,6 +99,12 @@ async function buildMetadata({ params }: PageProps): Promise<Metadata> {
     // /category/<slug> was unaffected on the default base because it has its own
     // route with its own metadata; this branch covers a custom `categoryBase`,
     // which only the catch-all serves.
+    // A path this route does not serve gets the not-found metadata, so the 404
+    // the renderer returns is not described with the post's title and canonical.
+    if (!isServableShape(slugSegments, config.seo)) {
+        return { title: 'Not Found', robots: { index: false, follow: false } };
+    }
+
     const archiveBase = slugSegments.length === 2 ? slugSegments[0] : undefined;
 
     if (config.wordpressUrl && archiveBase && archiveBase === config.seo?.categoryBase) {
@@ -256,6 +263,13 @@ export default async function SlugPage({ params }: PageProps) {
     // For now trust the slug.
 
     const config = await getEnhancedSiteConfig();
+
+    // Before anything is fetched: a path this route does not serve is a 404,
+    // not the post whose slug happens to end it.
+    if (!isServableShape(slugSegments, config.seo)) {
+        notFound();
+    }
+
     const strings = getUiStrings(config);
 
     if (!config.wordpressUrl) {

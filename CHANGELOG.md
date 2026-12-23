@@ -10,6 +10,24 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Every post was served at unlimited URLs. The catch-all route resolves a post
+  by the last path segment, so `/blog/a-post`, `/2026/03/04/a-post` and
+  `/a/b/c/d/e/a-post` all returned 200 with the post's content. The canonical
+  tag pointed at the clean URL, so Google would consolidate them, but each was
+  still a 200 spending crawl budget, and anyone could mint indexable URLs for a
+  site by linking them. The route now serves only the shapes it supports -- one
+  segment for a post or page, two for an archive under the configured category
+  or tag base -- and returns 404 for the rest. Verified: the post, the category
+  and the tag archive answer 200, every URL in sitemap.xml answers 200, and
+  each prefixed form answers 404.
+- The SEO tab's permalink-structure radios offered WordPress's "Post name",
+  "Day and name" and "Month and name" structures and changed nothing; with the
+  fix above, a dated structure would promise URLs that correctly 404. The
+  control, the `seo.urlStructure` field and its default are gone, replaced by a
+  note saying posts are served at `/<slug>`. `categoryBase` and `tagBase` are
+  honoured and stay.
+
+
 - The homepage's contact section rendered a form that was wired to nothing. A
   visitor could fill in their name, email and message, press Send Message, and
   no request was made, no error shown and nothing acknowledged -- the message

@@ -435,7 +435,12 @@ export interface SiteConfig {
     seo?: {
         homepageTitle: string;
         homepageDescription: string;
-        urlStructure: string;
+        /**
+         * Removed: this app serves a post at /<slug> and nothing else, so the
+         * WordPress permalink structures the manager used to offer changed
+         * nothing. A stored value is ignored. `categoryBase` and `tagBase`
+         * below are honoured.
+         */
         categoryBase?: string;
         tagBase?: string;
     };
