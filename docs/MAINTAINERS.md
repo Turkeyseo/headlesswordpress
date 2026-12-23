@@ -90,12 +90,42 @@ https://github.com/Turkeyseo/headlesswordpress
 Be aware the list carries a large open-pull-request backlog, so a merge can take
 a long time.
 
+### awesome-headless-cms (awelist) — a genuine but much smaller fit
+
+<https://github.com/awelist/awesome-headless-cms>. Its **CMS Framework Starters**
+section holds exactly this kind of project (`Next.js + Strapi Starter`,
+`Next.js + Sanity Starter`, `Gatsby + DatoCMS Starter`), so a Next.js + WordPress
+starter belongs there rather than being squeezed into a platform list. No
+WordPress entry exists in it yet.
+
+Be clear-eyed about the value: at the time of checking the list had 13 stars, so
+a listing there is worth far less than awesome-nextjs. Do that one first.
+
+No script for this one, because its requirements have to be met by hand and it
+closes submissions that miss them:
+
+- The repository's **official pull request template is mandatory** — a missing
+  template or an incomplete checklist is closed automatically.
+- **One resource per pull request**, with a single canonical URL.
+- Entries stay **alphabetically sorted** within their section.
+- Contributors must **disclose their relationship** to the project.
+- Descriptions must avoid promotional language and unsupported claims.
+
+Unlike `sindresorhus/awesome`, it sets no licence requirement, so MIT is fine.
+
+Entry line, matching the section's existing shape:
+
+```markdown
+- [Headless WordPress](https://github.com/Turkeyseo/headlesswordpress) – Next.js front end for WordPress over WPGraphQL, with an admin dashboard, homepage builder and JSON-LD structured data.
+```
+
 ### Not viable
 
 | List | Why not |
 | --- | --- |
 | `postlight/awesome-headless-cms` | Returns 404 — the repository is gone. |
 | `sindresorhus/awesome` | Indexes *awesome lists*, not projects, so this repository is out of scope. It also requires a Creative Commons licence (MIT is explicitly rejected), a `main` default branch, and has pull requests temporarily closed. |
+| `brandonhimpfen/awesome-headless-cms` | Unverified rather than ruled out: fetching it returned the awelist repository's page, so its own rules could not be read. Check it by hand before submitting. |
 
 ### Worth tracking
 
