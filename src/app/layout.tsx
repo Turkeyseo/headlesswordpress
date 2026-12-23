@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { getSiteConfig } from "@/lib/config";
 import { buildSiteSchema, getSiteUrl, clampDescription } from "@/lib/seo";
+import { isRTL } from "@/lib/languages";
 import ThemeInjector from "@/components/layout/ThemeInjector";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
@@ -77,9 +78,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const config = getSiteConfig();
+  const language = config.language || 'en';
 
   return (
-    <html lang={config.language || 'en'}>
+    // `isRTL` existed but nothing called it, so picking Arabic, Hebrew, Persian
+    // or Urdu set the language and left the document reading left-to-right.
+    <html lang={language} dir={isRTL(language) ? 'rtl' : 'ltr'}>
       <head>
         <ThemeInjector colors={config.colors} />
         {/* Site-wide Organization + WebSite graph. Page-level schemas

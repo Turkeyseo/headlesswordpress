@@ -38,6 +38,11 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- Right-to-left languages rendered left-to-right. An `isRTL()` helper existed
+  but nothing ever called it, so choosing Arabic, Hebrew, Persian or Urdu set
+  `<html lang>` and left `dir` unset. The document direction now follows the
+  configured language. `isRTL` also no longer flags `ku`: this list offers
+  Kurdish as Latin-script Kurmanji, which reads left-to-right.
 - `performAppUpdate` and `rollbackAppUpdate` were gated on
   `isManagerAuthenticated()`, which deliberately also returns true for a
   brand-new instance with nothing configured so that the install wizard stays
