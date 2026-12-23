@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The manager's update said only "Update completed successfully!" after setting
+  the operator's uncommitted work aside with `git stash`, so customised code
+  looked lost. The message now says where it went and how to take a file back,
+  and the pre-flight warning no longer claims those changes "may be lost" when
+  they are stashed. Verified by running a real update against a local origin:
+  the upstream commit arrived, site-config.json and src/data survived, and the
+  edit came back with `git checkout stash@{0} -- <file>`.
+
+
 - A homepage section whose config was missing a field crashed the entire page,
   and with it the production build. Four separate instances: `section.categories
   .map()` in `page.tsx`, `section.categories[0]` and a second `.map` in the

@@ -241,7 +241,12 @@ export function preflightCheck(): PreflightResult {
     try {
         const status = execSync('git status --porcelain', { cwd: process.cwd(), stdio: 'pipe' }).toString();
         if (status.trim()) {
-            warnings.push('You have uncommitted local changes that may be lost');
+            warnings.push(
+                'You have uncommitted local changes. The update sets them aside with ' +
+                    '`git stash` before replacing the files. They stay recoverable file ' +
+                    'by file with `git checkout stash@{0} -- <file>`, but they will not ' +
+                    'be in the updated tree.',
+            );
         }
     } catch {
         // Ignore
@@ -448,8 +453,18 @@ export async function performUpdate(): Promise<UpdateResult> {
         // automatically would need to identify this stash rather than whatever
         // the operator had stashed already, so it is documented in SECURITY.md
         // instead of guessed at here.
+        // Whether this actually set anything aside decides what we tell the
+        // operator at the end. `git stash` on a clean tree says "No local
+        // changes to save" and creates nothing, and an operator who customised
+        // a component needs to hear where that work went -- not just that the
+        // update worked.
+        let stashedWork = false;
         try {
-            execSync('git stash --include-untracked', { cwd: process.cwd(), stdio: 'pipe' });
+            const stashOut = execSync('git stash --include-untracked', {
+                cwd: process.cwd(),
+                stdio: 'pipe',
+            }).toString();
+            stashedWork = !/No local changes to save/i.test(stashOut);
         } catch {
             // Stash may fail if no changes, that's okay
         }
@@ -532,7 +547,16 @@ export async function performUpdate(): Promise<UpdateResult> {
 
         return {
             success: true,
-            message: `Update completed successfully!${npmWarning} Please restart the application.`,
+            message:
+                `Update completed successfully!${npmWarning} Please restart the application.` +
+                (stashedWork
+                    ? ' Your uncommitted changes were set aside first and are still' +
+                      ' there: `git stash show -p` lists them, and' +
+                      ' `git checkout stash@{0} -- <file>` takes one back.' +
+                      ' Prefer that over `git stash pop`: the stash also holds' +
+                      ' site-config.json and src/data as they were before the update,' +
+                      ' so a pop can be refused for files this update already restored.'
+                    : ''),
             previousVersion,
             newVersion: newInfo.version,
             canRollback: true

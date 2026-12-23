@@ -80,6 +80,35 @@ pointing the app at a WordPress on localhost, and it is honoured only when
 WordPress URL is refused there even with the variable set. Use `next dev` for a
 local WordPress, or give WordPress a resolvable hostname.
 
+## I updated from the manager and my own edits to the code are gone
+
+They are not gone. Before replacing the files the updater runs `git stash
+--include-untracked`, so anything you had not committed is in the stash.
+
+Prefer taking files back one at a time over `git stash pop`. That stash also
+holds `site-config.json` and `src/data` as they were before the update, and the
+updater has already put the current ones back, so a pop can collide with them:
+in one measured run it was refused with "local changes would be overwritten by
+merge" on `src/data/local-pages.json` and restored nothing, while in another it
+went through. Which you get depends on whether what the update restored matches
+what the stash holds, so do not rely on it either way.
+
+Take your files back one at a time instead:
+
+```bash
+git stash list                                  # find it, usually stash@{0}
+git stash show -p stash@{0}                     # see exactly what is in it
+git checkout stash@{0} -- src/components/layout/Header.tsx
+```
+
+The same stash is why `git stash list` grows by one entry per update, and why
+those entries keep an old `site-config.json` -- including the password hash and
+session secret that were in it. `SECURITY.md` covers what that means if you
+rotate them.
+
+To avoid the whole situation, commit your customisations to your own branch
+before updating.
+
 ## My canonical tags say localhost even though `NEXT_PUBLIC_SITE_URL` is set
 
 Check whether it was set when the app was **built**, not only when it was
