@@ -17,7 +17,7 @@ import { createSessionToken, verifySessionToken, SESSION_TTL_SECONDS } from './a
 // runner can import it without next/headers. Re-exported so callers do not
 // have to care which file a function sits in.
 export * from './auth-crypto.ts';
-import { getSiteConfig } from './config';
+import { getSiteConfig } from './config.ts';
 
 export const SESSION_COOKIE = 'manager_session';
 

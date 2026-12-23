@@ -1,8 +1,8 @@
 'use server';
 
-import { updateSiteConfig, getSiteConfig, SiteConfig, MenuItem, HomepageSection } from './config';
-import { testConnection, checkForElementor, getSiteCounts, getCategories, getSafeWordPressBaseUrl, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField } from './wordpress';
-import { assertSafeWordPressUrlWithDns } from './url-guard';
+import { updateSiteConfig, getSiteConfig, SiteConfig, MenuItem, HomepageSection } from './config.ts';
+import { testConnection, checkForElementor, getSiteCounts, getCategories, getSafeWordPressBaseUrl, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField } from './wordpress.ts';
+import { assertSafeWordPressUrlWithDns } from './url-guard.ts';
 import { revalidatePath } from 'next/cache';
 import {
     hashPassword,
@@ -16,7 +16,7 @@ import {
     getLoginLockoutSeconds,
     recordLoginFailure,
     clearLoginFailures,
-} from './auth';
+} from './auth.ts';
 
 /**
  * The install wizard runs before any admin account exists, so these probe
@@ -371,10 +371,10 @@ export async function updateAdminCredentials(data: { username: string; password?
 }
 
 // Local Page Management
-import { LocalPage } from './config-types';
-import { readLocalPages, writeLocalPages } from './local-pages';
-import { revalidateSitePaths } from './revalidate';
-import { getAllPages } from './wordpress';
+import { LocalPage } from './config-types.ts';
+import { readLocalPages, writeLocalPages } from './local-pages.ts';
+import { revalidateSitePaths } from './revalidate.ts';
+import { getAllPages } from './wordpress.ts';
 
 /**
  * Every locally authored page, drafts included -- manager screens only.
@@ -463,7 +463,7 @@ import {
     UpdateResult,
     VersionInfo,
     PreflightResult
-} from './updater';
+} from './updater.ts';
 
 export async function checkForAppUpdates(): Promise<UpdateCheckResult> {
     // Same gate as GET /api/updates: the running version is a targeting aid.

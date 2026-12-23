@@ -6,9 +6,9 @@ import path from 'path';
 
 // Re-export types from config-types (safe for both client and server)
 export * from './config-types.ts';
-export type { SiteConfig, MenuItem, HomepageSection, SectionType } from './config-types';
+export type { SiteConfig, MenuItem, HomepageSection, SectionType } from './config-types.ts';
 
-import type { SiteConfig, MenuItem } from './config-types';
+import type { SiteConfig, MenuItem } from './config-types.ts';
 
 const CONFIG_PATH = path.join(process.cwd(), 'site-config.json');
 

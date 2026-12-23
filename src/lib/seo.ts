@@ -6,8 +6,8 @@
 // Rich Results Test.
 
 import { stripHtml } from './utils.ts';
-import type { SiteConfig } from './config-types';
-import type { WPPost, WPCategory, WPPage } from './wordpress';
+import type { SiteConfig } from './config-types.ts';
+import type { WPPost, WPCategory, WPPage } from './wordpress.ts';
 
 /** A JSON-LD node. Loosely typed on purpose – schema.org shapes vary widely. */
 export type JsonLd = Record<string, unknown>;

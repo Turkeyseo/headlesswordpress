@@ -1,5 +1,5 @@
 import { GraphQLClient, gql } from 'graphql-request';
-import { assertSafeWordPressUrlAllowingLocal } from './url-guard';
+import { assertSafeWordPressUrlAllowingLocal } from './url-guard.ts';
 
 // Shape of a graphql-request ClientError carrying GraphQL errors in its response.
 interface GraphQLErrorResponse {

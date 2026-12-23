@@ -1,6 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
-import type { LocalPage } from './config-types';
+import type { LocalPage } from './config-types.ts';
 
 const PAGES_FILE = path.join(process.cwd(), 'src/data/pages.json');
 

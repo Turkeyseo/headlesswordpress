@@ -1,4 +1,4 @@
-import type { SiteConfig } from './config-types';
+import type { SiteConfig } from './config-types.ts';
 
 /**
  * The interface strings the manager's Languages tab edits.

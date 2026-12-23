@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Changing the WordPress URL in the manager broke every image on the site until
+  someone restarted the server. `next start` evaluates `next.config.ts` once, at
+  startup, and the optimizer enforces that host list for the life of the
+  process, while the root layout re-read the list on every request -- so the app
+  rendered `next/image` for a host the optimizer still refused, and each request
+  came back 400. The server-side list is frozen at module load now, matching
+  what the optimizer actually enforces: after a host change the images render
+  unoptimized rather than breaking, and a restart resumes optimization.
+- Relative imports inside `src/lib` now carry their `.ts` extension, all 21 of
+  them. `tsc` and the bundler resolve the extensionless form, but Node's native
+  type stripping does not, so any module reached from one of them could not be
+  loaded by a test -- which is how `image-hosts.server.ts` had gone untested.
+
+
 - Unreadable text in the manager. Six hint paragraphs rendered near-black on
   the near-black panel (1.07:1) because the module rule meant for them was
   `.formGroup .hint`, which CSS Modules hashes on both names while the markup
@@ -475,6 +489,13 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   sitemap full of localhost URLs. Both now resolve the origin per request.
 
 ### Added
+
+- `docs/TROUBLESHOOTING.md`, covering the failures that are hard to diagnose
+  from the browser alone -- chiefly that Next returns one identical 400 and one
+  identical message for two unrelated image refusals, so the browser cannot tell
+  a missing `remotePatterns` entry from the private-IP SSRF guard and only the
+  server log can.
+
 - **Structured data (JSON-LD)** across the site: `Organization` + `WebSite`
   site-wide, `BlogPosting`/`WebPage` on content, `BreadcrumbList` for the trail,
   and `CollectionPage` on archives, cross-linked by `@id`.
