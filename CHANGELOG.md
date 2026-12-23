@@ -402,6 +402,23 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 - Manual update instructions referenced `origin/main`; the default branch is
   `master`.
 
+### Removed
+
+- Five unused Server Actions: `checkSession`, `updateMenu`, `syncCategories`,
+  `checkInstallation` and `getUpdateBackups`. Every export of a `'use server'`
+  file is a callable endpoint, so these were reachable over HTTP with no caller
+  in the codebase. `checkSession` and `checkInstallation` had no authentication
+  at all; the latter disclosed whether the site was installed, which is the
+  fingerprinting already closed on `/api/health`.
+- `src/lib/themes.ts`, a second unused theme system: three preset palettes, a
+  CSS-variable generator and its own `ThemeColors`, none of it imported. Live
+  theming runs through `config-types.ts` and `ThemeInjector.tsx`.
+- `stripHtmlTags` and `truncateText` from `src/lib/content-processor.ts`,
+  unreferenced duplicates of `stripHtml` and `truncate` in `src/lib/utils.ts`.
+  The regex stripper leaked `<script>` bodies, comment contents and attribute
+  fragments into the text it returned.
+
+
 ## [1.2.0] - 2026-06-08
 
 ### Security
