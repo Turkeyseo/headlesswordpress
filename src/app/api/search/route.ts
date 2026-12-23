@@ -1,15 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSiteConfig } from '@/lib/config';
 import { searchPosts } from '@/lib/wordpress';
+import { parseSearchLimit, MAX_SEARCH_QUERY_LENGTH } from '@/lib/search-limits';
 
 // Search API endpoint
 export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const query = searchParams.get('q');
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const limit = parseSearchLimit(searchParams.get('limit'));
 
     if (!query) {
         return NextResponse.json({ error: 'Query parameter "q" is required' }, { status: 400 });
+    }
+
+    if (query.length > MAX_SEARCH_QUERY_LENGTH) {
+        return NextResponse.json(
+            { error: `Query must be at most ${MAX_SEARCH_QUERY_LENGTH} characters` },
+            { status: 400 }
+        );
     }
 
     const config = getSiteConfig();

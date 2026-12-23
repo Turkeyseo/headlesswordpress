@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The public search endpoint put no bound on its page size. `GET /api/search`
+  read `limit` with a bare `parseInt` and handed the result to WordPress, so
+  `?limit=99999` asked the origin to assemble 99999 posts for one anonymous
+  request, and a non-numeric or negative value reached the GraphQL query as
+  `null` or a negative number. The page size is now clamped to 50, junk falls
+  back to 10, and a query longer than 200 characters is refused with 400.
+
+
 - The WordPress revalidation webhook was broken for its only intended caller.
   `POST /api/revalidate` verified the shared secret and then called the
   `revalidateContent` server action, which requires a manager session -- so a
