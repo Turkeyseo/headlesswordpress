@@ -422,20 +422,22 @@ export async function updateAdminCredentials(data: { username: string; password?
 }
 
 // Local Page Management
-import fs from 'fs/promises';
-import path from 'path';
 import { LocalPage } from './config-types';
+import { readLocalPages, writeLocalPages } from './local-pages';
 import { getAllPages } from './wordpress';
 
-const PAGES_FILE = path.join(process.cwd(), 'src/data/pages.json');
-
+/**
+ * Every locally authored page, drafts included -- manager screens only.
+ *
+ * This is a server action, which means it is reachable by anyone who posts to
+ * its endpoint, not just by the manager UI that imports it. It therefore needs
+ * the same authentication check as the actions that write pages. Server-side
+ * callers that legitimately need the list without a session (the public page
+ * renderer) import `readLocalPages` directly instead.
+ */
 export async function getLocalPages(): Promise<LocalPage[]> {
-    try {
-        const data = await fs.readFile(PAGES_FILE, 'utf-8');
-        return JSON.parse(data);
-    } catch {
-        return [];
-    }
+    if (!(await isManagerAuthenticated())) return [];
+    return readLocalPages();
 }
 
 export async function saveLocalPage(page: LocalPage): Promise<{ success: boolean; message: string }> {
@@ -443,7 +445,7 @@ export async function saveLocalPage(page: LocalPage): Promise<{ success: boolean
         return { success: false, message: 'Unauthorized' };
     }
     try {
-        const pages = await getLocalPages();
+        const pages = await readLocalPages();
         const index = pages.findIndex(p => p.id === page.id);
 
         if (index >= 0) {
@@ -452,7 +454,7 @@ export async function saveLocalPage(page: LocalPage): Promise<{ success: boolean
             pages.push({ ...page, updatedAt: new Date().toISOString() });
         }
 
-        await fs.writeFile(PAGES_FILE, JSON.stringify(pages, null, 2));
+        await writeLocalPages(pages);
         revalidatePath('/[slug]', 'page');
         return { success: true, message: 'Page saved successfully' };
     } catch {
@@ -465,9 +467,9 @@ export async function deleteLocalPage(id: string): Promise<{ success: boolean; m
         return { success: false, message: 'Unauthorized' };
     }
     try {
-        const pages = await getLocalPages();
+        const pages = await readLocalPages();
         const filtered = pages.filter(p => p.id !== id);
-        await fs.writeFile(PAGES_FILE, JSON.stringify(filtered, null, 2));
+        await writeLocalPages(filtered);
         revalidatePath('/[slug]', 'page');
         return { success: true, message: 'Page deleted successfully' };
     } catch {

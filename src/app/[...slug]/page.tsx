@@ -26,7 +26,7 @@ import {
     clampDescription,
 } from '@/lib/seo';
 import styles from './slug.module.css';
-import { getLocalPages } from '@/lib/actions';
+import { readLocalPages, publishedOnly } from '@/lib/local-pages';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -187,8 +187,10 @@ export default async function SlugPage({ params }: PageProps) {
 
     // Try to find post first
     // CHECK FOR LOCAL PAGES FIRST
-    const localPages = await getLocalPages();
-    const localPage = localPages.find((p: { slug: string }) => p.slug === slug);
+    // Only published pages are served. The slug lookup used to ignore `status`
+    // entirely, so a page saved as a draft was reachable at its URL.
+    const localPages = publishedOnly(await readLocalPages());
+    const localPage = localPages.find((p) => p.slug === slug);
 
     if (localPage) {
         return (

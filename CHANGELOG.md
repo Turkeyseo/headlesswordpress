@@ -10,6 +10,21 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Pages saved as drafts were served to the public. The slug lookup in the
+  catch-all route matched on `slug` alone and never read `status`, so a page
+  saved as a draft in the manager was reachable at its URL and rendered in
+  full. Only published pages are served now; a draft slug 404s.
+- `getLocalPages` was an unguarded server action that returned every local
+  page, drafts included. Everything exported from `src/lib/actions.ts` carries
+  `'use server'`, which makes it callable by anyone who posts to its endpoint,
+  not only by the manager screen that imports it. The reader now lives in
+  `src/lib/local-pages.ts` for server-side callers, and the action requires a
+  manager session like the actions that write pages.
+
+  Pages stored before `status` existed are treated as published, so upgrading
+  does not hide content that was already live.
+
+
 - Images are no longer refused by the optimizer. `next.config.ts` never declared
   `images.qualities`, so Next 16 allowed only its default of `[75]` and rejected
   the post hero's `quality={90}` with HTTP 400 on every render. Both values the
