@@ -24,6 +24,7 @@ import {
     buildWebPageSchema,
     buildBreadcrumbSchema,
     clampDescription,
+    pageTitle,
 } from '@/lib/seo';
 import styles from './slug.module.css';
 import { readLocalPages, publishedOnly } from '@/lib/local-pages';
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
             );
             const url = `/${archiveBase}/${category.slug}`;
             return {
-                title: category.name,
+                title: pageTitle(category.name, config.siteName),
                 description,
                 alternates: { canonical: url },
                 openGraph: { type: 'website', title: category.name, description, url },
@@ -77,7 +78,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
             );
             const url = `/${archiveBase}/${tag.slug}`;
             return {
-                title: tag.name,
+                title: pageTitle(tag.name, config.siteName),
                 description,
                 alternates: { canonical: url },
                 openGraph: { type: 'website', title: tag.name, description, url },
@@ -102,7 +103,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         );
 
         return {
-            title: localPage.seo?.title || localPage.title,
+            title: pageTitle(localPage.seo?.title || localPage.title, config.siteName),
             description,
             alternates: { canonical: `/${localPage.slug}` },
             openGraph: {
@@ -136,7 +137,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         return {
             // Bare title: the root layout's template appends the site name, so
             // including it here would duplicate it ("Post - Site | Site").
-            title: post.seo?.title || post.title,
+            title: pageTitle(post.seo?.title || post.title, config.siteName),
             description,
             alternates: { canonical: `/${post.slug}` },
             openGraph: {

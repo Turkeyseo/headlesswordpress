@@ -351,3 +351,21 @@ function toAbsolute(url: string): string {
     if (/^https?:\/\//i.test(url)) return url;
     return absoluteUrl(url);
 }
+
+/**
+ * A title for Next's metadata that survives an empty one.
+ *
+ * The root layout sets `title.template` to `%s | <site>`, which is right for a
+ * page that has a title. WPGraphQL's `title` is nullable, though, and a post
+ * with an empty title rendered the template literally: the browser tab read
+ * "| Dusmanca Veri", a dangling separator with nothing before it. Returning
+ * `{ absolute }` bypasses the template, so such a page is titled with the site
+ * name alone rather than with punctuation.
+ */
+export function pageTitle(
+    candidate: string | null | undefined,
+    siteName: string,
+): string | { absolute: string } {
+    const trimmed = (candidate || '').trim();
+    return trimmed || { absolute: siteName };
+}

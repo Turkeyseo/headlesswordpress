@@ -10,6 +10,21 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A post with a null or missing `content` answered HTTP 500. WPGraphQL declares
+  `title`, `content`, `excerpt` and `date` as nullable Strings and returns null
+  for them in practice, while `WPPost` and `WPPage` declare them as `string` and
+  the fetchers cast the response to those types -- so `addHeadingIds` was handed
+  null and threw during render, taking the whole public URL with it. The fetch
+  boundary normalises those fields now, which makes the declared types true for
+  every consumer at once instead of teaching each one to re-check.
+- An unparseable or empty post date rendered as the literal text
+  "Invalid Date", on the post page and in every card on the homepage.
+  `formatDate` returns an empty string for a date it cannot parse.
+- A post with an empty title produced the browser tab title "| Site Name" --
+  the root layout's `%s | <site>` template applied to nothing. Such a page is
+  now titled with the site name alone.
+
+
 - Changing the WordPress URL in the manager broke every image on the site until
   someone restarted the server. `next start` evaluates `next.config.ts` once, at
   startup, and the optimizer enforces that host list for the life of the

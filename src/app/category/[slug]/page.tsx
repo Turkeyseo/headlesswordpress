@@ -13,6 +13,7 @@ import {
     buildCollectionPageSchema,
     buildBreadcrumbSchema,
     clampDescription,
+    pageTitle,
 } from '@/lib/seo';
 import styles from './category.module.css';
 
@@ -37,8 +38,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
             category.description || `Browse posts in ${category.name}`
         );
         return {
-            // Bare title – the root layout appends the site name.
-            title: category.name,
+            // Bare title – the root layout appends the site name, unless the
+            // category has none, in which case pageTitle avoids a dangling "| Site".
+            title: pageTitle(category.name, config.siteName),
             description,
             alternates: { canonical: `/category/${category.slug}` },
             openGraph: {

@@ -3,6 +3,12 @@
 // Format date for display
 export function formatDate(dateString: string, locale = 'en'): string {
     const date = new Date(dateString);
+    // WPGraphQL returns `date` as a nullable String, and a post can carry an
+    // empty or unparseable one. `toLocaleDateString` renders that as the literal
+    // text "Invalid Date", which was being shown to readers on the post page and
+    // in every card on the homepage. An empty string is the honest answer: the
+    // date is unknown, so nothing is claimed about it.
+    if (Number.isNaN(date.getTime())) return '';
     return date.toLocaleDateString(locale, {
         year: 'numeric',
         month: 'long',

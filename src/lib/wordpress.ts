@@ -354,7 +354,10 @@ export const getPosts = async (
   });
 
   return {
-    posts: data.posts.nodes,
+    // Same boundary as getPostBySlug: nullable GraphQL fields meeting non-null
+    // declared types. A list is where a single bad record does the most damage,
+    // since it takes the whole listing page with it.
+    posts: data.posts.nodes.map((p) => normalisePost(p)).filter((p): p is WPPost => p !== null),
     pageInfo: data.posts.pageInfo,
   };
 };
@@ -382,6 +385,65 @@ export const getTags = async (wpUrl: string): Promise<WPTag[]> => {
 };
 
 // Fetch single post by slug
+/**
+ * Make the declared types true at the boundary where they stop being true.
+ *
+ * WPGraphQL declares nearly every field nullable -- `title`, `content`,
+ * `excerpt` and `date` are all `String`, not `String!` -- and it genuinely
+ * returns null for them: a post with no excerpt, a custom post type with no
+ * content, a field a plugin removed from the schema. `WPPost` and `WPPage`
+ * declare those same fields as `string`, and the fetchers cast the response to
+ * them, so every consumer downstream was trusting a guarantee nothing enforced.
+ *
+ * It was not theoretical. A post whose `content` came back null crashed the
+ * post page with "Cannot read properties of null (reading 'replace')" from
+ * `addHeadingIds`, and the whole page answered HTTP 500 -- one malformed record
+ * taking down a public URL. Normalising here rather than in each helper keeps
+ * the helpers' `string` signatures honest instead of teaching twenty call sites
+ * to re-check what the type already promises.
+ *
+ * An absent `featuredImage.node` or `author.node` is collapsed to `undefined`,
+ * which is what the optional wrapper already means; consumers reach them with
+ * `?.` either way, so this only removes the gap between the type and the data.
+ */
+const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/** Exported for tests; the fetchers below are the only production callers. */
+export function normalisePost<T extends Partial<WPPost> | null | undefined>(post: T): WPPost | null {
+    if (!post) return null;
+    const node = <N,>(wrapper: { node?: N | null } | null | undefined) =>
+        wrapper && wrapper.node ? { node: wrapper.node } : undefined;
+    return {
+        ...post,
+        id: str(post.id),
+        databaseId: typeof post.databaseId === 'number' ? post.databaseId : 0,
+        title: str(post.title),
+        slug: str(post.slug),
+        date: str(post.date),
+        excerpt: str(post.excerpt),
+        content: str(post.content),
+        featuredImage: node(post.featuredImage),
+        author: node(post.author),
+    } as WPPost;
+}
+
+/** Exported for tests; the fetchers below are the only production callers. */
+export function normalisePage<T extends Partial<WPPage> | null | undefined>(page: T): WPPage | null {
+    if (!page) return null;
+    return {
+        ...page,
+        id: str(page.id),
+        databaseId: typeof page.databaseId === 'number' ? page.databaseId : 0,
+        title: str(page.title),
+        slug: str(page.slug),
+        content: str(page.content),
+        featuredImage:
+            page.featuredImage && page.featuredImage.node
+                ? { node: page.featuredImage.node }
+                : undefined,
+    } as WPPage;
+}
+
 export const getPostBySlug = async (wpUrl: string, slug: string): Promise<WPPost | null> => {
   const client = getWPClient(wpUrl);
   const query = gql`
@@ -394,7 +456,7 @@ export const getPostBySlug = async (wpUrl: string, slug: string): Promise<WPPost
     }
   `;
   const data = await client.request<{ post: WPPost | null }>(query, { slug });
-  return data.post;
+  return normalisePost(data.post);
 };
 
 // Fetch categories
@@ -453,7 +515,10 @@ export const getPages = async (
       pageInfo: { hasNextPage: boolean; endCursor: string };
     };
   }>(query, { first: options.first ?? 100, after: options.after });
-  return { pages: data.pages.nodes, pageInfo: data.pages.pageInfo };
+  return {
+    pages: data.pages.nodes.map((p) => normalisePage(p)).filter((p): p is WPPage => p !== null),
+    pageInfo: data.pages.pageInfo,
+  };
 };
 
 /**
@@ -517,7 +582,7 @@ export const getPageBySlug = async (wpUrl: string, slug: string): Promise<WPPage
     }
   `;
   const data = await client.request<{ page: WPPage | null }>(query, { slug });
-  return data.page;
+  return normalisePage(data.page);
 };
 
 // Fetch menus
@@ -584,7 +649,7 @@ export const getRelatedPosts = async (
     notIn: [postId],
     first: limit,
   });
-  return data.posts.nodes;
+  return data.posts.nodes.map((p) => normalisePost(p)).filter((p): p is WPPost => p !== null);
 };
 
 // Get total counts for dashboard using REST API Headers (much faster and accurate)
