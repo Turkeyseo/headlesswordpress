@@ -137,3 +137,21 @@ attributes, JSON-LD and the RSS feed.
   proxying arbitrary origins.
 - `/api/health` and `/api/updates` withhold deployment detail from anonymous
   callers.
+
+### About the open CodeQL alert
+
+CodeQL reports `js/request-forgery` on the REST helper in `src/lib/wordpress.ts`,
+where a configured site URL reaches `fetch`. The flow is real and the report is
+accurate as far as static analysis can see: the guard is a project function, and
+CodeQL has no way to recognise it as a sanitiser.
+
+What the guard does, and does not, cover is described above. The residual risk is
+the time-of-check/time-of-use window, and closing it properly means pinning the
+resolved address at connect time — which needs either an HTTP agent with a custom
+DNS lookup (a new runtime dependency) or an egress proxy. Both are deployment
+decisions rather than code fixes, so the alert is left standing rather than
+silenced with a repository-wide query filter, which would also hide a genuine
+server-side request forgery introduced later.
+
+If you dismiss it in **Security → Code scanning**, dismiss that one alert with a
+note pointing here, not the rule.
