@@ -10,6 +10,13 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Config merging refuses `__proto__`, `constructor` and `prototype` as keys.
+  `JSON.parse` creates a real own property for `__proto__`, so an update parsed
+  from a request body could carry one, and assigning it with bracket notation
+  retargets the merged object's prototype instead of storing a value -- on the
+  object that is then written to `site-config.json`.
+
+
 - The public search endpoint put no bound on its page size. `GET /api/search`
   read `limit` with a bare `parseInt` and handed the result to WordPress, so
   `?limit=99999` asked the origin to assemble 99999 posts for one anonymous

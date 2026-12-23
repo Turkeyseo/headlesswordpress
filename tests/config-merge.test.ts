@@ -33,6 +33,30 @@ describe('config update merge', () => {
         assert.deepEqual(merged, { a: { b: { c: 99, d: 2 }, e: 3 } });
     });
 
+    /*
+     * JSON.parse creates a real own property for `__proto__`, so an update
+     * parsed from a request body can carry one. Assigning it with bracket
+     * notation retargets the merged object's prototype instead of storing a
+     * value -- and that object is what gets written to site-config.json.
+     */
+    test('__proto__ in an update cannot retarget the prototype', () => {
+        const evil = JSON.parse('{"__proto__": {"polluted": "yes"}}');
+        const merged = mergeUpdate({ siteName: 'Example' }, evil);
+        assert.equal(Object.getPrototypeOf(merged), Object.prototype);
+        assert.equal(({} as Record<string, unknown>).polluted, undefined);
+        assert.equal(merged.siteName, 'Example');
+    });
+
+    test('constructor and prototype keys are refused', () => {
+        const merged = mergeUpdate(
+            { siteName: 'Example' },
+            JSON.parse('{"constructor": "x", "prototype": "y", "siteName": "Kept"}')
+        );
+        assert.equal(merged.siteName, 'Kept');
+        assert.equal(Object.hasOwn(merged as object, 'prototype'), false);
+        assert.equal(typeof (merged as object).constructor, 'function');
+    });
+
     test('a non-object update leaves the base alone', () => {
         const base = { siteName: 'Example' };
         assert.deepEqual(mergeUpdate(base, null), base);

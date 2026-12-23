@@ -81,12 +81,23 @@ const isPlainObject = (value: unknown): value is Record<string, unknown> =>
  * every other colour, breaking the theme. Arrays are replaced wholesale, which
  * is what menus and homepage sections want.
  */
+/**
+ * Keys that must never be written while merging.
+ *
+ * `JSON.parse` creates a real own property for `__proto__`, and assigning to
+ * it with bracket notation retargets the object's prototype rather than
+ * storing a value. `constructor` and `prototype` are refused for the same
+ * reason: the merged object is config the whole app then reads.
+ */
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function deepMerge<T>(base: T, override: unknown): T {
   if (!isPlainObject(override)) return base;
   if (!isPlainObject(base)) return override as T;
 
   const result: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(override)) {
+    if (FORBIDDEN_KEYS.has(key)) continue;
     if (value === undefined) continue;
     const current = result[key];
     result[key] = isPlainObject(value) && isPlainObject(current)
@@ -151,6 +162,7 @@ export function mergeUpdate<T>(base: T, update: unknown): T {
 
   const result: Record<string, unknown> = { ...base };
   for (const [key, value] of Object.entries(update)) {
+    if (FORBIDDEN_KEYS.has(key)) continue;
     if (value === undefined) {
       delete result[key];
       continue;
