@@ -38,6 +38,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- `performAppUpdate` and `rollbackAppUpdate` were gated on
+  `isManagerAuthenticated()`, which deliberately also returns true for a
+  brand-new instance with nothing configured so that the install wizard stays
+  reachable. Updating runs `git reset --hard` and `npm install`, so every
+  freshly deployed instance could be driven into running install scripts from an
+  anonymous request for as long as it sat unconfigured. Both now require a real
+  session.
+- `revalidateContent` was an unauthenticated Server Action taking an arbitrary
+  path — a second, unguarded door to the cache purge that
+  `POST /api/revalidate` protects with a shared secret. It now requires
+  authentication; webhooks should use the route.
+- `getAppVersion` and `checkForAppUpdates` disclosed the running version to
+  anonymous callers, the same disclosure that `GET /api/updates` was closed
+  against. Both are now gated the same way.
 - The public comment and contact-form actions returned raw exception text to
   anonymous callers. A thrown GraphQL error carries the upstream message, the
   full response body and the query, so a failure could disclose internal

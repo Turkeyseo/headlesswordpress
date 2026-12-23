@@ -12,6 +12,7 @@ import {
     clearSessionCookie,
     getSessionUser,
     isManagerAuthenticated,
+    getManagerAccess,
     getLoginLockoutSeconds,
     recordLoginFailure,
     clearLoginFailures,
@@ -371,6 +372,14 @@ export async function revalidateContent(path?: string): Promise<{
     success: boolean;
     message: string;
 }> {
+    // A Server Action is a public endpoint. Without this check anyone could
+    // purge any path on demand, which is the same amplification that
+    // POST /api/revalidate is protected against with a shared secret — this was
+    // a second, unguarded door to it. Webhooks should use that route.
+    if (!(await isManagerAuthenticated())) {
+        return { success: false, message: 'Unauthorized' };
+    }
+
     try {
         if (path) {
             revalidatePath(path);
@@ -503,22 +512,47 @@ import {
 } from './updater';
 
 export async function checkForAppUpdates(): Promise<UpdateCheckResult> {
+    // Same gate as GET /api/updates: the running version is a targeting aid.
+    if (!(await isManagerAuthenticated())) {
+        return {
+            currentVersion: '',
+            latestVersion: '',
+            updateAvailable: false,
+            error: 'Unauthorized',
+        };
+    }
     return await checkUpdates();
 }
 
 export async function getAppVersion(): Promise<VersionInfo> {
+    if (!(await isManagerAuthenticated())) {
+        return { version: '', releaseDate: '', channel: '', repository: '', updateUrl: '' };
+    }
     return getCurrentVersion();
 }
 
+/**
+ * Updating runs `git reset --hard` and `npm install`, so it executes whatever
+ * the fetched tree's install scripts contain. That needs a REAL session, not
+ * `isManagerAuthenticated()` — which deliberately also returns true for a
+ * brand-new instance with nothing configured, so that the wizard is reachable.
+ * Gating these on it would leave every freshly deployed instance able to be
+ * driven into running an install from an anonymous request, for as long as it
+ * sits unconfigured. There is nothing to update before setup anyway.
+ */
+async function hasManagerSession(): Promise<boolean> {
+    return (await getManagerAccess()) === 'authenticated';
+}
+
 export async function performAppUpdate(): Promise<UpdateResult> {
-    if (!(await isManagerAuthenticated())) {
+    if (!(await hasManagerSession())) {
         return { success: false, message: 'Unauthorized', error: 'Unauthorized', canRollback: false };
     }
     return await doUpdate();
 }
 
 export async function rollbackAppUpdate(): Promise<UpdateResult> {
-    if (!(await isManagerAuthenticated())) {
+    if (!(await hasManagerSession())) {
         return { success: false, message: 'Unauthorized', error: 'Unauthorized' };
     }
     return await doRollback();
