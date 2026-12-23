@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- One stray control character killed the whole RSS feed. XML 1.0 forbids most
+  control characters anywhere in a document, CDATA included, so a post carrying
+  a U+0000 or U+0008 -- what content pasted from a word processor or migrated
+  out of an old database tends to hold -- made the feed not well-formed and a
+  reader rejected every item in it, not just that post. Verified against a real
+  XML parser before and after. Lone surrogates are dropped for the same reason.
+
+
 - Text containing a bare `<` lost content. The HTML-to-text scanner treated
   every `<` as a tag start, so `Fiyat 5 < 10 ve 3 > 1` came out as
   `Fiyat 5 1`, and with no `>` after the `<` the entire remainder of the
@@ -165,6 +173,11 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   stylesheet, so the heading rendered unstyled beside its styled sibling.
 
 ### Changed
+
+- The RSS feed's escaping helpers moved to `src/lib/xml.ts`. A Next route
+  module may only export its handlers, so nothing in the route could be tested
+  directly.
+
 
 - Password hashing and session tokens moved from `src/lib/auth.ts` into
   `src/lib/auth-crypto.ts`, which imports no Next.js modules. `auth.ts` imports

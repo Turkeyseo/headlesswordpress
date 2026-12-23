@@ -1,40 +1,9 @@
+import { xmlEscape, cdata, rfc822 } from '@/lib/xml';
 import { getSiteConfig } from '@/lib/config';
 import { getPosts } from '@/lib/wordpress';
 import { getSiteUrl, clampDescription } from '@/lib/seo';
 
 export const revalidate = 3600;
-
-/**
- * Escape text for use inside an XML element or attribute.
- *
- * The previous version interpolated category names, author names and the site
- * title straight into the document, so a single `&` or `<` in any of them
- * produced malformed XML and feed readers rejected the entire feed.
- */
-function xmlEscape(value: string | undefined | null): string {
-    if (!value) return '';
-    return value
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&apos;');
-}
-
-/**
- * Wrap text in CDATA, neutralising any embedded terminator.
- * `]]>` inside the payload would otherwise close the section early.
- */
-function cdata(value: string | undefined | null): string {
-    const safe = (value || '').replace(/]]>/g, ']]]]><![CDATA[>');
-    return `<![CDATA[${safe}]]>`;
-}
-
-/** RFC-822 date, as required by RSS 2.0. Falls back to now when unparseable. */
-function rfc822(value: string | undefined): string {
-    const parsed = value ? new Date(value) : new Date();
-    return (Number.isNaN(parsed.getTime()) ? new Date() : parsed).toUTCString();
-}
 
 export async function GET() {
     const config = getSiteConfig();
