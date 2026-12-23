@@ -249,7 +249,9 @@ export default function DashboardClient() {
     });
 
     const loadConfig = useCallback(async () => {
-        setIsLoading(true);
+        // No `setIsLoading(true)` here: the state already starts true and this
+        // runs only from the mount effect below, so setting it again was both
+        // redundant and a synchronous setState inside an effect.
         try {
             const cfg = await getConfig();
             setConfig(cfg);
@@ -320,6 +322,13 @@ export default function DashboardClient() {
     }, [checkUpdates]);
 
     useEffect(() => {
+        // The rule guards against synchronous setState in an effect cascading
+        // into extra renders. Nothing here is synchronous: `loadConfig` awaits
+        // the config before it touches any state, and it is called only on
+        // mount. Restructuring to satisfy the analyser would mean hiding the
+        // call behind a microtask, which changes nothing about the renders and
+        // makes the intent harder to read.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         loadConfig();
     }, [loadConfig]);
 

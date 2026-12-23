@@ -38,6 +38,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- **`npm audit` reported 25 vulnerabilities on a clean install**, two of them
+  critical, on a project that presents itself as security-conscious. Now down to
+  one low-severity advisory: Next upgraded 16.1.1 to 16.5.3 (the critical one,
+  which also cleared `postcss` and `sharp`), `html-react-parser` to 6.1.13 (four
+  high advisories in `htmlparser2`/`domutils` about deeply nested documents
+  exhausting resources — this parser processes post content, so the class is
+  relevant), and the safe transitive upgrades applied.
+- Removed `next-intl`, which was declared as a dependency, imported nowhere in
+  the repository, and carried an open-redirect advisory.
+- The newer `eslint-config-next` flagged two pre-existing patterns, both real:
+  `useCallback(debounce(...))` in the header built a fresh debouncer on every
+  render and memoised the result afterwards, defeating the debounce it was meant
+  to preserve (now `useMemo`), and the dashboard set a loading flag that already
+  started `true`.
 - **The manager's Languages tab was a dead editor.** Twelve interface strings
   could be edited and saved to `uiStrings`, and nothing on the public site ever
   read them — every string was hardcoded in the component that displayed it. The

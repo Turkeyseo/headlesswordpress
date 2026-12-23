@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback , useMemo } from 'react';
 import Link from 'next/link';
 import SafeImage from '@/components/ui/SafeImage';
 import { getUiStrings } from '@/lib/ui-strings';
@@ -52,9 +52,12 @@ export default function Header({ config }: HeaderProps) {
         }
     }, []);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    const debouncedSearch = useCallback(
-        debounce((query: string) => performSearch(query), 300),
+    // `useMemo`, not `useCallback`: the value being memoised is the result of
+    // calling `debounce`, not a function literal. Passing a call expression to
+    // `useCallback` builds a fresh debouncer on every render and memoises the
+    // result afterwards, which defeats the debounce it is meant to preserve.
+    const debouncedSearch = useMemo(
+        () => debounce((query: string) => performSearch(query), 300),
         [performSearch]
     );
 
