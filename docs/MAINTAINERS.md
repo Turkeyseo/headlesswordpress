@@ -11,12 +11,24 @@ GitHub topics drive discovery through search and topic pages. They are recorded
 in [`scripts/set-github-metadata.sh`](../scripts/set-github-metadata.sh) so the
 intended values live in version control rather than only in clicked-in settings.
 
-```bash
-bash scripts/set-github-metadata.sh    # needs repository admin rights
-```
+There are three ways to apply them, in order of convenience:
 
-Manual equivalent: repository home → the gear icon beside **About** → fill in
-Description and Topics.
+1. **Actions → Apply repository metadata → Run workflow.** Runs the script below
+   on a GitHub runner, where `gh` is already installed. If the built-in token is
+   refused, the run log says so and explains the fallback: a repository secret
+   named `REPO_ADMIN_TOKEN` holding a fine-grained token with
+   *Administration: read and write*.
+2. Locally, with an authenticated `gh` and repository admin rights:
+
+   ```bash
+   bash scripts/set-github-metadata.sh
+   ```
+
+3. By hand: repository home → the gear icon beside **About** → fill in
+   Description and Topics, using the values below.
+
+Each step in the script runs independently, so if one is refused the other is
+still applied rather than silently skipped.
 
 **Description**
 

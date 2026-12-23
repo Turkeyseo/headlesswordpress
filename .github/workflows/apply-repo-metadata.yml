@@ -1,0 +1,61 @@
+name: Apply repository metadata
+
+# Manual only. This writes repository settings — the description, homepage and
+# topics in the "About" panel — so it must never fire on a push.
+#
+# Why this exists: the metadata is kept in scripts/set-github-metadata.sh so it
+# is reviewable and versioned rather than clicked in once and forgotten. Running
+# it needs admin rights and an authenticated `gh`, which not every maintainer has
+# set up locally. This runs the same script from Actions, where `gh` is already
+# installed, so applying it is one click in the Actions tab.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Needed to change repository settings. Nothing else is granted.
+  administration: write
+
+jobs:
+  apply:
+    name: Apply description and topics
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Apply metadata
+        env:
+          # A fine-grained PAT with Administration: read and write, if the
+          # built-in token is refused. The step below says when that happens.
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -n "${{ secrets.REPO_ADMIN_TOKEN }}" ]; then
+            echo "Using REPO_ADMIN_TOKEN."
+          else
+            echo "Using the built-in GITHUB_TOKEN."
+          fi
+          echo
+
+          # `if`, not `&&`: Actions runs this with `bash -e`, so a short-circuit
+          # would abort the step before the guidance below is printed.
+          if bash scripts/set-github-metadata.sh; then
+            exit 0
+          fi
+
+          cat >&2 <<'MSG'
+
+          The script could not apply the metadata with this token.
+
+          If the failure above is a 403 or "Resource not accessible by
+          integration", the built-in GITHUB_TOKEN is not permitted to change
+          repository settings here. Two ways on:
+
+            1. Add a repository secret named REPO_ADMIN_TOKEN holding a
+               fine-grained personal access token scoped to this repository with
+               "Administration: read and write", then run this workflow again.
+
+            2. Set them by hand: repository home -> the gear icon beside
+               "About" -> Description and Topics. The exact values are in
+               scripts/set-github-metadata.sh.
+          MSG
+          exit 1
