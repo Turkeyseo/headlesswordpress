@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getUiStrings } from '@/lib/ui-strings';
 import { SiteConfig } from '@/lib/config';
 import styles from './Footer.module.css';
 import AdUnit from '@/components/AdUnit';
@@ -79,6 +80,7 @@ const NextJsIcon = () => (
 
 
 export default async function Footer({ config }: FooterProps) {
+    const strings = getUiStrings(config);
     const currentYear = new Date().getFullYear();
 
     // Fetch dynamic content
@@ -120,7 +122,7 @@ export default async function Footer({ config }: FooterProps) {
 
                     {/* Column 2: Latest Posts */}
                     <div className={styles.footerNavColumn}>
-                        <h4>Latest Posts</h4>
+                        <h4>{strings.latestPosts}</h4>
                         <ul className={styles.footerRecentPosts}>
                             {latestPosts.length > 0 ? (
                                 latestPosts.map(post => (

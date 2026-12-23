@@ -56,7 +56,7 @@ read and extend.
 - Primary and footer menus with submenus
 - Live theme editor — colours apply as CSS custom properties
 - Ad slot manager (AdSense or any snippet)
-- 80+ interface languages with editable strings
+- 80+ interface languages, with the interface strings editable from the manager
 - Custom `<head>`/`<body>` code injection and GA4 measurement ID
 
 **Engineering**

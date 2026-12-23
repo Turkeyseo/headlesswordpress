@@ -4,6 +4,7 @@ import { Search as SearchIcon } from 'lucide-react';
 import { getEnhancedSiteConfig } from '@/lib/config';
 import { searchPosts, type WPPost } from '@/lib/wordpress';
 import Header from '@/components/layout/Header';
+import { getUiStrings } from '@/lib/ui-strings';
 import Footer from '@/components/layout/Footer';
 import PostGrid from '@/components/ui/PostGrid';
 import styles from './search.module.css';
@@ -28,6 +29,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
     const { q } = await searchParams;
     const query = (q || '').trim().slice(0, 120);
     const config = await getEnhancedSiteConfig();
+    const strings = getUiStrings(config);
 
     let posts: WPPost[] = [];
     let failed = false;
@@ -59,14 +61,14 @@ export default async function SearchPage({ searchParams }: PageProps) {
 
                 <form action="/search" method="get" className={styles.form} role="search">
                     <label htmlFor="search-query" className={styles.srOnly}>
-                        Search posts
+                        {strings.search}
                     </label>
                     <input
                         id="search-query"
                         type="search"
                         name="q"
                         defaultValue={query}
-                        placeholder="Search posts…"
+                        placeholder={strings.searchPlaceholder}
                         className={styles.input}
                         autoComplete="off"
                     />
@@ -83,7 +85,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                 )}
 
                 {!failed && query && posts.length > 0 && (
-                    <PostGrid posts={posts} layout="grid" />
+                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} />
                 )}
 
                 {!failed && query && posts.length === 0 && (

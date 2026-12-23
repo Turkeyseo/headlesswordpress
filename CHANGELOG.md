@@ -38,6 +38,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
   longer pin a server worker indefinitely.
 
 ### Fixed
+- **The manager's Languages tab was a dead editor.** Twelve interface strings
+  could be edited and saved to `uiStrings`, and nothing on the public site ever
+  read them — every string was hardcoded in the component that displayed it. The
+  tab reported success and changed nothing, which is worse than not offering it,
+  since the project advertises editable interface strings. Seven of the twelve
+  now reach the pages that display them (`latestPosts`, `relatedPosts`,
+  `readingTime`, `search`, `searchPlaceholder`, `noResults`, `loadMore`),
+  verified end to end with Turkish values. The other five (`readMore`,
+  `categories`, `tags`, `share`, `author`) have no place in the current UI that
+  shows a label at all; they are left in the editor rather than wired to
+  invented markup.
 - **The sitemap silently omitted most of the site.** `getPages` asked for
   `first: 100` with no pagination at all, so a site with more pages than that
   could never have them indexed; the sitemap also called `getPosts` once and

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import TableOfContents from '@/components/ui/TableOfContents';
 import { gutenbergOptions } from '@/lib/gutenberg';
+import { getUiStrings } from '@/lib/ui-strings';
 import { Clock, FileQuestion, MapPin } from 'lucide-react';
 import parse from 'html-react-parser';
 import { getSiteConfig, getEnhancedSiteConfig } from '@/lib/config';
@@ -125,6 +126,7 @@ export default async function SlugPage({ params }: PageProps) {
     // For now trust the slug.
 
     const config = await getEnhancedSiteConfig();
+    const strings = getUiStrings(config);
 
     if (!config.wordpressUrl) {
         return (
@@ -357,7 +359,7 @@ export default async function SlugPage({ params }: PageProps) {
                                     <span className={styles.date}>{formatDate(post!.date)}</span>
                                     <span className={styles.readTime}>
                                         <Clock size={14} />
-                                        {readingTime} min read
+                                        {readingTime} {strings.readingTime}
                                     </span>
                                 </>
                             )}
@@ -445,7 +447,7 @@ export default async function SlugPage({ params }: PageProps) {
                 {/* Related Posts */}
                 {config.postSettings?.relatedPosts?.enabled !== false && relatedPosts.length > 0 && (
                     <section className={styles.relatedSection}>
-                        <h2 className={styles.relatedTitle}>{config.postSettings?.relatedPosts?.title || 'Related Posts'}</h2>
+                        <h2 className={styles.relatedTitle}>{config.postSettings?.relatedPosts?.title || strings.relatedPosts}</h2>
                         <div className={styles.relatedGrid}>
                             {relatedPosts.map((relatedPost: WPPost) => (
                                 <PostCard key={relatedPost.id} post={relatedPost} />

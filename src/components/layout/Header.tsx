@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import SafeImage from '@/components/ui/SafeImage';
+import { getUiStrings } from '@/lib/ui-strings';
 import { Search, Menu, X, Loader2, Circle, Twitter, Facebook, Instagram, Youtube, Linkedin, ChevronDown } from 'lucide-react';
 import { SiteConfig, MenuItem } from '@/lib/config';
 import { debounce, stripHtml, truncate } from '@/lib/utils';
@@ -23,6 +24,7 @@ interface SearchResult {
 }
 
 export default function Header({ config }: HeaderProps) {
+    const strings = getUiStrings(config);
     const [showSearch, setShowSearch] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
@@ -227,7 +229,7 @@ export default function Header({ config }: HeaderProps) {
                             <input
                                 type="text"
                                 className={styles.searchInput}
-                                placeholder="Search posts..."
+                                placeholder={strings.searchPlaceholder}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 autoFocus
@@ -260,7 +262,7 @@ export default function Header({ config }: HeaderProps) {
                                     ))
                                 ) : !isSearching ? (
                                     <div className={styles.searchNoResults}>
-                                        No results found for &quot;{searchQuery}&quot;
+                                        {strings.noResults} &mdash; &quot;{searchQuery}&quot;
                                     </div>
                                 ) : null}
                             </div>

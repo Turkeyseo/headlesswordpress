@@ -6,6 +6,7 @@ import { getPosts, getCategories, WPPost, WPCategory } from '@/lib/wordpress';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import SectionRenderer from '@/components/sections/SectionRenderer';
+import { getUiStrings } from '@/lib/ui-strings';
 import PostGrid from '@/components/ui/PostGrid';
 import AdUnit from '@/components/AdUnit';
 import styles from './page.module.css';
@@ -90,6 +91,7 @@ async function fetchAllSectionPosts(
 
 export default async function HomePage() {
   const config = await getEnhancedSiteConfig();
+  const strings = getUiStrings(config);
 
   // Check if not installed
   if (!config.installed || !config.wordpressUrl) {
@@ -189,8 +191,8 @@ export default async function HomePage() {
         {/* Posts Section */}
         <section className={styles.postsSection}>
           <div className={styles.container}>
-            <h2 className={styles.sectionTitle}>Latest Posts</h2>
-            <PostGrid posts={posts} layout={config.homeTemplate} />
+            <h2 className={styles.sectionTitle}>{strings.latestPosts}</h2>
+            <PostGrid posts={posts} layout={config.homeTemplate} loadMoreText={strings.loadMore} />
           </div>
         </section>
       </main>

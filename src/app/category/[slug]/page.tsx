@@ -5,6 +5,7 @@ import { FileText } from 'lucide-react';
 import { getSiteConfig, getEnhancedSiteConfig } from '@/lib/config';
 import { getCategories, getPosts } from '@/lib/wordpress';
 import Header from '@/components/layout/Header';
+import { getUiStrings } from '@/lib/ui-strings';
 import Footer from '@/components/layout/Footer';
 import PostGrid from '@/components/ui/PostGrid';
 import JsonLd from '@/components/JsonLd';
@@ -56,6 +57,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CategoryPage({ params }: PageProps) {
     const { slug } = await params;
     const config = await getEnhancedSiteConfig();
+    const strings = getUiStrings(config);
 
     if (!config.wordpressUrl) {
         return (
@@ -121,7 +123,7 @@ export default async function CategoryPage({ params }: PageProps) {
                 </header>
 
                 {posts.length > 0 ? (
-                    <PostGrid posts={posts} layout="grid" />
+                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} />
                 ) : (
                     <div className={styles.notFound}>
                         <h2 className={styles.notFoundTitle}>No posts yet</h2>
