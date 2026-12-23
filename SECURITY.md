@@ -153,5 +153,36 @@ decisions rather than code fixes, so the alert is left standing rather than
 silenced with a repository-wide query filter, which would also hide a genuine
 server-side request forgery introduced later.
 
+A narrower route was considered and rejected: CodeQL's models-as-data gained
+`barrierModel` and `barrierGuardModel` support for JavaScript in 2.25.2, so the
+guard could be declared a sanitiser in a model pack rather than filtered out
+repository-wide. That is more precise than a query filter, but it makes the same
+claim -- that anything leaving this helper is clean -- which is exactly the claim
+the time-of-check/time-of-use window makes untrue, and it would suppress a future
+genuine finding that reaches `fetch` through the same helper.
+
+The alert should therefore be resolved in one of two ways, not by configuration:
+
+- A maintainer dismisses the alert (the alert, not the rule) in **Security ->
+  Code scanning**, citing this section. The dismissal and its reason stay on
+  record, and the rule keeps running against new code.
+- Or someone closes the window properly, by pinning the resolved address at
+  connect time with a custom DNS lookup agent. That adds a runtime dependency
+  and only helps deployments that resolve names locally, so it is a deployment
+  decision rather than a drive-by fix.
+
+### About the open npm advisory
+
+`npm audit` reports one low-severity advisory: GHSA-v3m3-f69x-jf25, cross-site
+scripting in Quill's HTML export, reached through `react-quill-new`. There is no
+patched release to upgrade to -- `npm audit fix` resolves to no change.
+
+The editor is loaded in one place, `src/components/manager/PagesManager.tsx`,
+behind the manager authentication gate. Reaching it requires the manager role,
+which can already publish arbitrary page content and trigger application
+updates, so the advisory does not cross a trust boundary that role does not
+already sit on. It is accepted rather than fixed, and should be revisited if the
+editor is ever exposed to a less privileged role.
+
 If you dismiss it in **Security → Code scanning**, dismiss that one alert with a
 note pointing here, not the rule.
