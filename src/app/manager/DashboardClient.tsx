@@ -1271,6 +1271,7 @@ export default function DashboardClient() {
                                                             type="text"
                                                             className="input"
                                                             placeholder="Label"
+                                                            aria-label={`Primary menu item ${index + 1} label`}
                                                             value={item.label}
                                                             onChange={(e) => updateMenuItem(index, 'label', e.target.value)}
                                                         />
@@ -1278,6 +1279,7 @@ export default function DashboardClient() {
                                                             type="text"
                                                             className="input"
                                                             placeholder="URL"
+                                                            aria-label={`Primary menu item ${index + 1} URL`}
                                                             value={item.url}
                                                             onChange={(e) => updateMenuItem(index, 'url', e.target.value)}
                                                         />
@@ -1297,6 +1299,7 @@ export default function DashboardClient() {
                                                                     type="text"
                                                                     className="input"
                                                                     placeholder="Sub Label"
+                                                                    aria-label={`Menu item ${index + 1} sub-item ${cIndex + 1} label`}
                                                                     value={child.label}
                                                                     onChange={(e) => updateSubMenuItem(index, cIndex, 'label', e.target.value)}
                                                                     style={{ fontSize: '0.9rem', padding: '0.4rem 0.75rem' }}
@@ -1305,6 +1308,7 @@ export default function DashboardClient() {
                                                                     type="text"
                                                                     className="input"
                                                                     placeholder="Sub URL"
+                                                                    aria-label={`Menu item ${index + 1} sub-item ${cIndex + 1} URL`}
                                                                     value={child.url}
                                                                     onChange={(e) => updateSubMenuItem(index, cIndex, 'url', e.target.value)}
                                                                     style={{ fontSize: '0.9rem', padding: '0.4rem 0.75rem' }}
@@ -1351,6 +1355,7 @@ export default function DashboardClient() {
                                                         type="text"
                                                         className="input"
                                                         placeholder="Label"
+                                                        aria-label={`Footer menu item ${index + 1} label`}
                                                         value={item.label}
                                                         onChange={(e) => updateFooterMenuItem(index, 'label', e.target.value)}
                                                     />
@@ -1358,6 +1363,7 @@ export default function DashboardClient() {
                                                         type="text"
                                                         className="input"
                                                         placeholder="URL"
+                                                        aria-label={`Footer menu item ${index + 1} URL`}
                                                         value={item.url}
                                                         onChange={(e) => updateFooterMenuItem(index, 'url', e.target.value)}
                                                     />
@@ -2037,6 +2043,7 @@ export default function DashboardClient() {
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable Contact Form 7"
                                             checked={config?.plugins?.contactForm7?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};
@@ -2069,6 +2076,7 @@ export default function DashboardClient() {
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable WordPress Comments"
                                             checked={config?.plugins?.comments?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};
@@ -2099,6 +2107,7 @@ export default function DashboardClient() {
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable Advanced Custom Fields"
                                             checked={config?.plugins?.acf?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};
@@ -2138,6 +2147,7 @@ export default function DashboardClient() {
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable Advanced SEO"
                                             checked={config?.plugins?.seo?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};

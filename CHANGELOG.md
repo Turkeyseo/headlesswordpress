@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Eight controls in the manager had no accessible name, all of them in rows
+  that only exist after the operator adds something: the Label and URL fields
+  of a menu item (primary, footer and sub-items), and the four plugin toggles
+  on Integrations, whose wrapping label holds only a slider and no text. A
+  screen reader announced them as bare text boxes and check boxes. The earlier
+  sweep of the manager's labels measured only the fields visible at the time,
+  so it never saw these.
+
+
 - Publishing a page from the manager left it 404 at its own URL, and restarting
   the server did not clear it. Three `revalidatePath` calls passed `'/[slug]'`,
   a route this app does not have -- the route file is `src/app/[...slug]`. Next
