@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A homepage section whose config was missing a field crashed the entire page,
+  and with it the production build. Four separate instances: `section.categories
+  .map()` in `page.tsx`, `section.categories[0]` and a second `.map` in the
+  category-tabs renderer, `section.alignment.charAt()` in the hero, and
+  `section.videoUrl.includes()` plus `section.aspectRatio.replace()` in the
+  video section. Measured: with all 31 section types configured, `npm run build`
+  exited non-zero with `Error occurred prerendering page "/"`. Every array and
+  string a section reads is now guarded, `tests/section-guards.test.ts` fails if
+  the pattern returns, and the same config now builds clean and renders all 31.
+
+
 - A site built with this project shipped someone else's social profiles. The
   default `socialLinks` were `https://twitter.com`, `https://facebook.com` and
   `https://instagram.com` -- the bare sites, not anybody's profile. The header

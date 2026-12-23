@@ -101,13 +101,15 @@ export default function SectionRenderer({ section, posts = [], categories = [] }
 
 // Hero Section
 function HeroRenderer({ section }: { section: HeroSection }) {
+    // Centre is what the editor offers first, and what the CSS falls back to.
+    const alignment = section.alignment ?? 'center';
     return (
         <section
             className={styles.heroSection}
             style={section.backgroundImage ? { backgroundImage: `url(${section.backgroundImage})` } : {}}
         >
             <div className={styles.heroOverlay} />
-            <div className={`${styles.heroContent} ${styles[`align${section.alignment.charAt(0).toUpperCase() + section.alignment.slice(1)}`]}`}>
+            <div className={`${styles.heroContent} ${styles[`align${alignment.charAt(0).toUpperCase() + alignment.slice(1)}`]}`}>
                 <h1 className={styles.heroTitle}>{section.title}</h1>
                 {section.subtitle && (
                     <p className={styles.heroSubtitle}>{section.subtitle}</p>
@@ -248,7 +250,7 @@ function FeaturesRenderer({ section }: { section: FeaturesSection }) {
                     )}
                 </div>
                 <div className={styles.featuresGrid}>
-                    {section.features.map((feature, index) => (
+                    {(section.features ?? []).map((feature, index) => (
                         <div key={index} className={styles.featureCard}>
                             <span className={styles.featureIcon}>{feature.icon}</span>
                             <h3 className={styles.featureTitle}>{feature.title}</h3>
@@ -268,7 +270,7 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
             <div className={styles.container}>
                 <h2 className={styles.sectionTitle}>{section.title}</h2>
                 <div className={styles.testimonialsGrid}>
-                    {section.testimonials.map((testimonial, index) => (
+                    {(section.testimonials ?? []).map((testimonial, index) => (
                         <div key={index} className={styles.testimonialCard}>
                             <blockquote className={styles.testimonialQuote}>
                                 &ldquo;{testimonial.quote}&rdquo;
@@ -300,19 +302,19 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
 
 // Category Tabs Section
 function CategoryTabsRenderer({ section, posts, categories }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[] }) {
-    const [activeTab, setActiveTab] = useState<number>(section.categories[0] || 0);
+    const [activeTab, setActiveTab] = useState<number>((section.categories ?? [])[0] || 0);
 
     const activePosts = posts.filter(post =>
         post.categories?.nodes.some(cat => cat.databaseId === activeTab)
     );
 
     // Get category objects for the tabs
-    const sectionCategories = section.categories
+    const sectionCategories = (section.categories ?? [])
         .map(id => categories.find(c => c.databaseId === id))
         .filter((c): c is WPCategory => !!c);
 
     // If no categories found or no categories configured, don't render tabs properly or show empty
-    if (sectionCategories.length === 0 && section.categories.length > 0) {
+    if (sectionCategories.length === 0 && (section.categories ?? []).length > 0) {
         // Fallback if categories data isn't available but IDs are
         return null;
     }
@@ -379,20 +381,21 @@ function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
 // Hero Slider Section
 function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
     const [currentSlide, setCurrentSlide] = useState(0);
+    const slideCount = (section.slides ?? []).length;
 
     useEffect(() => {
-        if (!section.autoPlay) return;
+        if (!section.autoPlay || slideCount === 0) return;
         const interval = setInterval(() => {
-            setCurrentSlide((prev) => (prev + 1) % section.slides.length);
+            setCurrentSlide((prev) => (prev + 1) % slideCount);
         }, section.interval || 5000);
         return () => clearInterval(interval);
-    }, [section.autoPlay, section.interval, section.slides.length]);
+    }, [section.autoPlay, section.interval, slideCount]);
 
-    if (!section.slides || section.slides.length === 0) return null;
+    if (slideCount === 0) return null;
 
     return (
         <section className={styles.heroSliderSection}>
-            {section.slides.map((slide, index) => (
+            {(section.slides ?? []).map((slide, index) => (
                 <div
                     key={index}
                     className={`${styles.heroSlide} ${index === currentSlide ? styles.activeSlide : ''}`}
@@ -412,9 +415,9 @@ function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
                     </div>
                 </div>
             ))}
-            {section.slides.length > 1 && (
+            {(section.slides ?? []).length > 1 && (
                 <div className={styles.sliderDots}>
-                    {section.slides.map((_, index) => (
+                    {(section.slides ?? []).map((_, index) => (
                         <button
                             key={index}
                             className={`${styles.sliderDot} ${index === currentSlide ? styles.activeDot : ''}`}
@@ -490,7 +493,7 @@ function FeaturesIconsRenderer({ section }: { section: FeaturesIconsSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.featuresIconsGrid}>
-                    {section.items.map((item, index) => {
+                    {(section.items ?? []).map((item, index) => {
                         const IconComponent = iconMap[item.icon] || (() => <span style={{ fontSize: '1.5rem' }}>{item.icon}</span>);
                         const isLucide = !!iconMap[item.icon];
 
@@ -516,7 +519,7 @@ function StatsRenderer({ section }: { section: StatsSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.statsGrid}>
-                    {section.stats.map((stat, index) => (
+                    {(section.stats ?? []).map((stat, index) => (
                         <div key={index} className={styles.statItem}>
                             <div className={styles.statValue}>
                                 {stat.prefix}{stat.value}{stat.suffix}
@@ -537,7 +540,7 @@ function LogosRenderer({ section }: { section: LogosSection }) {
             <div className={styles.container}>
                 {section.title && <h3 className={styles.logosTitle}>{section.title}</h3>}
                 <div className={styles.logosGrid}>
-                    {section.logos.map((logo, index) => (
+                    {(section.logos ?? []).map((logo, index) => (
                         <Link href={logo.link || '#'} key={index} className={styles.logoItem}>
                             <SafeImage
                                 src={logo.url}
@@ -566,7 +569,7 @@ function FaqRenderer({ section }: { section: FaqSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.faqList}>
-                    {section.items.map((item, index) => (
+                    {(section.items ?? []).map((item, index) => (
                         <div key={index} className={`${styles.faqItem} ${openIndex === index ? styles.faqOpen : ''}`}>
                             <button
                                 className={styles.faqQuestion}
@@ -596,7 +599,7 @@ function PricingRenderer({ section }: { section: PricingSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.pricingGrid}>
-                    {section.plans.map((plan, index) => (
+                    {(section.plans ?? []).map((plan, index) => (
                         <div key={index} className={`${styles.pricingCard} ${plan.highlighted ? styles.pricingPopular : ''}`}>
                             {plan.highlighted && <span className={styles.popularTag}>Most Popular</span>}
                             <h3 className={styles.planName}>{plan.name}</h3>
@@ -633,7 +636,7 @@ function TeamRenderer({ section }: { section: TeamSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.teamGrid} style={{ gridTemplateColumns: `repeat(${section.columns || 4}, 1fr)` }}>
-                    {section.members.map((member, index) => (
+                    {(section.members ?? []).map((member, index) => (
                         <div key={index} className={styles.teamMember}>
                             <div className={styles.memberImageWrapper}>
                                 {member.image ? (
@@ -753,7 +756,7 @@ function ImageGalleryRenderer({ section }: { section: ImageGallerySection }) {
                     gridTemplateColumns: `repeat(${section.columns || 3}, 1fr)`,
                     gap: section.gap || 16
                 }}>
-                    {section.images.map((img, index) => (
+                    {(section.images ?? []).map((img, index) => (
                         <div key={index} className={styles.galleryItem}>
                             <SafeImage
                                 src={typeof img === 'string' ? img : img.url}
@@ -794,25 +797,32 @@ function RichTextRenderer({ section }: { section: RichTextSection }) {
 
 // Video Section
 function VideoRenderer({ section }: { section: VideoSection }) {
-    const isYoutube = section.videoUrl.includes('youtube.com') || section.videoUrl.includes('youtu.be');
-    const isVimeo = section.videoUrl.includes('vimeo.com');
+    // A config written by hand, or by an older version of this project, can
+    // leave any of these out. Reading them straight off the section used to
+    // throw during render, and because the homepage is one render, a single
+    // missing field took the whole page -- and the production build -- down.
+    const videoUrl = section.videoUrl ?? '';
+    const isYoutube = videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be');
+    const isVimeo = videoUrl.includes('vimeo.com');
 
-    let embedUrl = section.videoUrl;
+    let embedUrl = videoUrl;
     if (isYoutube) {
-        if (section.videoUrl.includes('watch?v=')) {
-            embedUrl = section.videoUrl.replace('watch?v=', 'embed/');
-        } else if (section.videoUrl.includes('youtu.be/')) {
-            embedUrl = section.videoUrl.replace('youtu.be/', 'www.youtube.com/embed/');
+        if (videoUrl.includes('watch?v=')) {
+            embedUrl = videoUrl.replace('watch?v=', 'embed/');
+        } else if (videoUrl.includes('youtu.be/')) {
+            embedUrl = videoUrl.replace('youtu.be/', 'www.youtube.com/embed/');
         }
     } else if (isVimeo) {
-        embedUrl = section.videoUrl.replace('vimeo.com/', 'player.vimeo.com/video/');
+        embedUrl = videoUrl.replace('vimeo.com/', 'player.vimeo.com/video/');
     }
+
+    if (!videoUrl) return null;
 
     return (
         <section className={styles.videoEmbedSection}>
             <div className={`${styles.container} ${section.fullWidth ? styles.fullWidthContainer : ''}`}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
-                <div className={styles.videoWrapper} style={{ aspectRatio: section.aspectRatio.replace(':', '/') }}>
+                <div className={styles.videoWrapper} style={{ aspectRatio: (section.aspectRatio ?? '16:9').replace(':', '/') }}>
                     {(isYoutube || isVimeo) ? (
                         <iframe
                             src={embedUrl}

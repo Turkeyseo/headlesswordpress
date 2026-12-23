@@ -1,0 +1,65 @@
+/**
+ * The homepage is a single render: one section reading a field that the config
+ * does not carry throws, and the whole page goes with it. In a production build
+ * that is worse than a blank section -- `next build` exits non-zero and there is
+ * no page at all. Four of these existed at once (an array `.map`, an array
+ * index, a string `.charAt`, a string `.includes`), each reachable from a
+ * site-config.json written by hand or by an older version of this project.
+ *
+ * This reads the source rather than rendering, because the suite has no React
+ * renderer. It is a guard against the pattern coming back, not a render test:
+ * see the commit for the measured before-and-after.
+ */
+import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { describe, test } from 'node:test';
+
+const FILES = [
+    'src/components/sections/SectionRenderer.tsx',
+    'src/app/page.tsx',
+];
+
+function withoutComments(source: string): string {
+    return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+/** Methods that throw on undefined, as opposed to merely rendering nothing. */
+const METHODS =
+    'map|filter|forEach|reduce|slice|some|every|charAt|toUpperCase|toLowerCase|split|trim|replace|startsWith|endsWith|includes|padStart|substring|toFixed|join|sort|find';
+
+describe('homepage sections tolerate a config that is missing fields', () => {
+    for (const file of FILES) {
+        test(`${file} calls no method straight on a section field`, () => {
+            const source = withoutComments(readFileSync(file, 'utf8'));
+            // section.foo.map( -- but not (section.foo ?? []).map( or section.foo?.map(
+            const unguarded = [
+                ...source.matchAll(
+                    new RegExp(String.raw`(?<![\w.)\]])section\.([a-zA-Z]+)\s*\n?\s*\.(${METHODS})\(`, 'g'),
+                ),
+            ].map((m) => `section.${m[1]}.${m[2]}()`);
+            assert.deepEqual(
+                unguarded,
+                [],
+                `Reading a config field straight off the section throws when it is absent, ` +
+                    `and takes the homepage and the build with it. Use (section.x ?? []) or ` +
+                    `section.x?.y instead. Found: ${unguarded.join(', ')}`,
+            );
+        });
+
+        test(`${file} indexes no section field directly`, () => {
+            const source = withoutComments(readFileSync(file, 'utf8'));
+            const indexed = [
+                ...source.matchAll(/(?<![\w.)\]])section\.([a-zA-Z]+)\[/g),
+            ].map((m) => `section.${m[1]}[...]`);
+            assert.deepEqual(indexed, [], `Found: ${indexed.join(', ')}`);
+        });
+    }
+
+    test('the scan reaches real source', () => {
+        for (const file of FILES) {
+            const source = readFileSync(file, 'utf8');
+            assert.ok(source.includes('section.'), `${file} reads no section fields at all`);
+            assert.ok(source.length > 1000, `${file} is too small to be the real file`);
+        }
+    });
+});

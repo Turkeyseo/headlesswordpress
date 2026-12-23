@@ -72,7 +72,7 @@ async function fetchAllSectionPosts(
         const allTabPosts: WPPost[] = [];
         // We fetching sequentially to avoid overwhelming server if many categories, or parallel?
         // Parallel is fine for a few categories.
-        await Promise.all(section.categories.map(async (catId) => {
+        await Promise.all((section.categories ?? []).map(async (catId) => {
           try {
             const { posts } = await getPosts(wordpressUrl, {
               first: section.postCount,
