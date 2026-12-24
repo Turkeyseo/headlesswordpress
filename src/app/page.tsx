@@ -214,7 +214,7 @@ export default async function HomePage() {
         <section className={styles.postsSection}>
           <div className={styles.container}>
             <h2 className={styles.sectionTitle}>{strings.latestPosts}</h2>
-            <PostGrid posts={posts} layout={config.homeTemplate} loadMoreText={strings.loadMore} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
+            <PostGrid posts={posts} layout={config.homeTemplate} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
           </div>
         </section>
       </main>

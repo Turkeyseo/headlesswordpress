@@ -86,7 +86,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                 )}
 
                 {!failed && query && posts.length > 0 && (
-                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
+                    <PostGrid posts={posts} layout="grid" readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
                 )}
 
                 {!failed && query && posts.length === 0 && (

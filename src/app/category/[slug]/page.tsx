@@ -147,7 +147,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                 </header>
 
                 {posts.length > 0 ? (
-                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
+                    <PostGrid posts={posts} layout="grid" readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
                 ) : (
                     <div className={styles.notFound}>
                         {/* `strings` is already in scope and used for the load-more

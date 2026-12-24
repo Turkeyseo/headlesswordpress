@@ -1130,6 +1130,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Removed
 
+- The load-more button is gone from `PostGrid`, along with its `hasMore`,
+  `onLoadMore` and `loadMoreText` props, its dead stylesheet rules and its
+  `loadMore` manager string. It rendered only when a caller passed both `hasMore`
+  and `onLoadMore`, and no caller anywhere passed either, so it could never
+  appear -- while three pages still handed it a label and the manager offered an
+  editable "Load More" field for a control that did not exist. Archives page with
+  plain links now, which a crawler can follow and a button cannot.
+- A contract test pins the interface strings: every string the site renders has a
+  manager label (without one it is invisible there and cannot be translated),
+  every label has a default behind it, none is blank, and none is defined without
+  being rendered anywhere -- which is what `loadMore` had become.
+
+
 - `isExternalUrl` from `src/lib/utils.ts`. It compared against
   `window.location.hostname` in a module four server components import, with no
   `'use client'`, so on the server it threw, its own `catch` swallowed that, and
