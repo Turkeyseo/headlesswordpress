@@ -10,6 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Slides that are not showing are hidden from everyone, not just from the eye.
+  They were faded out with opacity alone, so they stayed in the accessibility
+  tree and in the tab order: measured before the fix, Tab walked into the buttons
+  of slides that were off screen and focus simply vanished. Inactive slides now
+  carry `aria-hidden` and `inert`, and the accessibility tree holds only the slide
+  on screen, following along as the slide changes.
+- The slider's dot controls had no accessible name -- the tree read "button,
+  button, button" with nothing to say where each led. They now read "Go to slide
+  N", mark the current one with `aria-current`, and the label is editable from the
+  manager.
+
+
 - Motion can be stopped. The hero slider advanced itself every few seconds with
   no way to halt it and the hero video looped on its own, which WCAG 2.2.2 asks
   for a pause, stop or hide mechanism for. The slider now holds still while the

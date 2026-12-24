@@ -447,6 +447,14 @@ function HeroSliderRenderer({ section, ownsPageHeading = false }: { section: Her
             {asArray(section.slides).map((slide, index) => (
                 <div
                     key={index}
+                    // A slide that is not showing is hidden with opacity alone, which hides
+                    // it from the eye and from nobody else: measured before this, the page's
+                    // text carried all three slides one after another for a screen reader,
+                    // and Tab walked into the buttons of slides that were not on screen, so
+                    // focus simply vanished. `inert` takes the slide out of the tab order
+                    // and the accessibility tree together, which is the pair of problems.
+                    aria-hidden={index !== currentSlide}
+                    inert={index !== currentSlide}
                     className={`${styles.heroSlide} ${index === currentSlide ? styles.activeSlide : ''}`}
                     style={slide.backgroundImage ? { backgroundImage: `url(${slide.backgroundImage})` } : {}}
                 >
@@ -473,8 +481,17 @@ function HeroSliderRenderer({ section, ownsPageHeading = false }: { section: Her
                     {asArray(section.slides).map((_, index) => (
                         <button
                             key={index}
+                            type="button"
                             className={`${styles.sliderDot} ${index === currentSlide ? styles.activeDot : ''}`}
                             onClick={() => setCurrentSlide(index)}
+                            // These carried no text and no label, so the ARIA tree
+                            // read "button, button, button" with nothing to say
+                            // which slide each one went to, and no way to tell
+                            // which was current. Found by reading the tree itself:
+                            // an earlier sweep missed them because the pages it
+                            // measured had no slider on them.
+                            aria-label={`${UI_STRING_DEFAULTS.sliderGoToSlide} ${index + 1}`}
+                            aria-current={index === currentSlide}
                         />
                     ))}
                 </div>
