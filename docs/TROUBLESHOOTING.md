@@ -64,6 +64,22 @@ Docker-internal name, or a `.local` address.
    the optimizable list (`NEXT_PUBLIC_IMAGE_HOSTS`) so `SafeImage` falls back to
    a plain `<img>`.
 
+## The newsletter section shows no sign-up form
+
+It is waiting for somewhere to send the address. Open the section in the manager
+and fill in **Subscribe Endpoint**: your provider's form endpoint (Mailchimp,
+Buttondown and the rest publish one with their embed code), or a path on this
+site such as `/api/subscribe` if you handle it yourself. The form appears as soon
+as that field holds an `http(s)` URL or a path.
+
+Before this was added the form was always shown and submitted nowhere -- it
+called `preventDefault()` and stopped, so a visitor typed their address, pressed
+the button, and nothing happened and nothing was kept. Hiding the form until it
+has a destination is deliberate: it is better than asking someone for an address
+that is discarded. A `javascript:` or `data:` value, or a protocol-relative
+`//host` that would quietly post to another site, is refused and leaves the form
+hidden.
+
 ## An image is refused only at one size or quality
 
 `images.qualities` in `next.config.ts` lists the only `quality` values the

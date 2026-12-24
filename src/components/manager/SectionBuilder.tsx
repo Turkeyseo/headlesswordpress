@@ -774,6 +774,18 @@ function NewsletterEditor({ section, onChange }: { section: CtaNewsletterSection
                 </div>
             </div>
             <div className={styles.field}>
+                <label htmlFor={`${uid}-action-url`}>Subscribe Endpoint</label>
+                <input
+                    id={`${uid}-action-url`} type="text" value={section.actionUrl || ''}
+                    onChange={e => onChange({ actionUrl: e.target.value })}
+                    placeholder="https://your-provider.example/subscribe" />
+                <small className={styles.fieldHint}>
+                    Where the address is sent -- your provider&apos;s form endpoint, or a path on
+                    this site. Leave it empty and the form stays hidden, so nobody is asked for an
+                    address that would go nowhere.
+                </small>
+            </div>
+            <div className={styles.field}>
                 <label htmlFor={`${uid}-background-color`}>Background Color</label>
                 <input
                     id={`${uid}-background-color`} type="color" value={section.backgroundColor || '#1a1a1a'} onChange={e => onChange({ backgroundColor: e.target.value })} />

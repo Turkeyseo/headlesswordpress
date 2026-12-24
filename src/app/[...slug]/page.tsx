@@ -33,6 +33,7 @@ import { isServableShape, readArchivePath } from '@/lib/route-shape';
 import { readLocalPages, publishedOnly } from '@/lib/local-pages';
 import { toPublicConfig } from '@/lib/public-config';
 import { nextArchivePath, decodeCursorSegment } from '@/lib/archive-pagination';
+import { asParsableHtml } from '@/lib/parsable-html';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -387,7 +388,7 @@ export default async function SlugPage({ params }: PageProps) {
                         <h1 className={styles.postTitle} style={{ fontSize: '3rem', fontWeight: 800 }}>{localPage.title}</h1>
                     </header>
                     <div className={`${styles.postContent} prose max-w-none`}>
-                        {parse(localPage.content, gutenbergOptions)}
+                        {parse(asParsableHtml(localPage.content), gutenbergOptions)}
                     </div>
                 </main>
                 <Footer config={config} />

@@ -34,7 +34,7 @@ import {
     asArray,
 } from '@/lib/config-types';
 import { WPPost, WPCategory } from '@/lib/wordpress';
-import { useState, useEffect } from 'react';
+import { useId, useState, useEffect } from 'react';
 import PostGrid from '@/components/ui/PostGrid';
 import styles from './SectionRenderer.module.css';
 import {
@@ -45,6 +45,8 @@ import {
 } from 'lucide-react';
 import { parseVideoEmbed, isPlayableMediaUrl } from '@/lib/video-embed';
 import { usePrefersReducedMotion } from '@/lib/use-reduced-motion';
+import { asParsableHtml } from '@/lib/parsable-html';
+import { readNewsletterAction } from '@/lib/newsletter-action';
 
 const iconMap: Record<string, React.ElementType> = {
     Zap, Shield, Smartphone, Globe, Lock, Server, Database, Cloud, Cpu,
@@ -203,7 +205,7 @@ function ImageTextRenderer({ section }: { section: ImageTextSection }) {
                     <div>
                         <h2 className={styles.imageTextTitle}>{section.title}</h2>
                         <div className={styles.imageTextBody}>
-                            {parse(section.content)}
+                            {parse(asParsableHtml(section.content))}
                         </div>
                         {section.buttonText && section.buttonUrl && (
                             <Link href={section.buttonUrl} className={styles.imageTextButton}>
@@ -224,12 +226,12 @@ function HtmlBlockRenderer({ section }: { section: HtmlBlockSection }) {
             {!section.fullWidth && <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.htmlContent}>
-                    {parse(section.content)}
+                    {parse(asParsableHtml(section.content))}
                 </div>
             </div>}
             {section.fullWidth && (
                 <div className={styles.htmlContent}>
-                    {parse(section.content)}
+                    {parse(asParsableHtml(section.content))}
                 </div>
             )}
         </section>
@@ -508,7 +510,7 @@ function CtaSplitRenderer({ section }: { section: CtaSplitSection }) {
                 <div className={`${styles.ctaSplitGrid} ${section.imagePosition === 'right' ? styles.imageRight : ''}`}>
                     <div className={styles.ctaSplitContent}>
                         <h2 className={styles.ctaSplitTitle}>{section.title}</h2>
-                        <div className={styles.ctaSplitBody}>{parse(section.content)}</div>
+                        <div className={styles.ctaSplitBody}>{parse(asParsableHtml(section.content))}</div>
                         {section.buttonText && section.buttonUrl && (
                             <Link href={section.buttonUrl} className={styles.ctaSplitButton}>
                                 {section.buttonText}
@@ -536,20 +538,35 @@ function CtaSplitRenderer({ section }: { section: CtaSplitSection }) {
 
 // CTA Newsletter Section
 function CtaNewsletterRenderer({ section }: { section: CtaNewsletterSection }) {
+    const uid = useId();
+    const newsletterAction = readNewsletterAction(section.actionUrl);
     return (
         <section className={styles.newsletterSection} style={{ backgroundColor: section.backgroundColor || 'var(--primary)' }}>
             <div className={styles.container}>
                 <div className={styles.newsletterContent}>
                     <h2 className={styles.newsletterTitle}>{section.title}</h2>
                     {section.subtitle && <p className={styles.newsletterSubtitle}>{section.subtitle}</p>}
-                    <form className={styles.newsletterForm} onSubmit={(e) => e.preventDefault()}>
+                    {/* Only rendered with somewhere to post it. This form used to
+                        call preventDefault() and stop there, so a visitor's address
+                        went nowhere and they were told nothing -- a form that
+                        quietly discards what it collects is worse than no form. */}
+                    {newsletterAction && (
+                    <form className={styles.newsletterForm} action={newsletterAction} method="post">
+                        <label htmlFor={`${uid}-newsletter-email`} className={styles.srOnly}>
+                            {section.placeholder || 'Enter your email'}
+                        </label>
                         <input
+                            id={`${uid}-newsletter-email`}
+                            name="email"
                             type="email"
+                            required
+                            autoComplete="email"
                             placeholder={section.placeholder || 'Enter your email'}
                             className={styles.newsletterInput}
                         />
                         <button type="submit" className={styles.newsletterButton}>{section.buttonText || 'Subscribe'}</button>
                     </form>
+                    )}
                 </div>
             </div>
         </section>
@@ -851,7 +868,7 @@ function RichTextRenderer({ section }: { section: RichTextSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.richTextContent}>
-                    {parse(section.content)}
+                    {parse(asParsableHtml(section.content))}
                 </div>
             </div>
         </section>

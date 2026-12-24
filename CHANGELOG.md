@@ -10,6 +10,27 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A missing optional text field no longer takes the whole site down. The section
+  renderers hand configured HTML straight to `html-react-parser`, which throws
+  "First argument must be a string" on anything else -- and because this happens
+  during render, one absent key ends the page. Measured: a homepage carrying a
+  `cta-split` section whose `content` key was absent failed the production build
+  outright, naming neither the section nor the field. All five call sites, and the
+  local-page body, now treat a non-string as empty. The manager cannot produce
+  this -- every section type it creates is seeded with content -- so this guards a
+  hand-edited, upgraded or restored `site-config.json`, which the docs invite.
+- The newsletter section no longer collects addresses and throws them away. Its
+  form called `preventDefault()` and did nothing else: no endpoint in the config,
+  no handler in the app, so a visitor typed an address, pressed the button, and
+  nothing happened and nothing was kept. Sections now take a **Subscribe
+  Endpoint** -- a provider's form endpoint or a path on this site -- and post to
+  it; with none set the form is not rendered at all, which is better than asking
+  for an address that goes nowhere. `javascript:`, `data:` and protocol-relative
+  values are refused.
+- The newsletter email field had a placeholder and no label, like the comment
+  fields before it; it now carries a visually hidden one (WCAG 3.3.2).
+
+
 - Slides that are not showing are hidden from everyone, not just from the eye.
   They were faded out with opacity alone, so they stayed in the accessibility
   tree and in the tab order: measured before the fix, Tab walked into the buttons

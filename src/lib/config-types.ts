@@ -179,6 +179,8 @@ export interface CtaNewsletterSection {
     subtitle?: string;
     placeholder: string;
     buttonText: string;
+    /** Where the address is posted. With none, the form is not rendered at all. */
+    actionUrl?: string;
     backgroundColor?: string;
 }
 
