@@ -78,8 +78,11 @@ describe('optimizable image hosts are frozen for the process', () => {
             const hosts = getOptimizableImageHosts();
             // Gravatar serves the author avatars; Photon is what WordPress
             // rewrites attachment URLs to when Site Accelerator is on.
-            assert.ok(hosts.includes('secure.gravatar.com'));
-            assert.ok(hosts.includes('i0.wp.com'));
+            // Compared whole, not searched for: these are exact entries in a list of
+            // hostnames, and an entry that merely contained one of these names
+            // (`secure.gravatar.com.evil.test`) must not satisfy the test.
+            assert.ok(hosts.some((h) => h === 'secure.gravatar.com'));
+            assert.ok(hosts.some((h) => h === 'i0.wp.com'));
         });
         resetOptimizableImageHostsCache();
         withHost(originalUrl, () => {});

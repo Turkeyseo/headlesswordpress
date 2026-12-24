@@ -175,6 +175,21 @@ The summary line says "alerts not introduced by this pull request might have bee
 detected because the code changes were too large", which is the case here: the
 branch carries many commits and the last two in that list predate all of them.
 
+**Update.** The four alerts in test files were not dismissed; the assertions were
+rewritten so the pattern is gone, and the tests are stronger for it. They had
+asked `decoded.includes(pageUrl)` and `hosts.includes('secure.gravatar.com')` --
+substring questions where the test meant exact ones. The share-link test now
+parses each link and compares whole tokens, so a near-miss like
+`https://example.com/a-post-evil` no longer satisfies "carries our page" (it did
+before), and the host test compares list entries whole, so
+`secure.gravatar.com.evil.test` could not satisfy it either. Two guard tests pin
+both. Alerts that come back on these files would therefore be about something new.
+
+The two remaining alerts stand as described above: the SHA-256 branch is a
+self-removing upgrade path that cannot be deleted without locking out existing
+installs, and the request in wordpress.ts runs behind getSafeWordPressBaseUrl on
+every path.
+
 ### About the open CodeQL alert
 ### About the open CodeQL alert
 
