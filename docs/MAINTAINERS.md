@@ -57,7 +57,7 @@ still applied rather than silently skipped.
 `wordpress` `headless-wordpress` `headless-cms` `nextjs` `react` `typescript`
 `wpgraphql` `graphql` `jamstack` `tailwindcss` `seo` `cms` `blog` `starter`
 `boilerplate` `app-router` `react-server-components` `nextjs-starter`
-`wordpress-nextjs` `website-builder`
+`headless` `website-builder`
 
 Re-run the script after changing them so the file stays the source of truth.
 
