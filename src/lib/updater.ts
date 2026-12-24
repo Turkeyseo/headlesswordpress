@@ -6,6 +6,20 @@ const VERSION_FILE = path.join(process.cwd(), 'version.json');
 const CONFIG_FILE = path.join(process.cwd(), 'site-config.json');
 const BACKUP_DIR = path.join(process.cwd(), '.update-backup');
 
+/**
+ * How long to wait on GitHub before giving up.
+ *
+ * Both calls below are made from the manager's update panel, inside a
+ * Promise.all with three local checks, so a request that never answers leaves
+ * the panel spinning and hides the other three results with it. A self-hosted
+ * install whose egress is firewalled -- common, and this project is built to be
+ * self-hosted -- reaches exactly that state. The catch blocks already turn a
+ * failure into the message the panel displays, so aborting is enough.
+ *
+ * Matches the WordPress fetches, which take WORDPRESS_TIMEOUT_MS the same way.
+ */
+const GITHUB_REQUEST_TIMEOUT_MS = Number(process.env.GITHUB_TIMEOUT_MS || 15000);
+
 // Critical files that must be preserved during updates
 const PRESERVED_FILES = [
     'site-config.json',
@@ -183,6 +197,7 @@ export async function checkForUpdates(): Promise<UpdateCheckResult> {
                 'Accept': 'application/vnd.github.v3+json',
                 'User-Agent': 'Headless-WordPress-Updater'
             },
+            signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
             next: { revalidate: 0 }
         });
 
@@ -680,7 +695,8 @@ export async function getReleaseNotes(): Promise<{ notes: string; version: strin
             headers: {
                 'Accept': 'application/vnd.github.v3+json',
                 'User-Agent': 'Headless-WordPress-Updater'
-            }
+            },
+            signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS)
         });
 
         if (!response.ok) return null;

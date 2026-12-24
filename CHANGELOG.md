@@ -10,6 +10,13 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The two GitHub requests in the updater had no timeout. They run inside the
+  dashboard's `Promise.all` with three local checks, so an install whose egress
+  is firewalled left the update panel spinning with the version, backup state and
+  preflight results hidden behind it. Both now abort after
+  `GITHUB_TIMEOUT_MS` (15s by default), the way the WordPress fetches already do.
+
+
 - Rollback could report that it had completed while restoring nothing. Any entry
   in `.update-backup` counted as a backup, and a name starting with a letter
   sorts above an ISO timestamp, so a file left in that directory was taken as the

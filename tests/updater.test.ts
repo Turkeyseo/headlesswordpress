@@ -1,5 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import { compareVersions, isCommitId } from '../src/lib/updater.ts';
 
@@ -94,6 +95,26 @@ describe('isCommitId', () => {
             'f'.repeat(41),
         ]) {
             assert.equal(isCommitId(value), false, JSON.stringify(value));
+        }
+    });
+});
+
+describe('GitHub requests', () => {
+    test('every fetch in the updater carries a timeout', () => {
+        // Both calls run inside the dashboard's Promise.all with three local
+        // checks, so one request that never answers leaves the update panel
+        // spinning and hides the other three results with it. A self-hosted
+        // install with firewalled egress reaches exactly that state, and the
+        // catch blocks already render an abort as the message the panel shows.
+        const source = readFileSync('src/lib/updater.ts', 'utf8');
+        const fetches = source.match(/await fetch\([\s\S]*?\n        \}\);/g) ?? [];
+        assert.ok(fetches.length >= 2, `expected the GitHub fetches, saw ${fetches.length}`);
+        for (const call of fetches) {
+            assert.match(
+                call,
+                /signal:\s*AbortSignal\.timeout\(/,
+                `a fetch in updater.ts has no timeout:\n${call}`,
+            );
         }
     });
 });

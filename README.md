@@ -135,6 +135,7 @@ locally; the wizard can configure the site instead.
 | `NEXT_PUBLIC_IMAGE_HOSTS` | Extra image hosts for the Next.js optimizer, comma-separated. Your WordPress host, its subdomains and Gravatar are allowed automatically. |
 | `SERVER_ACTION_ORIGINS` | Allowed Server Action origins. Omit to keep Next.js's secure same-origin default. Only needed behind a Host-rewriting proxy. |
 | `WORDPRESS_TIMEOUT_MS` | Request timeout for WordPress calls. Default `15000`. |
+| `GITHUB_TIMEOUT_MS` | Request timeout for the update check against the GitHub API. Default `15000`. |
 | `ALLOW_PRIVATE_WORDPRESS_URL` | Development only — permits a `localhost`/private-IP WordPress. Ignored in production, where the SSRF guard always applies. |
 
 ### Revalidating on publish
