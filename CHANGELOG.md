@@ -10,6 +10,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A relative image URL from WordPress was resolved against the front end instead
+  of WordPress. WPGraphQL does not promise an absolute `sourceUrl`, and a
+  root-relative one is valid for `next/image` -- which is the trap, because it
+  resolves against this app's origin. Measured with a mock returning
+  `/wp-content/uploads/goreli.jpg`: the page requested
+  `/_next/image?url=%2Fwp-content%2Fuploads%2Fgoreli.jpg` and got 404, while the
+  same path on the WordPress origin answered 200. The same value reached
+  `og:image` and the JSON-LD `image`, so crawlers and social previews were given
+  a URL that does not exist. Featured images are now resolved against the
+  WordPress origin in `normalisePost`/`normalisePage`, so every consumer gets an
+  absolute URL.
+
+
 - An unreachable WordPress made `sitemap.xml` tell Google the site had shrunk to
   its homepage. Every content type is fetched with `Promise.allSettled`, so a
   total outage was logged four times and then served as HTTP 200 with a single

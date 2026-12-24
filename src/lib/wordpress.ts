@@ -1,4 +1,5 @@
 import { GraphQLClient, gql } from 'graphql-request';
+import { absolutiseImageNode } from './image-url.ts';
 import { assertSafeWordPressUrlAllowingLocal } from './url-guard.ts';
 
 // Shape of a graphql-request ClientError carrying GraphQL errors in its response.
@@ -468,7 +469,7 @@ export const getPosts = async (
     // Same boundary as getPostBySlug: nullable GraphQL fields meeting non-null
     // declared types. A list is where a single bad record does the most damage,
     // since it takes the whole listing page with it.
-    posts: data.posts.nodes.map((p) => normalisePost(p)).filter((p): p is WPPost => p !== null),
+    posts: data.posts.nodes.map((p) => normalisePost(p, wpUrl)).filter((p): p is WPPost => p !== null),
     pageInfo: data.posts.pageInfo,
   };
 };
@@ -520,7 +521,11 @@ export const getTags = async (wpUrl: string): Promise<WPTag[]> => {
 const str = (value: unknown): string => (typeof value === 'string' ? value : '');
 
 /** Exported for tests; the fetchers below are the only production callers. */
-export function normalisePost<T extends Partial<WPPost> | null | undefined>(post: T): WPPost | null {
+export function normalisePost<T extends Partial<WPPost> | null | undefined>(
+    post: T,
+    /** WordPress origin, so a relative sourceUrl resolves there and not against this app. */
+    base?: string,
+): WPPost | null {
     if (!post) return null;
     const node = <N,>(wrapper: { node?: N | null } | null | undefined) =>
         wrapper && wrapper.node ? { node: wrapper.node } : undefined;
@@ -533,13 +538,17 @@ export function normalisePost<T extends Partial<WPPost> | null | undefined>(post
         date: str(post.date),
         excerpt: str(post.excerpt),
         content: str(post.content),
-        featuredImage: node(post.featuredImage),
+        featuredImage: absolutiseImageNode(node(post.featuredImage), base),
         author: node(post.author),
     } as WPPost;
 }
 
 /** Exported for tests; the fetchers below are the only production callers. */
-export function normalisePage<T extends Partial<WPPage> | null | undefined>(page: T): WPPage | null {
+export function normalisePage<T extends Partial<WPPage> | null | undefined>(
+    page: T,
+    /** WordPress origin, as for normalisePost. */
+    base?: string,
+): WPPage | null {
     if (!page) return null;
     return {
         ...page,
@@ -548,10 +557,12 @@ export function normalisePage<T extends Partial<WPPage> | null | undefined>(page
         title: str(page.title),
         slug: str(page.slug),
         content: str(page.content),
-        featuredImage:
+        featuredImage: absolutiseImageNode(
             page.featuredImage && page.featuredImage.node
                 ? { node: page.featuredImage.node }
                 : undefined,
+            base,
+        ),
     } as WPPage;
 }
 
@@ -567,7 +578,7 @@ export const getPostBySlug = async (wpUrl: string, slug: string): Promise<WPPost
     }
   `;
   const data = await client.request<{ post: WPPost | null }>(query, { slug });
-  return normalisePost(data.post);
+  return normalisePost(data.post, wpUrl);
 };
 
 // Fetch categories
@@ -627,7 +638,7 @@ export const getPages = async (
     };
   }>(query, { first: options.first ?? 100, after: options.after });
   return {
-    pages: data.pages.nodes.map((p) => normalisePage(p)).filter((p): p is WPPage => p !== null),
+    pages: data.pages.nodes.map((p) => normalisePage(p, wpUrl)).filter((p): p is WPPage => p !== null),
     pageInfo: data.pages.pageInfo,
   };
 };
@@ -693,7 +704,7 @@ export const getPageBySlug = async (wpUrl: string, slug: string): Promise<WPPage
     }
   `;
   const data = await client.request<{ page: WPPage | null }>(query, { slug });
-  return normalisePage(data.page);
+  return normalisePage(data.page, wpUrl);
 };
 
 // Fetch menus
@@ -760,7 +771,7 @@ export const getRelatedPosts = async (
     notIn: [postId],
     first: limit,
   });
-  return data.posts.nodes.map((p) => normalisePost(p)).filter((p): p is WPPost => p !== null);
+  return data.posts.nodes.map((p) => normalisePost(p, wpUrl)).filter((p): p is WPPost => p !== null);
 };
 
 // Get total counts for dashboard using REST API Headers (much faster and accurate)
