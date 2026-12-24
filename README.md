@@ -232,6 +232,19 @@ records localhost. If you deploy with `npm ci && npm run build && npm start`,
 the variable has to be in the environment of the `build` step too, not only in
 the service definition that runs `start`.
 
+### SEO plugin metadata
+
+If Yoast or Rank Math is installed in WordPress together with its WPGraphQL
+addon, the `seo` field it publishes is read for every post and preferred over the
+post's own title and excerpt: the page title, the meta description and the Open
+Graph title, description and image all come from the plugin when it supplies
+them, and fall back to the post when it does not. Measured against a production
+build with that field populated.
+
+The manager's **SEO Provider Plugin** setting records which plugin you run. It
+does not switch anything: the field is read the same way whichever addon
+publishes it.
+
 ### Archive URLs
 
 The manager's SEO settings carry a base for each archive type, used verbatim in

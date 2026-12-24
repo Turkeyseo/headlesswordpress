@@ -1985,7 +1985,7 @@ export default function DashboardClient() {
                                         <div style={{ background: '#a4286a', color: 'white', padding: '0.6rem', borderRadius: '6px', fontWeight: 'bold' }}>SEO</div>
                                         <div>
                                             <h4 style={{ fontWeight: 600, fontSize: '1rem', margin: 0 }}>Advanced SEO</h4>
-                                            <p style={{ fontSize: '0.85rem', color: 'var(--manager-muted)', margin: '0.25rem 0 0 0' }}>Yoast SEO or RankMath integration.</p>
+                                            <p style={{ fontSize: '0.85rem', color: 'var(--manager-muted)', margin: '0.25rem 0 0 0' }}>Reads the metadata your SEO plugin publishes through WPGraphQL.</p>
                                         </div>
                                     </div>
                                     <label className={styles.switch}>
@@ -2030,9 +2030,9 @@ export default function DashboardClient() {
                                             >
                                                 <option value="default">Default / None</option>
                                                 <option value="yoast">Yoast SEO</option>
-                                                <option value="rankmath">Rank Math (Recommended)</option>
+                                                <option value="rankmath">Rank Math</option>
                                             </select>
-                                            <p className="hint" style={{ marginTop: '0.5rem' }}>Select which plugin handles your metadata in WordPress.</p>
+                                            <p className="hint" style={{ marginTop: '0.5rem' }}>A note of which plugin you run. Titles, descriptions and Open Graph tags are read from the `seo` field whichever it is, so this does not change what the site serves -- if those fields arrive, they are already preferred over the post title and excerpt.</p>
                                         </div>
                                     </div>
                                 )}
