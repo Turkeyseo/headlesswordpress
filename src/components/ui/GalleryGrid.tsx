@@ -4,6 +4,12 @@ import React from 'react';
 import ImageWithLightbox from './ImageWithLightbox';
 
 export interface GalleryImage {
+    /**
+     * Set when `next/image` must not be used for this image — an unlisted host
+     * or a src it cannot parse. Decided server-side, where the configured image
+     * hosts are known.
+     */
+    unoptimized?: boolean;
     src: string;
     alt: string;
     width: number;
@@ -46,6 +52,7 @@ export default function GalleryGrid({ images, columns = 1 }: GalleryGridProps) {
                 >
                     <ImageWithLightbox
                         src={img.src}
+                        unoptimized={img.unoptimized}
                         alt={img.alt || `Gallery Image ${idx + 1}`}
                         width={img.width || 800}
                         height={img.height || 600}

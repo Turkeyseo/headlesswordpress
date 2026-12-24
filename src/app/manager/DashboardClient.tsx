@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useId } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -32,7 +32,7 @@ import {
     MessageSquare,
     Puzzle,
 } from 'lucide-react';
-import { getConfig, updateSettings, logout, updateAdminCredentials, revalidateContent, analyzeWPSite, checkForAppUpdates, getAppVersion, performAppUpdate, rollbackAppUpdate, getUpdatePreflightCheck, hasUpdateBackup } from '@/lib/actions';
+import { getConfig, getAdminUsername, updateSettings, logout, updateAdminCredentials, revalidateContent, analyzeWPSite, checkForAppUpdates, getAppVersion, performAppUpdate, rollbackAppUpdate, getUpdatePreflightCheck, hasUpdateBackup } from '@/lib/actions';
 import { SiteConfig, MenuItem as MenuItemType, HomepageSection, ThemeColors, AdSlot } from '@/lib/config-types';
 import { WPCategory } from '@/lib/wordpress';
 import { supportedLanguages } from '@/lib/languages';
@@ -40,6 +40,7 @@ import SectionBuilder from '@/components/manager/SectionBuilder';
 import PagesManager from '@/components/manager/PagesManager';
 import HelpDocumentation from '@/components/manager/HelpDocumentation';
 import styles from './manager.module.css';
+import { UI_STRING_DEFAULTS, UI_STRING_LABELS, getUiStrings, type UiStrings } from '@/lib/ui-strings';
 
 type Tab = 'dashboard' | 'general' | 'homepage' | 'pages' | 'menus' | 'theme' | 'languages' | 'ads' | 'updates' | 'security' | 'help' | 'integrations';
 
@@ -69,15 +70,27 @@ const defaultAdSlots: AdSlot[] = [
 ];
 
 export default function DashboardClient() {
+    const uid = useId();
     const router = useRouter();
     const [activeTab, setActiveTab] = useState<Tab>('dashboard');
     const [config, setConfig] = useState<SiteConfig | null>(null);
     const [categories, setCategories] = useState<WPCategory[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    /**
+     * The WordPress stats panel, tracked apart from `isLoading`: it is the only
+     * part of this page that needs WordPress, and it used to hold the entire
+     * manager behind its request timeout.
+     */
+    const [statsState, setStatsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
     const [isSaving, setIsSaving] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const [isClearingCache, setIsClearingCache] = useState(false);
-    const [showToast, setShowToast] = useState(false);
+    // A toast that can also say no. `updateSettings` reports a refusal by
+    // returning { success: false }, not by throwing, so a boolean "show the
+    // success toast" flag could never represent a failed save -- and did not:
+    // with the config file made unwritable, the manager still answered
+    // "Changes saved successfully!".
+    const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
     const [stats, setStats] = useState({ posts: 0, pages: 0, categories: 0 });
 
     // Update system states
@@ -108,15 +121,16 @@ export default function DashboardClient() {
     // Form states
     const [siteName, setSiteName] = useState('');
     const [logoUrl, setLogoUrl] = useState('');
+    // These three were readable by the front end and settable by the server
+    // action, but no screen offered them, so changing them meant hand-editing
+    // site-config.json -- the file the docs tell operators to keep out of
+    // version control.
+    const [footerText, setFooterText] = useState('');
+    const [homeTemplate, setHomeTemplate] = useState<'grid' | 'list' | 'magazine'>('grid');
+    const [homeCategory, setHomeCategory] = useState(0);
     const [colors, setColors] = useState<ThemeColors | undefined>(undefined);
     const [headerCta, setHeaderCta] = useState<{ text: string; url: string } | undefined>(undefined);
     const [gaId, setGaId] = useState('');
-
-    // ... (diğer state'ler aynı kalıyor)
-
-    // loadConfig içindeki checkUpdates çağrısı aynı kalabilir ama checkUpdates fonksiyonunun kendisini aşağıda güncelleyeceğiz.
-
-    // ... (loadConfig ve handleSync fonksiyonları)
 
     const checkUpdates = useCallback(async () => {
         setUpdateInfo(prev => ({ ...prev, isChecking: true, error: undefined }));
@@ -225,7 +239,6 @@ export default function DashboardClient() {
     const [seo, setSeo] = useState({
         homepageTitle: '',
         homepageDescription: '',
-        urlStructure: 'category-slug',
         categoryBase: 'category',
         tagBase: 'tag'
     });
@@ -233,41 +246,34 @@ export default function DashboardClient() {
     const [postSettings, setPostSettings] = useState({
         relatedPosts: { enabled: true, title: 'Related Posts', count: 3 }
     });
-    const [uiStrings, setUiStrings] = useState({
-        readMore: 'Read More',
-        relatedPosts: 'Related Posts',
-        latestPosts: 'Latest Posts',
-        categories: 'Categories',
-        tags: 'Tags',
-        share: 'Share',
-        search: 'Search',
-        searchPlaceholder: 'Search posts...',
-        noResults: 'No results found',
-        loadMore: 'Load More',
-        readingTime: 'min read',
-        author: 'Author'
-    });
+    const [uiStrings, setUiStrings] = useState<UiStrings>({ ...UI_STRING_DEFAULTS });
 
     const loadConfig = useCallback(async () => {
-        setIsLoading(true);
+        // No `setIsLoading(true)` here: the state already starts true and this
+        // runs only from the mount effect below, so setting it again was both
+        // redundant and a synchronous setState inside an effect.
+        // Declared out here so the WordPress call after the `finally` can see it.
+        let cfg: SiteConfig | undefined;
         try {
-            const cfg = await getConfig();
+            cfg = await getConfig();
             setConfig(cfg);
             setSiteName(cfg.siteName);
             setLogoUrl(cfg.logoUrl);
             setColors(cfg.colors);
             setLanguage(cfg.language);
+            setFooterText(cfg.footerText || '');
+            setHomeTemplate(cfg.homeTemplate || 'grid');
+            setHomeCategory(cfg.homeCategory || 0);
             setGaId(cfg.gaId || '');
             setAds(cfg.ads || defaultAdSlots);
             setPrimaryMenu(cfg.menus.primary || []);
             setFooterMenu(cfg.menus.footer || []);
             setHomepageSections(cfg.homepageSections || []);
-            setTopBar(cfg.topBar || { enabled: true, statusText: '✨ New features available!', statusLinkText: 'Learn More', statusLinkUrl: '/about' });
+            setTopBar(cfg.topBar || { enabled: true, statusText: '', statusLinkText: '', statusLinkUrl: '' });
             setSocialLinks(cfg.socialLinks || []);
             setSeo({
                 homepageTitle: cfg.seo?.homepageTitle || '',
                 homepageDescription: cfg.seo?.homepageDescription || '',
-                urlStructure: cfg.seo?.urlStructure || '/%postname%/',
                 categoryBase: cfg.seo?.categoryBase || 'category',
                 tagBase: cfg.seo?.tagBase || 'tag'
             });
@@ -285,41 +291,53 @@ export default function DashboardClient() {
             });
             setHeaderCta(cfg.headerCta);
             if (cfg.uiStrings) {
-                setUiStrings({
-                    readMore: cfg.uiStrings.readMore || 'Read More',
-                    relatedPosts: cfg.uiStrings.relatedPosts || 'Related Posts',
-                    latestPosts: cfg.uiStrings.latestPosts || 'Latest Posts',
-                    categories: cfg.uiStrings.categories || 'Categories',
-                    tags: cfg.uiStrings.tags || 'Tags',
-                    share: cfg.uiStrings.share || 'Share',
-                    search: cfg.uiStrings.search || 'Search',
-                    searchPlaceholder: cfg.uiStrings.searchPlaceholder || 'Search posts...',
-                    noResults: cfg.uiStrings.noResults || 'No results found',
-                    loadMore: cfg.uiStrings.loadMore || 'Load More',
-                    readingTime: cfg.uiStrings.readingTime || 'min read',
-                    author: cfg.uiStrings.author || 'Author'
-                });
-            }
-
-            // Fetch site stats if URL is configured
-            if (cfg.wordpressUrl) {
-                const results = await analyzeWPSite(cfg.wordpressUrl);
-                if (results.success) {
-                    setStats(results.counts);
-                    setCategories(results.categories);
+                    // Merge over the defaults rather than listing each key: the tab
+                    // used to name them one by one and fell behind the defaults.
+                    setUiStrings(getUiStrings(cfg));
                 }
-            }
 
             // Check for updates
             checkUpdates();
         } catch (error) {
             console.error('Failed to load config:', error);
         } finally {
+            // The whole manager used to wait for the WordPress round trip below
+            // before anything was painted. With WordPress unreachable that is the
+            // full request timeout -- measured at over 8 seconds of a bare
+            // spinner with no text on the page at all -- and the manager is where
+            // an operator goes to FIX the WordPress URL. The config above comes
+            // off local disk, so the interface can be useful immediately.
             setIsLoading(false);
+        }
+
+        // Site stats, separately: this one talks to WordPress, so it gets its own
+        // state and cannot hold the interface up.
+        if (cfg?.wordpressUrl) {
+            setStatsState('loading');
+            try {
+                const results = await analyzeWPSite(cfg.wordpressUrl);
+                if (results.success) {
+                    setStats(results.counts);
+                    setCategories(results.categories);
+                    setStatsState('ready');
+                } else {
+                    setStatsState('error');
+                }
+            } catch (error) {
+                console.error('Failed to read site stats:', error);
+                setStatsState('error');
+            }
         }
     }, [checkUpdates]);
 
     useEffect(() => {
+        // The rule guards against synchronous setState in an effect cascading
+        // into extra renders. Nothing here is synchronous: `loadConfig` awaits
+        // the config before it touches any state, and it is called only on
+        // mount. Restructuring to satisfy the analyser would mean hiding the
+        // call behind a microtask, which changes nothing about the renders and
+        // makes the intent harder to read.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         loadConfig();
     }, [loadConfig]);
 
@@ -333,8 +351,15 @@ export default function DashboardClient() {
                 if (results.success) {
                     setStats(results.counts);
                     setCategories(results.categories);
-                    setShowToast(true);
-                    setTimeout(() => setShowToast(false), 3000);
+                    setToast({ type: 'success', text: 'Synced with WordPress.' });
+                    setTimeout(() => setToast(null), 3000);
+                } else {
+                    // A failed sync showed nothing at all: the button stopped
+                    // spinning and the numbers stayed as they were.
+                    setToast({
+                        type: 'error',
+                        text: results.message || 'Could not reach WordPress.',
+                    });
                 }
             }
         } catch (error) {
@@ -347,11 +372,16 @@ export default function DashboardClient() {
     const handleClearCache = async () => {
         setIsClearingCache(true);
         try {
-            await revalidateContent();
-            setShowToast(true);
-            setTimeout(() => setShowToast(false), 3000);
+            const result = await revalidateContent();
+            if (result.success) {
+                setToast({ type: 'success', text: result.message || 'Cache cleared.' });
+                setTimeout(() => setToast(null), 3000);
+            } else {
+                setToast({ type: 'error', text: result.message || 'Could not clear the cache.' });
+            }
         } catch (error) {
             console.error('Failed to clear cache:', error);
+            setToast({ type: 'error', text: 'Could not clear the cache.' });
         } finally {
             setIsClearingCache(false);
         }
@@ -359,12 +389,16 @@ export default function DashboardClient() {
 
     const handleSave = async () => {
         setIsSaving(true);
+        setToast(null);
         try {
-            await updateSettings({
+            const result = await updateSettings({
                 siteName,
                 logoUrl,
                 ...(colors && { colors }),
                 language,
+                footerText,
+                homeTemplate,
+                homeCategory,
                 gaId: gaId || undefined,
                 homepageSections,
                 ads,
@@ -374,7 +408,6 @@ export default function DashboardClient() {
                 seo: {
                     homepageTitle: seo.homepageTitle,
                     homepageDescription: seo.homepageDescription,
-                    urlStructure: seo.urlStructure,
                     categoryBase: seo.categoryBase,
                     tagBase: seo.tagBase,
                 },
@@ -386,10 +419,27 @@ export default function DashboardClient() {
                     footer: footerMenu,
                 },
             });
-            setShowToast(true);
-            setTimeout(() => setShowToast(false), 3000);
+
+            if (result.success) {
+                setToast({ type: 'success', text: result.message || 'Changes saved successfully!' });
+                setTimeout(() => setToast(null), 3000);
+            } else {
+                // Stays until the next attempt: an operator who looked away
+                // should not come back to a screen that looks like it worked.
+                setToast({
+                    type: 'error',
+                    text: result.message || 'Could not save. Your changes are not stored.',
+                });
+            }
         } catch (error) {
             console.error('Save failed:', error);
+            setToast({
+                type: 'error',
+                text:
+                    error instanceof Error
+                        ? `Could not save: ${error.message}`
+                        : 'Could not save. Your changes are not stored.',
+            });
         } finally {
             setIsSaving(false);
         }
@@ -486,7 +536,14 @@ export default function DashboardClient() {
     }
 
     return (
-        <div className={styles.managerPage}>
+        // lang="en" because every label in this chrome is a hardcoded English
+        // string. The document language comes from the site's own config, so on
+        // a Turkish site the browser applied Turkish casing to English words and
+        // `text-transform: uppercase` rendered "CATEGORIES" as "CATEGORİES" and
+        // "ACTIONS" as "ACTİONS" -- correct for Turkish, wrong for these words.
+        // Setting it here rather than on each label covers the twenty-seven that
+        // exist and any added later.
+        <div className={styles.managerPage} lang="en">
             {/* Sidebar */}
             <aside className={styles.sidebar}>
                 <div className={styles.sidebarHeader}>
@@ -502,13 +559,24 @@ export default function DashboardClient() {
                 <nav className={styles.nav}>
                     <ul className={styles.navList}>
                         {tabs.map((tab) => (
-                            <li
-                                key={tab.id}
-                                className={`${styles.navItem} ${activeTab === tab.id ? styles.active : ''}`}
-                                onClick={() => setActiveTab(tab.id)}
-                            >
-                                <tab.icon size={18} />
-                                {tab.label}
+                            /* A button, not a clickable <li>. Measured before this
+                               change: 25 presses of Tab cycled through the whole
+                               manager -- View Site, the sync and cache buttons, the
+                               site link -- and never reached a single settings tab,
+                               because the items carried an onClick with no tabindex
+                               and no role. An operator who cannot use a mouse could
+                               not open General, Security or any other tab at all.
+                               aria-current marks the open one for a screen reader. */
+                            <li key={tab.id}>
+                                <button
+                                    type="button"
+                                    className={`${styles.navItem} ${activeTab === tab.id ? styles.active : ''}`}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    aria-current={activeTab === tab.id ? 'page' : undefined}
+                                >
+                                    <tab.icon size={18} />
+                                    {tab.label}
+                                </button>
                             </li>
                         ))}
                     </ul>
@@ -562,6 +630,19 @@ export default function DashboardClient() {
                                 </div>
                             )}
 
+                            {/* Says what the numbers below are doing. They used to sit at zero while
+                                WordPress was being waited on, and stay at zero if it never answered,
+                                with nothing to tell the two apart. */}
+                            {statsState !== 'ready' && (
+                                <p className={styles.statsNotice}>
+                                    {statsState === 'loading'
+                                        ? 'Reading counts from WordPress...'
+                                        : statsState === 'error'
+                                          ? 'WordPress did not answer, so these counts are not available. The rest of the manager works; check the WordPress URL under General.'
+                                          : 'No WordPress URL is configured yet, so there are no counts to show.'}
+                                </p>
+                            )}
+                            
                             <div className={styles.statsGrid}>
                                 <div className={styles.statCard}>
                                     <div className={styles.statIcon}>
@@ -628,7 +709,7 @@ export default function DashboardClient() {
                                         <div style={{ background: 'var(--manager-bg)', padding: '1rem', borderRadius: '6px', border: '1px solid var(--manager-border)' }}>
                                             <div style={{ fontSize: '0.75rem', color: 'var(--manager-muted)', marginBottom: '0.25rem' }}>WordPress URL</div>
                                             <div style={{ fontWeight: 500, wordBreak: 'break-all' }}>
-                                                <a href={config?.wordpressUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent)', textDecoration: 'none' }}>
+                                                <a href={config?.wordpressUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent-text)', textDecoration: 'none' }}>
                                                     {config?.wordpressUrl || 'Not configured'}
                                                 </a>
                                             </div>
@@ -664,8 +745,9 @@ export default function DashboardClient() {
                                 <div className={styles.sectionContent}>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Site Name</label>
+                                            <label className="label" htmlFor={`${uid}-site-name`}>Site Name</label>
                                             <input
+                                                id={`${uid}-site-name`}
                                                 type="text"
                                                 className="input"
                                                 value={siteName}
@@ -674,7 +756,50 @@ export default function DashboardClient() {
                                             />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Logo</label>
+                                            <label className="label" htmlFor="footerText">Footer Text</label>
+                                            <input
+                                                id="footerText"
+                                                type="text"
+                                                className="input"
+                                                value={footerText}
+                                                onChange={(e) => setFooterText(e.target.value)}
+                                                placeholder={`\u00a9 ${new Date().getFullYear()} ${siteName || 'My Site'}`}
+                                            />
+                                            <p className={styles.helperText}>Shown in the site footer.</p>
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className="label" htmlFor="homeTemplate">Homepage Layout</label>
+                                            <select
+                                                id="homeTemplate"
+                                                className="input"
+                                                value={homeTemplate}
+                                                onChange={(e) => setHomeTemplate(e.target.value as 'grid' | 'list' | 'magazine')}
+                                            >
+                                                <option value="grid">Grid</option>
+                                                <option value="list">List</option>
+                                                <option value="magazine">Magazine</option>
+                                            </select>
+                                            <p className={styles.helperText}>How the latest posts are arranged on the homepage.</p>
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className="label" htmlFor="homeCategory">Homepage Category</label>
+                                            <select
+                                                id="homeCategory"
+                                                className="input"
+                                                value={homeCategory}
+                                                onChange={(e) => setHomeCategory(parseInt(e.target.value, 10) || 0)}
+                                            >
+                                                <option value={0}>All categories</option>
+                                                {categories.map((category) => (
+                                                    <option key={category.databaseId} value={category.databaseId}>
+                                                        {category.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <p className={styles.helperText}>Limit the homepage to one category, or show every post.</p>
+                                        </div>
+                                        <div className={styles.formGroup}>
+                                            <label className="label" htmlFor={`${uid}-logo`}>Logo</label>
                                             <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                                                 {logoUrl && (
                                                     <div style={{ width: 48, height: 48, flexShrink: 0, position: 'relative', border: '1px solid var(--manager-border)', borderRadius: 6, overflow: 'hidden', background: '#fff' }}>
@@ -683,6 +808,7 @@ export default function DashboardClient() {
                                                 )}
                                                 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                                     <input
+                                                        id={`${uid}-logo`}
                                                         type="file"
                                                         accept="image/*"
                                                         className="input"
@@ -701,6 +827,7 @@ export default function DashboardClient() {
                                                     <input
                                                         type="text"
                                                         className="input"
+                                                        aria-label="Logo URL"
                                                         value={logoUrl}
                                                         onChange={(e) => setLogoUrl(e.target.value)}
                                                         placeholder="Or enter logo URL..."
@@ -745,8 +872,9 @@ export default function DashboardClient() {
                                 <div className={styles.sectionContent}>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Google Analytics ID (G-XXXXXXX)</label>
+                                            <label className="label" htmlFor={`${uid}-google-analytics-id-g-xxxxxxx`}>Google Analytics ID (G-XXXXXXX)</label>
                                             <input
+                                                id={`${uid}-google-analytics-id-g-xxxxxxx`}
                                                 type="text"
                                                 className="input"
                                                 value={gaId}
@@ -781,8 +909,9 @@ export default function DashboardClient() {
                                     {topBar.enabled !== false && (
                                         <div className={styles.formRow}>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Status Text</label>
+                                                <label className="label" htmlFor={`${uid}-status-text`}>Status Text</label>
                                                 <input
+                                                    id={`${uid}-status-text`}
                                                     type="text"
                                                     className="input"
                                                     value={topBar.statusText}
@@ -802,8 +931,9 @@ export default function DashboardClient() {
                                 <div className={styles.sectionContent}>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Button Text</label>
+                                            <label className="label" htmlFor={`${uid}-button-text`}>Button Text</label>
                                             <input
+                                                id={`${uid}-button-text`}
                                                 type="text"
                                                 className="input"
                                                 value={headerCta?.text || ''}
@@ -812,8 +942,9 @@ export default function DashboardClient() {
                                             />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Button URL</label>
+                                            <label className="label" htmlFor={`${uid}-button-url`}>Button URL</label>
                                             <input
+                                                id={`${uid}-button-url`}
                                                 type="text"
                                                 className="input"
                                                 value={headerCta?.url || ''}
@@ -842,8 +973,9 @@ export default function DashboardClient() {
                                     <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', color: 'var(--manager-foreground)' }}>Homepage SEO</h3>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Meta Title</label>
+                                            <label className="label" htmlFor={`${uid}-meta-title`}>Meta Title</label>
                                             <input
+                                                id={`${uid}-meta-title`}
                                                 type="text"
                                                 className="input"
                                                 value={seo.homepageTitle}
@@ -852,8 +984,9 @@ export default function DashboardClient() {
                                             />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Meta Description</label>
+                                            <label className="label" htmlFor={`${uid}-meta-description`}>Meta Description</label>
                                             <textarea
+                                                id={`${uid}-meta-description`}
                                                 className="input"
                                                 value={seo.homepageDescription}
                                                 onChange={(e) => setSeo({ ...seo, homepageDescription: e.target.value })}
@@ -865,80 +998,19 @@ export default function DashboardClient() {
 
                                     <h3 style={{ fontSize: '1rem', fontWeight: 600, marginTop: '1.5rem', marginBottom: '1rem', color: 'var(--manager-foreground)' }}>URL Settings</h3>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Permalink Structure</label>
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                                            {/* Post name */}
-                                            <label
-                                                style={{ display: 'flex', alignItems: 'flex-start', cursor: 'pointer' }}
-                                                onClick={() => setSeo({ ...seo, urlStructure: '/%postname%/' })}
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="urlStructure"
-                                                    checked={seo.urlStructure === '/%postname%/' || seo.urlStructure === 'simple-slug'}
-                                                    readOnly
-                                                    style={{ marginTop: '0.25rem' }}
-                                                />
-                                                <div>
-                                                    <div style={{ fontWeight: 500 }}>Post name</div>
-                                                    <div style={{ fontSize: '0.8rem', color: 'var(--manager-muted)' }}>https://example.com/sample-post/</div>
-                                                </div>
-                                            </label>
-
-                                            {/* Day and name */}
-                                            <label
-                                                style={{ display: 'flex', alignItems: 'flex-start', cursor: 'pointer' }}
-                                                onClick={() => setSeo({ ...seo, urlStructure: '/%year%/%monthnum%/%day%/%postname%/' })}
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="urlStructure"
-                                                    checked={seo.urlStructure === '/%year%/%monthnum%/%day%/%postname%/'}
-                                                    readOnly
-                                                    style={{ marginTop: '0.25rem' }}
-                                                />
-                                                <div>
-                                                    <div style={{ fontWeight: 500 }}>Day and name</div>
-                                                    <div style={{ fontSize: '0.8rem', color: 'var(--manager-muted)' }}>https://example.com/2024/01/03/sample-post/</div>
-                                                </div>
-                                            </label>
-
-                                            {/* Custom */}
-                                            <label
-                                                style={{ display: 'flex', alignItems: 'flex-start', cursor: 'pointer' }}
-                                                onClick={() => {
-                                                    if (!seo.urlStructure.includes('%')) {
-                                                        setSeo({ ...seo, urlStructure: '/blog/%postname%/' });
-                                                    }
-                                                }}
-                                            >
-                                                <input
-                                                    type="radio"
-                                                    name="urlStructure"
-                                                    checked={!['/%postname%/', '/%year%/%monthnum%/%day%/%postname%/', 'simple-slug', 'category-slug'].includes(seo.urlStructure)}
-                                                    readOnly
-                                                    style={{ marginTop: '0.25rem' }}
-                                                />
-                                                <div>
-                                                    <div style={{ fontWeight: 500 }}>Custom Structure</div>
-                                                    <div style={{ fontSize: '0.8rem', color: 'var(--manager-muted)' }}>Enter your custom structure below</div>
-                                                </div>
-                                            </label>
-
-                                            {/* Custom Input */}
-                                            {!['/%postname%/', '/%year%/%monthnum%/%day%/%postname%/', 'simple-slug', 'category-slug'].includes(seo.urlStructure) && (
-                                                <div style={{ paddingLeft: '1.5rem', marginTop: '-0.25rem' }}>
-                                                    <input
-                                                        type="text"
-                                                        className="input"
-                                                        value={seo.urlStructure}
-                                                        onChange={(e) => setSeo({ ...seo, urlStructure: e.target.value })}
-                                                        placeholder="/blog/%postname%/"
-                                                    />
-                                                    <div style={{ fontSize: '0.75rem', color: 'var(--manager-muted)', marginTop: '0.25rem' }}>Available tags: %postname%, %post_id%, %year%, %monthnum%, %day%</div>
-                                                </div>
-                                            )}
-                                        </div>
+                                        {/* The permalink radio group that used to be here offered
+                                            WordPress's structures -- "Post name", "Day and name",
+                                            "Month and name" -- and changed nothing: this app serves a
+                                            post at /<slug> and nothing else, so a date structure
+                                            promised URLs that now correctly 404. Category and tag
+                                            bases below are honoured, so they stayed. */}
+                                        <label className="label">Post URLs</label>
+                                        <p className="hint">
+                                            Posts and pages are served at <code>/your-post-slug</code>.
+                                            This is fixed: WordPress&apos;s dated permalink structures are
+                                            not reproduced here, and a path with any other prefix returns
+                                            404 rather than serving the post twice.
+                                        </p>
                                     </div>
 
                                     {/* Optional Base Settings */}
@@ -946,8 +1018,9 @@ export default function DashboardClient() {
                                         <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--manager-foreground)', marginBottom: '0.75rem' }}>Optional</div>
                                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Category Base</label>
+                                                <label className="label" htmlFor={`${uid}-category-base`}>Category Base</label>
                                                 <input
+                                                    id={`${uid}-category-base`}
                                                     type="text"
                                                     className="input"
                                                     value={seo.categoryBase}
@@ -956,8 +1029,9 @@ export default function DashboardClient() {
                                                 />
                                             </div>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Tag Base</label>
+                                                <label className="label" htmlFor={`${uid}-tag-base`}>Tag Base</label>
                                                 <input
+                                                    id={`${uid}-tag-base`}
                                                     type="text"
                                                     className="input"
                                                     value={seo.tagBase}
@@ -972,8 +1046,9 @@ export default function DashboardClient() {
                                     <h3 style={{ fontSize: '1rem', fontWeight: 600, marginTop: '1.5rem', marginBottom: '1rem', color: 'var(--manager-foreground)' }}>Custom Scripts</h3>
                                     <div className={styles.formRow}>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Head Code (Analytics, GTM etc.)</label>
+                                            <label className="label" htmlFor={`${uid}-head-code-analytics-gtm-etc`}>Head Code (Analytics, GTM etc.)</label>
                                             <textarea
+                                                id={`${uid}-head-code-analytics-gtm-etc`}
                                                 className="input"
                                                 value={codeInjection.head}
                                                 onChange={(e) => setCodeInjection({ ...codeInjection, head: e.target.value })}
@@ -983,8 +1058,9 @@ export default function DashboardClient() {
                                             />
                                         </div>
                                         <div className={styles.formGroup}>
-                                            <label className="label">Body Top Code (NoScript etc.)</label>
+                                            <label className="label" htmlFor={`${uid}-body-top-code-noscript-etc`}>Body Top Code (NoScript etc.)</label>
                                             <textarea
+                                                id={`${uid}-body-top-code-noscript-etc`}
                                                 className="input"
                                                 value={codeInjection.body}
                                                 onChange={(e) => setCodeInjection({ ...codeInjection, body: e.target.value })}
@@ -1015,8 +1091,9 @@ export default function DashboardClient() {
                                     {postSettings.relatedPosts.enabled && (
                                         <div className={styles.formRow}>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Section Title</label>
+                                                <label className="label" htmlFor={`${uid}-section-title`}>Section Title</label>
                                                 <input
+                                                    id={`${uid}-section-title`}
                                                     type="text"
                                                     className="input"
                                                     value={postSettings.relatedPosts.title}
@@ -1024,8 +1101,9 @@ export default function DashboardClient() {
                                                 />
                                             </div>
                                             <div className={styles.formGroup}>
-                                                <label className="label">Post Count</label>
+                                                <label className="label" htmlFor={`${uid}-post-count`}>Post Count</label>
                                                 <select
+                                                    id={`${uid}-post-count`}
                                                     className="input"
                                                     value={postSettings.relatedPosts.count}
                                                     onChange={(e) => setPostSettings({ ...postSettings, relatedPosts: { ...postSettings.relatedPosts, count: parseInt(e.target.value) } })}
@@ -1050,8 +1128,13 @@ export default function DashboardClient() {
                                         {socialLinks.map((link, index) => (
                                             <div key={index} className={styles.menuItem}>
                                                 <div className={styles.menuItemInputs}>
+                                                    {/* No visible label per row -- the dropdown names
+                                                        the platform itself -- so each control carries its
+                                                        own accessible name, numbered, because the rows
+                                                        repeat. */}
                                                     <select
                                                         className="input"
+                                                        aria-label={`Social link ${index + 1} platform`}
                                                         value={link.platform}
                                                         onChange={(e) => {
                                                             const updated = [...socialLinks];
@@ -1069,6 +1152,7 @@ export default function DashboardClient() {
                                                     <input
                                                         type="url"
                                                         className="input"
+                                                        aria-label={`Social link ${index + 1} URL`}
                                                         placeholder="https://..."
                                                         value={link.url}
                                                         onChange={(e) => {
@@ -1136,6 +1220,7 @@ export default function DashboardClient() {
                                                             type="text"
                                                             className="input"
                                                             placeholder="Label"
+                                                            aria-label={`Primary menu item ${index + 1} label`}
                                                             value={item.label}
                                                             onChange={(e) => updateMenuItem(index, 'label', e.target.value)}
                                                         />
@@ -1143,6 +1228,7 @@ export default function DashboardClient() {
                                                             type="text"
                                                             className="input"
                                                             placeholder="URL"
+                                                            aria-label={`Primary menu item ${index + 1} URL`}
                                                             value={item.url}
                                                             onChange={(e) => updateMenuItem(index, 'url', e.target.value)}
                                                         />
@@ -1162,6 +1248,7 @@ export default function DashboardClient() {
                                                                     type="text"
                                                                     className="input"
                                                                     placeholder="Sub Label"
+                                                                    aria-label={`Menu item ${index + 1} sub-item ${cIndex + 1} label`}
                                                                     value={child.label}
                                                                     onChange={(e) => updateSubMenuItem(index, cIndex, 'label', e.target.value)}
                                                                     style={{ fontSize: '0.9rem', padding: '0.4rem 0.75rem' }}
@@ -1170,6 +1257,7 @@ export default function DashboardClient() {
                                                                     type="text"
                                                                     className="input"
                                                                     placeholder="Sub URL"
+                                                                    aria-label={`Menu item ${index + 1} sub-item ${cIndex + 1} URL`}
                                                                     value={child.url}
                                                                     onChange={(e) => updateSubMenuItem(index, cIndex, 'url', e.target.value)}
                                                                     style={{ fontSize: '0.9rem', padding: '0.4rem 0.75rem' }}
@@ -1216,6 +1304,7 @@ export default function DashboardClient() {
                                                         type="text"
                                                         className="input"
                                                         placeholder="Label"
+                                                        aria-label={`Footer menu item ${index + 1} label`}
                                                         value={item.label}
                                                         onChange={(e) => updateFooterMenuItem(index, 'label', e.target.value)}
                                                     />
@@ -1223,6 +1312,7 @@ export default function DashboardClient() {
                                                         type="text"
                                                         className="input"
                                                         placeholder="URL"
+                                                        aria-label={`Footer menu item ${index + 1} URL`}
                                                         value={item.url}
                                                         onChange={(e) => updateFooterMenuItem(index, 'url', e.target.value)}
                                                     />
@@ -1254,17 +1344,29 @@ export default function DashboardClient() {
                                 <div className={styles.formRow} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '1rem' }}>
                                     {(Object.keys(colors) as Array<keyof ThemeColors>).map((key) => (
                                         <div key={key} className={styles.formGroup}>
-                                            <label className="label" style={{ textTransform: 'capitalize' }}>
+                                            {/* Two controls share one label here -- a swatch and the
+                                                hex field -- so the label names the hex field, the one
+                                                an operator types into, and the swatch gets its own
+                                                name. The ids carry the colour key because this is a
+                                                map: a fixed id would repeat eleven times in the DOM. */}
+                                            <label
+                                                className="label"
+                                                style={{ textTransform: 'capitalize' }}
+                                                htmlFor={`${uid}-color-${key}`}
+                                            >
                                                 {key.replace(/([A-Z])/g, ' $1').trim()}
                                             </label>
                                             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
                                                 <input
+                                                    id={`${uid}-swatch-${key}`}
+                                                    aria-label={`${key.replace(/([A-Z])/g, ' $1').trim()} colour picker`}
                                                     type="color"
                                                     value={colors[key] as string}
                                                     onChange={(e) => setColors({ ...colors, [key]: e.target.value })}
                                                     style={{ width: '40px', height: '40px', padding: '0', border: 'none', borderRadius: '4px', cursor: 'pointer' }}
                                                 />
                                                 <input
+                                                    id={`${uid}-color-${key}`}
                                                     type="text"
                                                     className="input"
                                                     value={colors[key] as string}
@@ -1289,8 +1391,9 @@ export default function DashboardClient() {
                             <div className={styles.sectionContent}>
                                 <div className={styles.formRow}>
                                     <div className={styles.formGroup}>
-                                        <label className="label">Site Language (HTML lang attribute & hreflang)</label>
+                                        <label className="label" htmlFor={`${uid}-site-language-html-lang-attribute-hreflang`}>Site Language (HTML lang attribute & hreflang)</label>
                                         <select
+                                            id={`${uid}-site-language-html-lang-attribute-hreflang`}
                                             className="input"
                                             value={language}
                                             onChange={(e) => setLanguage(e.target.value)}
@@ -1318,114 +1421,21 @@ export default function DashboardClient() {
                             </div>
                             <div className={styles.sectionContent}>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem' }}>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Read More</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.readMore}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, readMore: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Related Posts</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.relatedPosts}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, relatedPosts: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Latest Posts</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.latestPosts}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, latestPosts: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Categories</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.categories}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, categories: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Tags</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.tags}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, tags: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Share</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.share}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, share: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Search</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.search}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, search: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Search Placeholder</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.searchPlaceholder}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, searchPlaceholder: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">No Results</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.noResults}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, noResults: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Load More</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.loadMore}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, loadMore: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Reading Time (suffix)</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.readingTime}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, readingTime: e.target.value })}
-                                        />
-                                    </div>
-                                    <div className={styles.formGroup}>
-                                        <label className="label">Author</label>
-                                        <input
-                                            type="text"
-                                            className="input"
-                                            value={uiStrings.author}
-                                            onChange={(e) => setUiStrings({ ...uiStrings, author: e.target.value })}
-                                        />
-                                    </div>
+                                    {(Object.keys(UI_STRING_LABELS) as (keyof UiStrings)[]).map((key) => (
+                                        <div className={styles.formGroup} key={key}>
+                                            <label className="label" htmlFor={`${uid}-ui-${key}`}>
+                                                {UI_STRING_LABELS[key]}
+                                            </label>
+                                            <input
+                                                id={`${uid}-ui-${key}`}
+                                                type="text"
+                                                className="input"
+                                                value={uiStrings[key] ?? ''}
+                                                placeholder={UI_STRING_DEFAULTS[key]}
+                                                onChange={(e) => setUiStrings({ ...uiStrings, [key]: e.target.value })}
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </div>
@@ -1433,9 +1443,16 @@ export default function DashboardClient() {
 
                     {/* Pages Tab */}
                     {activeTab === 'pages' && (
-                        <PagesManager onSave={() => {
-                            setShowToast(true);
-                            setTimeout(() => setShowToast(false), 3000);
+                        <PagesManager onSave={(result) => {
+                            if (result.success) {
+                                setToast({ type: 'success', text: result.message || 'Page saved.' });
+                                setTimeout(() => setToast(null), 3000);
+                            } else {
+                                setToast({
+                                    type: 'error',
+                                    text: result.message || 'Could not save the page.',
+                                });
+                            }
                         }} />
                     )}
 
@@ -1490,7 +1507,7 @@ export default function DashboardClient() {
                                             Explore the source code, report issues, or contribute to the open-source project on GitHub.
                                         </p>
                                         <a
-                                            href="https://github.com/Turkeyseo/headless-wordpress"
+                                            href="https://github.com/Turkeyseo/headlesswordpress"
                                             target="_blank"
                                             rel="noopener noreferrer"
                                             className={styles.installButton}
@@ -1569,8 +1586,9 @@ export default function DashboardClient() {
 
                                         {slot.active && (
                                             <div className={styles.formGroup} style={{ marginTop: '0.5rem' }}>
-                                                <label className="label">Ad Code (HTML/Script)</label>
+                                                <label className="label" htmlFor={`${uid}-ad-code-html-script`}>Ad Code (HTML/Script)</label>
                                                 <textarea
+                                                    id={`${uid}-ad-code-html-script`}
                                                     className="input"
                                                     value={slot.code}
                                                     onChange={(e) => {
@@ -1775,7 +1793,7 @@ export default function DashboardClient() {
                                     </div>
                                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                                         <span style={{ color: 'var(--manager-muted)' }}>Repository</span>
-                                        <a href="https://github.com/Turkeyseo/headless-wordpress" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent)' }}>
+                                        <a href="https://github.com/Turkeyseo/headlesswordpress" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--manager-accent-text)' }}>
                                             GitHub
                                         </a>
                                     </div>
@@ -1811,7 +1829,7 @@ export default function DashboardClient() {
                                     <p style={{ fontSize: '0.9rem', color: 'var(--manager-muted)', marginBottom: '1rem' }}>
                                         Create forms in WordPress and use them in your headless site.
                                     </p>
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <strong style={{ display: 'block', marginBottom: '0.5rem' }}>Integration Guide:</strong>
                                         <ol style={{ paddingLeft: '1.25rem', margin: '0', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                             <li>Create a form in WordPress Admin (Contact &gt; Contact Forms).</li>
@@ -1832,7 +1850,7 @@ export default function DashboardClient() {
                                     <p style={{ fontSize: '0.9rem', color: 'var(--manager-muted)', marginBottom: '1rem' }}>
                                         Full support for native WordPress commenting system.
                                     </p>
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <p style={{ margin: 0 }}>
                                             Comments on your blog posts are automatically fetched from WordPress.
                                             When a visitor leaves a comment on this headless site, it is sent to your WordPress dashboard for moderation (unless you allow anonymous comments).
@@ -1869,6 +1887,7 @@ export default function DashboardClient() {
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable Contact Form 7"
                                             checked={config?.plugins?.contactForm7?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};
@@ -1901,6 +1920,7 @@ export default function DashboardClient() {
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable WordPress Comments"
                                             checked={config?.plugins?.comments?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};
@@ -1931,6 +1951,7 @@ export default function DashboardClient() {
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable Advanced Custom Fields"
                                             checked={config?.plugins?.acf?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};
@@ -1948,7 +1969,7 @@ export default function DashboardClient() {
                                     </label>
                                 </div>
                                 {config?.plugins?.acf?.enabled && (
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', color: '#16a34a' }}>
                                             <CheckCircle size={16} />
                                             <span>Active: Custom fields will be fetched via REST API and displayed on post details.</span>
@@ -1964,12 +1985,13 @@ export default function DashboardClient() {
                                         <div style={{ background: '#a4286a', color: 'white', padding: '0.6rem', borderRadius: '6px', fontWeight: 'bold' }}>SEO</div>
                                         <div>
                                             <h4 style={{ fontWeight: 600, fontSize: '1rem', margin: 0 }}>Advanced SEO</h4>
-                                            <p style={{ fontSize: '0.85rem', color: 'var(--manager-muted)', margin: '0.25rem 0 0 0' }}>Yoast SEO or RankMath integration.</p>
+                                            <p style={{ fontSize: '0.85rem', color: 'var(--manager-muted)', margin: '0.25rem 0 0 0' }}>Reads the metadata your SEO plugin publishes through WPGraphQL.</p>
                                         </div>
                                     </div>
                                     <label className={styles.switch}>
                                         <input
                                             type="checkbox"
+                                            aria-label="Enable Advanced SEO"
                                             checked={config?.plugins?.seo?.enabled || false}
                                             onChange={(e) => {
                                                 const currentPlugins = config?.plugins || {};
@@ -1987,10 +2009,11 @@ export default function DashboardClient() {
                                     </label>
                                 </div>
                                 {config?.plugins?.seo?.enabled && (
-                                    <div style={{ background: 'var(--manager-bg-alt)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
+                                    <div style={{ background: 'var(--manager-card)', padding: '1rem', borderRadius: '6px', fontSize: '0.9rem', border: '1px solid var(--manager-border)' }}>
                                         <div className={styles.formGroup} style={{ marginBottom: 0 }}>
-                                            <label className="label">SEO Provider Plugin</label>
+                                            <label className="label" htmlFor={`${uid}-seo-provider-plugin`}>SEO Provider Plugin</label>
                                             <select
+                                                id={`${uid}-seo-provider-plugin`}
                                                 className="input"
                                                 value={config?.plugins?.seo?.provider || 'default'}
                                                 onChange={(e) => {
@@ -2007,9 +2030,9 @@ export default function DashboardClient() {
                                             >
                                                 <option value="default">Default / None</option>
                                                 <option value="yoast">Yoast SEO</option>
-                                                <option value="rankmath">Rank Math (Recommended)</option>
+                                                <option value="rankmath">Rank Math</option>
                                             </select>
-                                            <p className="hint" style={{ marginTop: '0.5rem' }}>Select which plugin handles your metadata in WordPress.</p>
+                                            <p className="hint" style={{ marginTop: '0.5rem' }}>A note of which plugin you run. Titles, descriptions and Open Graph tags are read from the `seo` field whichever it is, so this does not change what the site serves -- if those fields arrive, they are already preferred over the post title and excerpt.</p>
                                         </div>
                                     </div>
                                 )}
@@ -2019,10 +2042,22 @@ export default function DashboardClient() {
                     </div>
                 )}
 
-                {/* Security Tab */}
-                {activeTab === 'security' && <SecurityTab />}
+                {/* The security tab is rendered once, up in the tab content area
+                    with every other tab. A second <SecurityTab /> used to sit here
+                    as well, outside that container and just above the save bar, so
+                    opening Security showed the credential form twice -- two
+                    "ADMIN CREDENTIALS" headings, two username fields, two Update
+                    Credentials buttons, each belonging to a separate component
+                    instance with its own state. */}
 
-                {activeTab !== 'dashboard' && activeTab !== 'updates' && activeTab !== 'help' && activeTab !== 'security' && (
+                {/* Not on Pages either. That tab edits locally authored pages, which have
+                    their own "Save Page" button and their own action; this bar saves
+                    the site config and knows nothing about them. Both buttons were
+                    visible at once while writing a page, and the config one is the
+                    larger, more obvious target -- pressing it stored nothing, said
+                    "Settings saved", and left the typed page to be lost. Measured:
+                    the page file still held zero records afterwards. */}
+                {activeTab !== 'dashboard' && activeTab !== 'updates' && activeTab !== 'help' && activeTab !== 'security' && activeTab !== 'pages' && (
                     <div className={styles.saveBar}>
                         <button className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
                             {isSaving ? (
@@ -2042,10 +2077,13 @@ export default function DashboardClient() {
             </main>
 
             {/* Toast */}
-            {showToast && (
-                <div className={styles.toastSuccess}>
-                    <Check size={18} />
-                    Changes saved successfully!
+            {toast && (
+                <div
+                    className={toast.type === 'success' ? styles.toastSuccess : styles.toastError}
+                    role={toast.type === 'success' ? 'status' : 'alert'}
+                >
+                    {toast.type === 'success' ? <Check size={18} /> : <AlertCircle size={18} />}
+                    {toast.text}
                 </div>
             )}
         </div>
@@ -2053,6 +2091,7 @@ export default function DashboardClient() {
 }
 
 function SecurityTab() {
+    const uid = useId();
     const [formData, setFormData] = useState({
         username: '',
         password: '',
@@ -2064,10 +2103,12 @@ function SecurityTab() {
     const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null);
 
     useEffect(() => {
-        getConfig().then(cfg => {
-            setConfig(cfg);
-            setFormData(prev => ({ ...prev, username: cfg.auth?.username || '' }));
-        });
+        getConfig().then(setConfig).catch(() => {});
+        // Not from getConfig: it strips `auth` entirely, so cfg.auth?.username
+        // was always undefined and this required field stayed empty.
+        getAdminUsername()
+            .then(({ username }) => setFormData(prev => ({ ...prev, username })))
+            .catch(() => {});
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -2108,8 +2149,9 @@ function SecurityTab() {
             <div className={styles.sectionContent}>
                 <form onSubmit={handleSubmit} style={{ maxWidth: '500px' }}>
                     <div className={styles.formGroup}>
-                        <label className="label">Username</label>
+                        <label className="label" htmlFor={`${uid}-username`}>Username</label>
                         <input
+                            id={`${uid}-username`}
                             type="text"
                             className="input"
                             value={formData.username}
@@ -2120,8 +2162,9 @@ function SecurityTab() {
 
                     <div className={styles.formRow}>
                         <div className={styles.formGroup}>
-                            <label className="label">New Password</label>
+                            <label className="label" htmlFor={`${uid}-new-password`}>New Password</label>
                             <input
+                                id={`${uid}-new-password`}
                                 type="password"
                                 className="input"
                                 value={formData.password}
@@ -2131,8 +2174,9 @@ function SecurityTab() {
                             />
                         </div>
                         <div className={styles.formGroup}>
-                            <label className="label">Confirm Password</label>
+                            <label className="label" htmlFor={`${uid}-confirm-password`}>Confirm Password</label>
                             <input
+                                id={`${uid}-confirm-password`}
                                 type="password"
                                 className="input"
                                 value={formData.confirmPassword}

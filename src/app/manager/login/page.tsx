@@ -35,8 +35,11 @@ export default function LoginPage() {
         }
     };
 
+    // A landmark. This page sits outside the site layout and had none at all:
+    // Lighthouse reported "Document does not have a main landmark", and a
+    // screen-reader user had nothing to jump to.
     return (
-        <div className={styles.loginPage}>
+        <main className={styles.loginPage}>
             <div className={styles.loginCard}>
                 <div className={styles.loginHeader}>
                     <Globe size={32} className={styles.logo} strokeWidth={1.5} />
@@ -47,10 +50,23 @@ export default function LoginPage() {
                 <form className={styles.form} onSubmit={handleLogin}>
                     {error && <div className={styles.errorMessage}>{error}</div>}
 
+                    {/* htmlFor/id, name and autocomplete, none of which were here.
+                        Measured before: the accessibility tree named these fields
+                        "Enter username" and "Enter password" -- the placeholder, which
+                        is the last resort in the name computation and disappears the
+                        moment the operator types. getByLabel("Username") matched
+                        nothing, and clicking the word "Password" did not focus the
+                        field. Without name/autocomplete a password manager cannot
+                        reliably fill or save this login either. */}
                     <div className={styles.inputGroup}>
-                        <label className={styles.label}>Username</label>
+                        <label className={styles.label} htmlFor="manager-username">
+                            Username
+                        </label>
                         <input
+                            id="manager-username"
+                            name="username"
                             type="text"
+                            autoComplete="username"
                             value={username}
                             onChange={(e) => setUsername(e.target.value)}
                             className={styles.input}
@@ -60,9 +76,14 @@ export default function LoginPage() {
                     </div>
 
                     <div className={styles.inputGroup}>
-                        <label className={styles.label}>Password</label>
+                        <label className={styles.label} htmlFor="manager-password">
+                            Password
+                        </label>
                         <input
+                            id="manager-password"
+                            name="password"
                             type="password"
+                            autoComplete="current-password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             className={styles.input}
@@ -92,6 +113,6 @@ export default function LoginPage() {
                     </Link>
                 </div>
             </div>
-        </div>
+        </main>
     );
 }

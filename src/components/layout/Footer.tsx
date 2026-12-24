@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getUiStrings } from '@/lib/ui-strings';
 import { SiteConfig } from '@/lib/config';
 import styles from './Footer.module.css';
 import AdUnit from '@/components/AdUnit';
@@ -79,6 +80,7 @@ const NextJsIcon = () => (
 
 
 export default async function Footer({ config }: FooterProps) {
+    const strings = getUiStrings(config);
     const currentYear = new Date().getFullYear();
 
     // Fetch dynamic content
@@ -120,7 +122,7 @@ export default async function Footer({ config }: FooterProps) {
 
                     {/* Column 2: Latest Posts */}
                     <div className={styles.footerNavColumn}>
-                        <h4>Latest Posts</h4>
+                        <h3>{strings.latestPosts}</h3>
                         <ul className={styles.footerRecentPosts}>
                             {latestPosts.length > 0 ? (
                                 latestPosts.map(post => (
@@ -132,14 +134,14 @@ export default async function Footer({ config }: FooterProps) {
                                     </li>
                                 ))
                             ) : (
-                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>No posts found.</li>
+                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>{strings.noPostsFound}</li>
                             )}
                         </ul>
                     </div>
 
                     {/* Column 3: Top Categories */}
                     <div className={styles.footerNavColumn}>
-                        <h4>Top Categories</h4>
+                        <h3>{strings.topCategories}</h3>
                         <ul className={styles.footerNavList}>
                             {topCategories.length > 0 ? (
                                 topCategories.map((cat: WPCategory) => (
@@ -150,7 +152,7 @@ export default async function Footer({ config }: FooterProps) {
                                     </li>
                                 ))
                             ) : (
-                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>No categories found.</li>
+                                <li style={{ color: '#a1a1aa', fontSize: '0.9rem' }}>{strings.noCategoriesFound}</li>
                             )}
                         </ul>
                     </div>

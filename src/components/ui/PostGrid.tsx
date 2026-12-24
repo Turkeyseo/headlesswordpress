@@ -4,22 +4,33 @@ import { WPPost } from '@/lib/wordpress';
 import PostCard, { PostCardSkeleton } from './PostCard';
 import styles from './PostGrid.module.css';
 
+// There was a load-more button here, rendered only when both `hasMore` and
+// `onLoadMore` arrived -- and no caller anywhere passed either, so it could not
+// appear. Four pages still handed it a `loadMoreText`, and the manager offered an
+// editable "Load More" label for a control that did not exist. Archives now page
+// with plain links instead (see src/lib/archive-pagination.ts), which a crawler
+// can follow and a button cannot, so the button and its label are gone rather
+// than left as a promise.
 interface PostGridProps {
     posts: WPPost[];
     layout?: string;
     loading?: boolean;
-    hasMore?: boolean;
-    onLoadMore?: () => void;
-    loadMoreText?: string;
+    /**
+     * Passed straight through to each PostCard. PostCard has taken a translatable
+     * reading-time label all along, but this grid never accepted one, so every
+     * card on every listing page showed the English default while the same label
+     * in a post's related-posts list was translated.
+     */
+    readingTimeLabel?: string;
+    readStoryLabel?: string;
 }
 
 export default function PostGrid({
     posts,
     layout = 'grid',
     loading = false,
-    hasMore = false,
-    onLoadMore,
-    loadMoreText = 'Load More',
+    readingTimeLabel,
+    readStoryLabel,
 }: PostGridProps) {
     // Map layout prop to CSS class
     const getGridClass = () => {
@@ -76,22 +87,13 @@ export default function PostGrid({
                             post={post}
                             layout={itemLayout}
                             featured={isFeatured}
+                            readingTimeLabel={readingTimeLabel}
+                            readStoryLabel={readStoryLabel}
                         />
                     );
                 })}
             </div>
 
-            {hasMore && onLoadMore && (
-                <div className={styles.loadMore}>
-                    <button
-                        className="btn btn-outline"
-                        onClick={onLoadMore}
-                        disabled={loading}
-                    >
-                        {loading ? 'Loading...' : loadMoreText}
-                    </button>
-                </div>
-            )}
         </div>
     );
 }

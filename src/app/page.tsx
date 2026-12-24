@@ -6,11 +6,21 @@ import { getPosts, getCategories, WPPost, WPCategory } from '@/lib/wordpress';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import SectionRenderer from '@/components/sections/SectionRenderer';
+import { getUiStrings } from '@/lib/ui-strings';
 import PostGrid from '@/components/ui/PostGrid';
 import AdUnit from '@/components/AdUnit';
 import styles from './page.module.css';
+import { asArray } from '@/lib/config-types';
+import { toPublicConfig } from '@/lib/public-config';
 
-export const dynamic = 'force-dynamic';
+// `force-dynamic` used to sit here alongside `revalidate`, and the two
+// contradict each other: force-dynamic wins, so the 60 was dead and the
+// homepage was served `private, no-cache, no-store, must-revalidate`. Measured:
+// no browser cache, no CDN cache, and no back/forward cache either, on the most
+// visited page of the site. Nothing here needs a request -- the page reads the
+// config file and WordPress -- and a manager saving settings already calls
+// revalidatePath('/') (src/lib/actions.ts), so a change still appears at once
+// rather than after the window.
 export const revalidate = 60;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,7 +74,7 @@ async function fetchAllSectionPosts(
         const allTabPosts: WPPost[] = [];
         // We fetching sequentially to avoid overwhelming server if many categories, or parallel?
         // Parallel is fine for a few categories.
-        await Promise.all(section.categories.map(async (catId) => {
+        await Promise.all(asArray(section.categories).map(async (catId) => {
           try {
             const { posts } = await getPosts(wordpressUrl, {
               first: section.postCount,
@@ -90,12 +100,13 @@ async function fetchAllSectionPosts(
 
 export default async function HomePage() {
   const config = await getEnhancedSiteConfig();
+  const strings = getUiStrings(config);
 
   // Check if not installed
   if (!config.installed || !config.wordpressUrl) {
     return (
       <div className={styles.homePage}>
-        <main className={styles.notInstalledMain}>
+        <main id="main-content" className={styles.notInstalledMain}>
           <div className={styles.notInstalledContent}>
             <div className={styles.globeIcon}>
               <Globe size={64} strokeWidth={1} />
@@ -116,9 +127,20 @@ export default async function HomePage() {
   }
 
   // If sections are configured, use them
-  if (config.homepageSections && config.homepageSections.length > 0) {
+  const sections = asArray(config.homepageSections);
+
+  // Exactly one `<h1>` on the page, and it belongs to the first hero the
+  // operator placed -- not to whatever happens to be section zero, which may
+  // be a divider or a spacer, and not to every slide of a slider. Every hero
+  // type rendered an unconditional `<h1>`, and the slider rendered one per
+  // slide, all of them in the document at once since inactive slides are
+  // hidden with CSS rather than removed.
+  const heroHeadingSectionId = sections.find(
+    (s) => s.type === 'hero' || s.type === 'hero-video' || s.type === 'hero-slider'
+  )?.id;
+    if (sections.length > 0) {
     // Fetch posts for all post sections
-    const postsMap = await fetchAllSectionPosts(config.wordpressUrl, config.homepageSections);
+    const postsMap = await fetchAllSectionPosts(config.wordpressUrl, sections);
 
     // config now already has the enhanced menu if needed
 
@@ -132,14 +154,16 @@ export default async function HomePage() {
 
     return (
       <div className={styles.homePage}>
-        <Header config={config} />
-        <main className={styles.main}>
-          {config.homepageSections.map((section, index) => (
+        <Header config={toPublicConfig(config)} />
+        <main id="main-content" className={styles.main}>
+          {sections.map((section, index) => (
             <div key={section.id}>
               <SectionRenderer
                 section={section}
                 posts={postsMap.get(section.id) || []}
                 categories={categories}
+                strings={strings}
+                ownsPageHeading={section.id === heroHeadingSectionId}
               />
               {index === 0 && (
                 <AdUnit
@@ -170,8 +194,8 @@ export default async function HomePage() {
 
   return (
     <div className={styles.homePage}>
-      <Header config={config} />
-      <main className={styles.main}>
+      <Header config={toPublicConfig(config)} />
+      <main id="main-content" className={styles.main}>
         {/* Default Hero */}
         <section className={styles.defaultHero}>
           <div className={styles.container}>
@@ -189,8 +213,8 @@ export default async function HomePage() {
         {/* Posts Section */}
         <section className={styles.postsSection}>
           <div className={styles.container}>
-            <h2 className={styles.sectionTitle}>Latest Posts</h2>
-            <PostGrid posts={posts} layout={config.homeTemplate} />
+            <h2 className={styles.sectionTitle}>{strings.latestPosts}</h2>
+            <PostGrid posts={posts} layout={config.homeTemplate} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
           </div>
         </section>
       </main>

@@ -179,6 +179,8 @@ export interface CtaNewsletterSection {
     subtitle?: string;
     placeholder: string;
     buttonText: string;
+    /** Where the address is posted. With none, the form is not rendered at all. */
+    actionUrl?: string;
     backgroundColor?: string;
 }
 
@@ -289,6 +291,12 @@ export interface ContactSection {
     id: string;
     title: string;
     subtitle?: string;
+    /**
+     * Contact Form 7 form id. Without one this section shows the contact
+     * details only: it used to render a form that was wired to nothing, so a
+     * visitor's message went nowhere and they were told nothing.
+     */
+    formId?: string;
     email?: string;
     phone?: string;
     address?: string;
@@ -429,7 +437,12 @@ export interface SiteConfig {
     seo?: {
         homepageTitle: string;
         homepageDescription: string;
-        urlStructure: string;
+        /**
+         * Removed: this app serves a post at /<slug> and nothing else, so the
+         * WordPress permalink structures the manager used to offer changed
+         * nothing. A stored value is ignored. `categoryBase` and `tagBase`
+         * below are honoured.
+         */
         categoryBase?: string;
         tagBase?: string;
     };
@@ -445,20 +458,14 @@ export interface SiteConfig {
         };
     };
     ads?: AdSlot[];
-    uiStrings?: {
-        readMore: string;
-        relatedPosts: string;
-        latestPosts: string;
-        categories: string;
-        tags: string;
-        share: string;
-        search: string;
-        searchPlaceholder: string;
-        noResults: string;
-        loadMore: string;
-        readingTime: string;
-        author: string;
-    };
+    /**
+     * Interface strings, as far as the operator has set them. The key list lives
+     * once, in ui-strings.ts: this used to repeat it, so the type, the defaults
+     * and the manager's fields were three lists kept in step by hand -- and they
+     * were not in step. Every key is optional because an older config carries
+     * only what it was saved with, and a key that is gone is simply ignored.
+     */
+    uiStrings?: Partial<import('./ui-strings.ts').UiStrings>;
 }
 
 export interface AdSlot {
@@ -590,6 +597,18 @@ export const generateSectionId = (): string => {
 };
 
 // Default section templates
+/**
+ * site-config.json is untyped JSON read at runtime, so a field typed as an
+ * array here can arrive as a string, an object or nothing at all -- from a
+ * hand edit, an older version of this project, or a restore. The homepage is a
+ * single render, so one such field used to throw and take the whole page, and
+ * with it the production build. A wrong type should cost that section, not the
+ * site.
+ */
+export function asArray<T>(value: readonly T[] | undefined | null): T[] {
+    return Array.isArray(value) ? (value as T[]) : [];
+}
+
 export const getDefaultSection = (type: SectionType): HomepageSection => {
     const id = generateSectionId();
 
@@ -903,6 +922,7 @@ export const getDefaultSection = (type: SectionType): HomepageSection => {
             return {
                 type: 'contact',
                 id,
+                formId: '',
                 title: 'Get in Touch',
                 subtitle: 'We would love to hear from you',
                 email: 'hello@example.com',

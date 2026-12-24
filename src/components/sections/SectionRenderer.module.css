@@ -1361,3 +1361,53 @@
     object-fit: cover;
 }
 
+
+/* These four class names were referenced from SectionRenderer.tsx with no rule
+   behind them, so `styles.x` was undefined and the elements rendered bare.
+   Each is derived from its established sibling in this file rather than from
+   taste: a subtitle follows .contactSubtitle, a title follows .sectionTitle,
+   the member placeholder fills .memberImageWrapper the way .memberImage does. */
+
+.sectionSubtitle {
+    color: var(--muted-foreground);
+    font-size: 1.125rem;
+    margin: 0.5rem 0 0;
+}
+
+.contactTitle {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--foreground);
+    margin-bottom: 0.5rem;
+}
+
+/* Shown when a team member has no photo. The wrapper supplies the circle and
+   the background colour; this only has to fill it. */
+.memberPlaceholder {
+    width: 100%;
+    height: 100%;
+}
+
+/* The element is an <hr>, whose user-agent border box is drawn on all four
+   sides. The inline style sets only border-top-style and border-color, so
+   without this the other three sides kept the browser default. */
+.divider {
+    border: none;
+    border-top-width: 2px;
+    margin: 0;
+}
+
+
+/* A label the eye does not need but a screen reader does: the newsletter field
+   had only a placeholder, which is not a label (WCAG 3.3.2). */
+.srOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}

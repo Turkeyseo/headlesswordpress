@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId } from 'react';
 import dynamic from 'next/dynamic';
 import { LocalPage } from '@/lib/config-types';
 import { getLocalPages, saveLocalPage, deleteLocalPage, getWordPressPagesList } from '@/lib/actions';
@@ -12,7 +12,15 @@ import 'react-quill-new/dist/quill.snow.css';
 const ReactQuill = dynamic(() => import('react-quill-new'), { ssr: false });
 
 interface PagesManagerProps {
-    onSave: () => void;
+    /**
+     * Told what happened, not just that something happened. `saveLocalPage`
+     * reports a refusal by returning `{ success: false }` -- "Unauthorized"
+     * when the manager session has expired, which is the likely case here:
+     * someone leaves the tab open, writes a page, and saves. The result was
+     * discarded and the success toast shown regardless, so that page was lost
+     * with the manager saying it had been stored.
+     */
+    onSave: (result: { success: boolean; message?: string }) => void;
 }
 
 // Editor Modules
@@ -36,6 +44,7 @@ const formats = [
 ];
 
 export default function PagesManager({ onSave }: PagesManagerProps) {
+    const uid = useId();
     const [activeTab, setActiveTab] = useState<'local' | 'wordpress'>('local');
     const [localPages, setLocalPages] = useState<LocalPage[]>([]);
     const [wpPages, setWpPages] = useState<{ id: string; title: string; slug: string; link: string; date: string }[]>([]);
@@ -107,11 +116,19 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
         // Ensure slug is clean
         const cleanSlug = currentPage.slug.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
-        await saveLocalPage({ ...currentPage, slug: cleanSlug });
+        const result = await saveLocalPage({ ...currentPage, slug: cleanSlug });
         setIsSaving(false);
+
+        if (!result.success) {
+            // Stay in the editor: the text is still on screen and still the
+            // only copy of it.
+            onSave(result);
+            return;
+        }
+
         setIsEditing(false);
         refresh();
-        onSave(); // Trigger toast
+        onSave(result);
     };
 
     if (isEditing && currentPage) {
@@ -130,8 +147,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                     <form onSubmit={handleSavePage}>
                         <div className={styles.formRow}>
                             <div className={styles.formGroup}>
-                                <label className="label">Page Title</label>
+                                <label className="label" htmlFor={`${uid}-page-title`}>Page Title</label>
                                 <input
+                                    id={`${uid}-page-title`}
                                     type="text"
                                     className="input"
                                     value={currentPage.title}
@@ -141,8 +159,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                                 />
                             </div>
                             <div className={styles.formGroup}>
-                                <label className="label">Slug (URL)</label>
+                                <label className="label" htmlFor={`${uid}-slug-url`}>Slug (URL)</label>
                                 <input
+                                    id={`${uid}-slug-url`}
                                     type="text"
                                     className="input"
                                     value={currentPage.slug}
@@ -168,8 +187,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                         </div>
 
                         <div className={styles.formGroup}>
-                            <label className="label">SEO Title</label>
+                            <label className="label" htmlFor={`${uid}-seo-title`}>SEO Title</label>
                             <input
+                                id={`${uid}-seo-title`}
                                 type="text"
                                 className="input"
                                 value={currentPage.seo?.title || ''}
@@ -179,8 +199,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                         </div>
 
                         <div className={styles.formGroup}>
-                            <label className="label">Meta Description</label>
+                            <label className="label" htmlFor={`${uid}-meta-description`}>Meta Description</label>
                             <textarea
+                                id={`${uid}-meta-description`}
                                 className="input"
                                 value={currentPage.seo?.description || ''}
                                 onChange={(e) => setCurrentPage({ ...currentPage, seo: { ...currentPage.seo!, description: e.target.value } })}
@@ -190,8 +211,9 @@ export default function PagesManager({ onSave }: PagesManagerProps) {
                         </div>
 
                         <div className={styles.formGroup}>
-                            <label className="label">Status</label>
+                            <label className="label" htmlFor={`${uid}-status`}>Status</label>
                             <select
+                                id={`${uid}-status`}
                                 className="input"
                                 value={currentPage.status}
                                 onChange={(e) => setCurrentPage({ ...currentPage, status: e.target.value as 'draft' | 'published' })}

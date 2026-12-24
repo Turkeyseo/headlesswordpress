@@ -548,3 +548,12 @@
     font-size: 0.75rem;
     font-weight: 500;
 }
+/* Short note under a field, for the ones whose effect is not obvious from the
+   label -- the contact section's form ID, where empty means "no form". */
+.fieldHint {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--manager-text-muted, #a1a1aa);
+}

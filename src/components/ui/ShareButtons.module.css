@@ -1,0 +1,42 @@
+.share {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin: 2rem 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border, rgba(127, 127, 127, 0.2));
+}
+
+.shareLabel {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--muted-foreground, #71717a);
+}
+
+.shareList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.shareLink {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--border, rgba(127, 127, 127, 0.2));
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.shareLink:hover,
+.shareLink:focus-visible {
+    border-color: var(--primary, currentColor);
+    background: var(--accent, rgba(127, 127, 127, 0.08));
+}

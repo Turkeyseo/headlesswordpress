@@ -1,7 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import ContactForm7 from '@/components/ui/ContactForm7';
+import { UI_STRING_DEFAULTS, type UiStrings } from '@/lib/ui-strings';
 import parse from 'html-react-parser';
 import {
     HomepageSection,
@@ -29,9 +31,10 @@ import {
     TestimonialsSection,
     RichTextSection,
     VideoSection,
+    asArray,
 } from '@/lib/config-types';
 import { WPPost, WPCategory } from '@/lib/wordpress';
-import { useState, useEffect } from 'react';
+import { useId, useState, useEffect } from 'react';
 import PostGrid from '@/components/ui/PostGrid';
 import styles from './SectionRenderer.module.css';
 import {
@@ -40,6 +43,10 @@ import {
     Code, Terminal, Layout, Activity, TrendingUp, BarChart, PieChart,
     Users, User, Rocket, Target, Award
 } from 'lucide-react';
+import { parseVideoEmbed, isPlayableMediaUrl } from '@/lib/video-embed';
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion';
+import { asParsableHtml } from '@/lib/parsable-html';
+import { readNewsletterAction } from '@/lib/newsletter-action';
 
 const iconMap: Record<string, React.ElementType> = {
     Zap, Shield, Smartphone, Globe, Lock, Server, Database, Cloud, Cpu,
@@ -51,12 +58,25 @@ interface SectionRendererProps {
     section: HomepageSection;
     posts?: WPPost[];
     categories?: WPCategory[];
+    /** Interface strings, so an empty category reads in the site's language. */
+    strings?: Pick<UiStrings, 'noPostsInCategory' | 'readingTime' | 'readStory'>;
+    /**
+     * Whether this section owns the page's single `<h1>`.
+     *
+     * Every hero type used to render one unconditionally, and the slider rendered
+     * one per slide -- all of them in the document at once, since inactive slides
+     * are hidden with CSS rather than removed. A homepage with a hero and a
+     * three-slide slider served four `<h1>` elements. The caller decides which
+     * section gets it; the rest render `<h2>` with the same styling.
+     */
+    ownsPageHeading?: boolean;
 }
 
-export default function SectionRenderer({ section, posts = [], categories = [] }: SectionRendererProps) {
+export default function SectionRenderer({ section, posts = [], categories = [], strings, ownsPageHeading = false }: SectionRendererProps) {
+
     switch (section.type) {
         case 'hero':
-            return <HeroRenderer section={section} />;
+            return <HeroRenderer section={section} ownsPageHeading={ownsPageHeading} />;
         case 'posts-grid':
         case 'posts-list':
         case 'posts-magazine':
@@ -65,7 +85,7 @@ export default function SectionRenderer({ section, posts = [], categories = [] }
         case 'posts-cards':
         case 'posts-minimal':
         case 'posts-overlay':
-            return <PostsRenderer section={section} posts={posts} />;
+            return <PostsRenderer section={section} posts={posts} strings={strings} />;
         case 'image-text':
             return <ImageTextRenderer section={section} />;
         case 'html-block':
@@ -77,9 +97,9 @@ export default function SectionRenderer({ section, posts = [], categories = [] }
         case 'testimonials':
             return <TestimonialsRenderer section={section} />;
         case 'category-tabs':
-            return <CategoryTabsRenderer section={section} posts={posts} categories={categories} />;
-        case 'hero-video': return <HeroVideoRenderer section={section} />;
-        case 'hero-slider': return <HeroSliderRenderer section={section} />;
+            return <CategoryTabsRenderer section={section} posts={posts} categories={categories} strings={strings} />;
+        case 'hero-video': return <HeroVideoRenderer section={section} ownsPageHeading={ownsPageHeading} />;
+        case 'hero-slider': return <HeroSliderRenderer section={section} ownsPageHeading={ownsPageHeading} />;
         case 'cta-split': return <CtaSplitRenderer section={section} />;
         case 'cta-newsletter': return <CtaNewsletterRenderer section={section} />;
         case 'features-icons': return <FeaturesIconsRenderer section={section} />;
@@ -100,15 +120,19 @@ export default function SectionRenderer({ section, posts = [], categories = [] }
 }
 
 // Hero Section
-function HeroRenderer({ section }: { section: HeroSection }) {
+function HeroRenderer({ section, ownsPageHeading = false }: { section: HeroSection; ownsPageHeading?: boolean }) {
+    // Same class either way: the level changes, the look does not.
+    const HeroHeading = ownsPageHeading ? 'h1' : 'h2';
+    // Centre is what the editor offers first, and what the CSS falls back to.
+    const alignment = section.alignment ?? 'center';
     return (
         <section
             className={styles.heroSection}
             style={section.backgroundImage ? { backgroundImage: `url(${section.backgroundImage})` } : {}}
         >
             <div className={styles.heroOverlay} />
-            <div className={`${styles.heroContent} ${styles[`align${section.alignment.charAt(0).toUpperCase() + section.alignment.slice(1)}`]}`}>
-                <h1 className={styles.heroTitle}>{section.title}</h1>
+            <div className={`${styles.heroContent} ${styles[`align${alignment.charAt(0).toUpperCase() + alignment.slice(1)}`]}`}>
+                <HeroHeading className={styles.heroTitle}>{section.title}</HeroHeading>
                 {section.subtitle && (
                     <p className={styles.heroSubtitle}>{section.subtitle}</p>
                 )}
@@ -123,7 +147,7 @@ function HeroRenderer({ section }: { section: HeroSection }) {
 }
 
 // Posts Section
-function PostsRenderer({ section, posts }: { section: PostsSection; posts: WPPost[] }) {
+function PostsRenderer({ section, posts, strings }: { section: PostsSection; posts: WPPost[]; strings?: Pick<UiStrings, 'readingTime' | 'readStory'> }) {
     const getLayout = () => {
         switch (section.type) {
             case 'posts-list': return 'list';
@@ -151,7 +175,7 @@ function PostsRenderer({ section, posts }: { section: PostsSection; posts: WPPos
                         )}
                     </div>
                 )}
-                <PostGrid posts={posts.slice(0, section.postCount)} layout={layout} />
+                <PostGrid posts={posts.slice(0, section.postCount)} layout={layout} readingTimeLabel={strings?.readingTime ?? UI_STRING_DEFAULTS.readingTime} readStoryLabel={strings?.readStory ?? UI_STRING_DEFAULTS.readStory} />
             </div>
         </section>
     );
@@ -165,7 +189,7 @@ function ImageTextRenderer({ section }: { section: ImageTextSection }) {
                 <div className={`${styles.imageTextGrid} ${section.imagePosition === 'left' ? styles.imageLeft : styles.imageRight}`}>
                     <div className={styles.imageTextImage}>
                         {section.imageUrl ? (
-                            <Image
+                            <SafeImage
                                 src={section.imageUrl}
                                 alt={section.title}
                                 width={600}
@@ -178,10 +202,10 @@ function ImageTextRenderer({ section }: { section: ImageTextSection }) {
                             </div>
                         )}
                     </div>
-                    <div className={styles.imageTextContent}>
+                    <div>
                         <h2 className={styles.imageTextTitle}>{section.title}</h2>
                         <div className={styles.imageTextBody}>
-                            {parse(section.content)}
+                            {parse(asParsableHtml(section.content))}
                         </div>
                         {section.buttonText && section.buttonUrl && (
                             <Link href={section.buttonUrl} className={styles.imageTextButton}>
@@ -202,12 +226,12 @@ function HtmlBlockRenderer({ section }: { section: HtmlBlockSection }) {
             {!section.fullWidth && <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.htmlContent}>
-                    {parse(section.content)}
+                    {parse(asParsableHtml(section.content))}
                 </div>
             </div>}
             {section.fullWidth && (
                 <div className={styles.htmlContent}>
-                    {parse(section.content)}
+                    {parse(asParsableHtml(section.content))}
                 </div>
             )}
         </section>
@@ -227,9 +251,15 @@ function CtaRenderer({ section }: { section: CtaSection }) {
                     {section.subtitle && (
                         <p className={styles.ctaSubtitle}>{section.subtitle}</p>
                     )}
-                    <Link href={section.buttonUrl} className={styles.ctaButton}>
-                        {section.buttonText}
-                    </Link>
+                    {/* Guarded like every other button in this file. Next's Link
+                        throws on an undefined href, and the message it produces
+                        names neither this section nor the field, so a config
+                        missing one key took the whole page down with it. */}
+                    {section.buttonText && section.buttonUrl && (
+                        <Link href={section.buttonUrl} className={styles.ctaButton}>
+                            {section.buttonText}
+                        </Link>
+                    )}
                 </div>
             </div>
         </section>
@@ -248,7 +278,7 @@ function FeaturesRenderer({ section }: { section: FeaturesSection }) {
                     )}
                 </div>
                 <div className={styles.featuresGrid}>
-                    {section.features.map((feature, index) => (
+                    {asArray(section.features).map((feature, index) => (
                         <div key={index} className={styles.featureCard}>
                             <span className={styles.featureIcon}>{feature.icon}</span>
                             <h3 className={styles.featureTitle}>{feature.title}</h3>
@@ -268,14 +298,14 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
             <div className={styles.container}>
                 <h2 className={styles.sectionTitle}>{section.title}</h2>
                 <div className={styles.testimonialsGrid}>
-                    {section.testimonials.map((testimonial, index) => (
+                    {asArray(section.testimonials).map((testimonial, index) => (
                         <div key={index} className={styles.testimonialCard}>
                             <blockquote className={styles.testimonialQuote}>
                                 &ldquo;{testimonial.quote}&rdquo;
                             </blockquote>
                             <div className={styles.testimonialAuthor}>
                                 {testimonial.avatar && (
-                                    <Image
+                                    <SafeImage
                                         src={testimonial.avatar}
                                         alt={testimonial.author}
                                         width={48}
@@ -299,20 +329,20 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
 }
 
 // Category Tabs Section
-function CategoryTabsRenderer({ section, posts, categories }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[] }) {
-    const [activeTab, setActiveTab] = useState<number>(section.categories[0] || 0);
+function CategoryTabsRenderer({ section, posts, categories, strings }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[]; strings?: Pick<UiStrings, 'noPostsInCategory' | 'readingTime' | 'readStory'> }) {
+    const [activeTab, setActiveTab] = useState<number>(asArray(section.categories)[0] || 0);
 
     const activePosts = posts.filter(post =>
         post.categories?.nodes.some(cat => cat.databaseId === activeTab)
     );
 
     // Get category objects for the tabs
-    const sectionCategories = section.categories
+    const sectionCategories = asArray(section.categories)
         .map(id => categories.find(c => c.databaseId === id))
         .filter((c): c is WPCategory => !!c);
 
     // If no categories found or no categories configured, don't render tabs properly or show empty
-    if (sectionCategories.length === 0 && section.categories.length > 0) {
+    if (sectionCategories.length === 0 && asArray(section.categories).length > 0) {
         // Fallback if categories data isn't available but IDs are
         return null;
     }
@@ -337,10 +367,10 @@ function CategoryTabsRenderer({ section, posts, categories }: { section: Categor
 
                 <div className={styles.tabContent}>
                     {activePosts.length > 0 ? (
-                        <PostGrid posts={activePosts.slice(0, section.postCount)} layout={section.layout} />
+                        <PostGrid posts={activePosts.slice(0, section.postCount)} layout={section.layout} readingTimeLabel={strings?.readingTime ?? UI_STRING_DEFAULTS.readingTime} readStoryLabel={strings?.readStory ?? UI_STRING_DEFAULTS.readStory} />
                     ) : (
                         <div className={styles.emptyTab}>
-                            <p>No posts found in this category.</p>
+                            <p>{strings?.noPostsInCategory ?? UI_STRING_DEFAULTS.noPostsInCategory}</p>
                         </div>
                     )}
                 </div>
@@ -350,12 +380,21 @@ function CategoryTabsRenderer({ section, posts, categories }: { section: Categor
 }
 
 // Hero With Video Section
-function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
+function HeroVideoRenderer({ section, ownsPageHeading = false }: { section: HeroVideoSection; ownsPageHeading?: boolean }) {
+    // Same class either way: the level changes, the look does not.
+    const HeroHeading = ownsPageHeading ? 'h1' : 'h2';
+    // Same rule as the slider: a looping background video is motion nobody asked
+    // for. Someone whose system requests less of it gets the poster frame
+    // instead, and that is the whole of it -- the element carries no controls, so
+    // there is no way to start it by hand. Nothing is lost by that: this video is
+    // muted, looping decoration behind the hero text, never content, and the
+    // poster is the frame the operator chose to represent it.
+    const prefersReducedMotion = usePrefersReducedMotion();
     return (
         <section className={styles.heroVideoSection}>
             <div className={styles.videoBackground}>
                 {section.videoUrl && (
-                    <video autoPlay loop muted playsInline poster={section.posterImage}>
+                    <video autoPlay={!prefersReducedMotion} loop muted playsInline poster={section.posterImage}>
                         <source src={section.videoUrl} type="video/mp4" />
                     </video>
                 )}
@@ -363,7 +402,7 @@ function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
             </div>
             <div className={styles.container}>
                 <div className={styles.heroContent}>
-                    <h1 className={styles.heroTitle}>{section.title}</h1>
+                    <HeroHeading className={styles.heroTitle}>{section.title}</HeroHeading>
                     {section.subtitle && <p className={styles.heroSubtitle}>{section.subtitle}</p>}
                     {section.buttonText && section.buttonUrl && (
                         <Link href={section.buttonUrl} className={styles.heroButton}>
@@ -377,31 +416,64 @@ function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
 }
 
 // Hero Slider Section
-function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
+function HeroSliderRenderer({ section, ownsPageHeading = false }: { section: HeroSliderSection; ownsPageHeading?: boolean }) {
+    // Same class either way: the level changes, the look does not.
+    const HeroHeading = ownsPageHeading ? 'h1' : 'h2';
     const [currentSlide, setCurrentSlide] = useState(0);
+    const slideCount = asArray(section.slides).length;
+
+    // A carousel that advances itself with no way to stop it fails WCAG 2.2.2:
+    // anything that moves on its own for more than five seconds needs a pause,
+    // stop or hide mechanism. Two were added that cost the operator's design
+    // nothing. Someone whose system asks for less motion never gets the movement
+    // at all -- they see the first slide and can still reach the rest -- and
+    // anyone can hold a slide still by putting the pointer on it or tabbing into
+    // it, which is how a reader stops a carousel that is about to move off the
+    // sentence they are reading.
+    const [paused, setPaused] = useState(false);
+    const prefersReducedMotion = usePrefersReducedMotion();
 
     useEffect(() => {
-        if (!section.autoPlay) return;
+        if (!section.autoPlay || slideCount === 0) return;
+        if (prefersReducedMotion || paused) return;
         const interval = setInterval(() => {
-            setCurrentSlide((prev) => (prev + 1) % section.slides.length);
+            setCurrentSlide((prev) => (prev + 1) % slideCount);
         }, section.interval || 5000);
         return () => clearInterval(interval);
-    }, [section.autoPlay, section.interval, section.slides.length]);
+    }, [section.autoPlay, section.interval, slideCount, prefersReducedMotion, paused]);
 
-    if (!section.slides || section.slides.length === 0) return null;
+    if (slideCount === 0) return null;
 
     return (
-        <section className={styles.heroSliderSection}>
-            {section.slides.map((slide, index) => (
+        <section
+            className={styles.heroSliderSection}
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={() => setPaused(false)}
+        >
+            {asArray(section.slides).map((slide, index) => (
                 <div
                     key={index}
+                    // A slide that is not showing is hidden with opacity alone, which hides
+                    // it from the eye and from nobody else: measured before this, the page's
+                    // text carried all three slides one after another for a screen reader,
+                    // and Tab walked into the buttons of slides that were not on screen, so
+                    // focus simply vanished. `inert` takes the slide out of the tab order
+                    // and the accessibility tree together, which is the pair of problems.
+                    aria-hidden={index !== currentSlide}
+                    inert={index !== currentSlide}
                     className={`${styles.heroSlide} ${index === currentSlide ? styles.activeSlide : ''}`}
                     style={slide.backgroundImage ? { backgroundImage: `url(${slide.backgroundImage})` } : {}}
                 >
                     <div className={styles.heroOverlay} />
                     <div className={styles.container}>
                         <div className={styles.heroContent}>
-                            <h1 className={styles.heroTitle}>{slide.title}</h1>
+                            {index === 0 ? (
+                                    <HeroHeading className={styles.heroTitle}>{slide.title}</HeroHeading>
+                                ) : (
+                                    <h2 className={styles.heroTitle}>{slide.title}</h2>
+                                )}
                             {slide.subtitle && <p className={styles.heroSubtitle}>{slide.subtitle}</p>}
                             {slide.buttonText && slide.buttonUrl && (
                                 <Link href={slide.buttonUrl} className={styles.heroButton}>
@@ -412,13 +484,22 @@ function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
                     </div>
                 </div>
             ))}
-            {section.slides.length > 1 && (
+            {asArray(section.slides).length > 1 && (
                 <div className={styles.sliderDots}>
-                    {section.slides.map((_, index) => (
+                    {asArray(section.slides).map((_, index) => (
                         <button
                             key={index}
+                            type="button"
                             className={`${styles.sliderDot} ${index === currentSlide ? styles.activeDot : ''}`}
                             onClick={() => setCurrentSlide(index)}
+                            // These carried no text and no label, so the ARIA tree
+                            // read "button, button, button" with nothing to say
+                            // which slide each one went to, and no way to tell
+                            // which was current. Found by reading the tree itself:
+                            // an earlier sweep missed them because the pages it
+                            // measured had no slider on them.
+                            aria-label={`${UI_STRING_DEFAULTS.sliderGoToSlide} ${index + 1}`}
+                            aria-current={index === currentSlide}
                         />
                     ))}
                 </div>
@@ -435,7 +516,7 @@ function CtaSplitRenderer({ section }: { section: CtaSplitSection }) {
                 <div className={`${styles.ctaSplitGrid} ${section.imagePosition === 'right' ? styles.imageRight : ''}`}>
                     <div className={styles.ctaSplitContent}>
                         <h2 className={styles.ctaSplitTitle}>{section.title}</h2>
-                        <div className={styles.ctaSplitBody}>{parse(section.content)}</div>
+                        <div className={styles.ctaSplitBody}>{parse(asParsableHtml(section.content))}</div>
                         {section.buttonText && section.buttonUrl && (
                             <Link href={section.buttonUrl} className={styles.ctaSplitButton}>
                                 {section.buttonText}
@@ -444,7 +525,7 @@ function CtaSplitRenderer({ section }: { section: CtaSplitSection }) {
                     </div>
                     <div className={styles.ctaSplitImageWrapper}>
                         {section.imageUrl ? (
-                            <Image
+                            <SafeImage
                                 src={section.imageUrl}
                                 alt={section.title}
                                 width={600}
@@ -463,20 +544,35 @@ function CtaSplitRenderer({ section }: { section: CtaSplitSection }) {
 
 // CTA Newsletter Section
 function CtaNewsletterRenderer({ section }: { section: CtaNewsletterSection }) {
+    const uid = useId();
+    const newsletterAction = readNewsletterAction(section.actionUrl);
     return (
         <section className={styles.newsletterSection} style={{ backgroundColor: section.backgroundColor || 'var(--primary)' }}>
             <div className={styles.container}>
                 <div className={styles.newsletterContent}>
                     <h2 className={styles.newsletterTitle}>{section.title}</h2>
                     {section.subtitle && <p className={styles.newsletterSubtitle}>{section.subtitle}</p>}
-                    <form className={styles.newsletterForm} onSubmit={(e) => e.preventDefault()}>
+                    {/* Only rendered with somewhere to post it. This form used to
+                        call preventDefault() and stop there, so a visitor's address
+                        went nowhere and they were told nothing -- a form that
+                        quietly discards what it collects is worse than no form. */}
+                    {newsletterAction && (
+                    <form className={styles.newsletterForm} action={newsletterAction} method="post">
+                        <label htmlFor={`${uid}-newsletter-email`} className={styles.srOnly}>
+                            {section.placeholder || 'Enter your email'}
+                        </label>
                         <input
+                            id={`${uid}-newsletter-email`}
+                            name="email"
                             type="email"
+                            required
+                            autoComplete="email"
                             placeholder={section.placeholder || 'Enter your email'}
                             className={styles.newsletterInput}
                         />
                         <button type="submit" className={styles.newsletterButton}>{section.buttonText || 'Subscribe'}</button>
                     </form>
+                    )}
                 </div>
             </div>
         </section>
@@ -490,7 +586,7 @@ function FeaturesIconsRenderer({ section }: { section: FeaturesIconsSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.featuresIconsGrid}>
-                    {section.items.map((item, index) => {
+                    {asArray(section.items).map((item, index) => {
                         const IconComponent = iconMap[item.icon] || (() => <span style={{ fontSize: '1.5rem' }}>{item.icon}</span>);
                         const isLucide = !!iconMap[item.icon];
 
@@ -516,7 +612,7 @@ function StatsRenderer({ section }: { section: StatsSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.statsGrid}>
-                    {section.stats.map((stat, index) => (
+                    {asArray(section.stats).map((stat, index) => (
                         <div key={index} className={styles.statItem}>
                             <div className={styles.statValue}>
                                 {stat.prefix}{stat.value}{stat.suffix}
@@ -537,9 +633,9 @@ function LogosRenderer({ section }: { section: LogosSection }) {
             <div className={styles.container}>
                 {section.title && <h3 className={styles.logosTitle}>{section.title}</h3>}
                 <div className={styles.logosGrid}>
-                    {section.logos.map((logo, index) => (
+                    {asArray(section.logos).map((logo, index) => (
                         <Link href={logo.link || '#'} key={index} className={styles.logoItem}>
-                            <Image
+                            <SafeImage
                                 src={logo.url}
                                 alt={logo.alt || 'Logo'}
                                 width={120}
@@ -566,7 +662,7 @@ function FaqRenderer({ section }: { section: FaqSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.faqList}>
-                    {section.items.map((item, index) => (
+                    {asArray(section.items).map((item, index) => (
                         <div key={index} className={`${styles.faqItem} ${openIndex === index ? styles.faqOpen : ''}`}>
                             <button
                                 className={styles.faqQuestion}
@@ -596,7 +692,7 @@ function PricingRenderer({ section }: { section: PricingSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.pricingGrid}>
-                    {section.plans.map((plan, index) => (
+                    {asArray(section.plans).map((plan, index) => (
                         <div key={index} className={`${styles.pricingCard} ${plan.highlighted ? styles.pricingPopular : ''}`}>
                             {plan.highlighted && <span className={styles.popularTag}>Most Popular</span>}
                             <h3 className={styles.planName}>{plan.name}</h3>
@@ -612,9 +708,12 @@ function PricingRenderer({ section }: { section: PricingSection }) {
                                     </li>
                                 ))}
                             </ul>
-                            <Link href={plan.buttonUrl} className={`${styles.planButton} ${plan.highlighted ? styles.buttonPrimary : styles.buttonOutline}`}>
-                                {plan.buttonText}
-                            </Link>
+                            {/* Same guard: a plan with no URL used to end the build. */}
+                            {plan.buttonText && plan.buttonUrl && (
+                                <Link href={plan.buttonUrl} className={`${styles.planButton} ${plan.highlighted ? styles.buttonPrimary : styles.buttonOutline}`}>
+                                    {plan.buttonText}
+                                </Link>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -633,11 +732,11 @@ function TeamRenderer({ section }: { section: TeamSection }) {
                     {section.subtitle && <p className={styles.sectionSubtitle}>{section.subtitle}</p>}
                 </div>
                 <div className={styles.teamGrid} style={{ gridTemplateColumns: `repeat(${section.columns || 4}, 1fr)` }}>
-                    {section.members.map((member, index) => (
+                    {asArray(section.members).map((member, index) => (
                         <div key={index} className={styles.teamMember}>
                             <div className={styles.memberImageWrapper}>
                                 {member.image ? (
-                                    <Image
+                                    <SafeImage
                                         src={member.image}
                                         alt={member.name}
                                         width={300}
@@ -689,24 +788,17 @@ function ContactRenderer({ section }: { section: ContactSection }) {
                             )}
                         </div>
                     </div>
-                    <div className={styles.contactFormWrapper}>
-                        {/* Placeholder form since we don't have backend logic for it yet */}
-                        <form className={styles.contactForm}>
-                            <div className={styles.formGroup}>
-                                <label>Name</label>
-                                <input type="text" className={styles.formInput} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label>Email</label>
-                                <input type="email" className={styles.formInput} />
-                            </div>
-                            <div className={styles.formGroup}>
-                                <label>Message</label>
-                                <textarea className={styles.formTextarea} rows={4} />
-                            </div>
-                            <button type="button" className={styles.submitButton}>Send Message</button>
-                        </form>
-                    </div>
+                    {/* A form only when it has somewhere to send to. This used to be a
+                        placeholder wired to nothing -- `type="button"`, no handler -- so a
+                        visitor typed their name, email and message, pressed Send, and got
+                        no request, no error and no acknowledgement. Contact Form 7 is
+                        already integrated and the action is already here; the section just
+                        needs the form's id. */}
+                    {section.formId ? (
+                        <div>
+                            <ContactForm7 formId={section.formId} className={styles.contactForm} />
+                        </div>
+                    ) : null}
                 </div>
             </div>
         </section>
@@ -724,7 +816,7 @@ function DividerRenderer({ section }: { section: DividerSection }) {
     return (
         <div className={styles.dividerSection}>
             {section.style === 'gradient' ? (
-                <div className={styles.dividerGradient} style={{ height: 2, background: 'linear-gradient(to right, transparent, var(--foreground), transparent)' }} />
+                <div style={{ height: 2, background: 'linear-gradient(to right, transparent, var(--foreground), transparent)' }} />
             ) : (
                 <hr
                     className={styles.divider}
@@ -753,9 +845,9 @@ function ImageGalleryRenderer({ section }: { section: ImageGallerySection }) {
                     gridTemplateColumns: `repeat(${section.columns || 3}, 1fr)`,
                     gap: section.gap || 16
                 }}>
-                    {section.images.map((img, index) => (
+                    {asArray(section.images).map((img, index) => (
                         <div key={index} className={styles.galleryItem}>
-                            <Image
+                            <SafeImage
                                 src={typeof img === 'string' ? img : img.url}
                                 alt={typeof img === 'string' ? `Gallery ${index}` : img.caption || ''}
                                 width={400}
@@ -785,7 +877,7 @@ function RichTextRenderer({ section }: { section: RichTextSection }) {
             <div className={styles.container}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.richTextContent}>
-                    {parse(section.content)}
+                    {parse(asParsableHtml(section.content))}
                 </div>
             </div>
         </section>
@@ -794,28 +886,32 @@ function RichTextRenderer({ section }: { section: RichTextSection }) {
 
 // Video Section
 function VideoRenderer({ section }: { section: VideoSection }) {
-    const isYoutube = section.videoUrl.includes('youtube.com') || section.videoUrl.includes('youtu.be');
-    const isVimeo = section.videoUrl.includes('vimeo.com');
+    // A config written by hand, or by an older version of this project, can
+    // leave any of these out. Reading them straight off the section used to
+    // throw during render, and because the homepage is one render, a single
+    // missing field took the whole page -- and the production build -- down.
+    const videoUrl = section.videoUrl ?? '';
 
-    let embedUrl = section.videoUrl;
-    if (isYoutube) {
-        if (section.videoUrl.includes('watch?v=')) {
-            embedUrl = section.videoUrl.replace('watch?v=', 'embed/');
-        } else if (section.videoUrl.includes('youtu.be/')) {
-            embedUrl = section.videoUrl.replace('youtu.be/', 'www.youtube.com/embed/');
-        }
-    } else if (isVimeo) {
-        embedUrl = section.videoUrl.replace('vimeo.com/', 'player.vimeo.com/video/');
-    }
+    // Which host a link belongs to is decided by parsing it, not by searching it
+    // for a substring: `https://evil.example/?youtube.com` contains "youtube.com"
+    // and used to be embedded as though it were one, in an iframe carrying
+    // autoplay, clipboard-write and sensor permissions. parseVideoEmbed matches
+    // the hostname exactly and rebuilds the URL from the extracted id, so a
+    // timestamp no longer runs into it either.
+    const embed = parseVideoEmbed(videoUrl);
+
+    // Nothing to show for a link that is neither embeddable nor playable: a
+    // `<video>` pointing at a data: document or a file: path can only fail.
+    if (!embed && !isPlayableMediaUrl(videoUrl)) return null;
 
     return (
         <section className={styles.videoEmbedSection}>
             <div className={`${styles.container} ${section.fullWidth ? styles.fullWidthContainer : ''}`}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
-                <div className={styles.videoWrapper} style={{ aspectRatio: section.aspectRatio.replace(':', '/') }}>
-                    {(isYoutube || isVimeo) ? (
+                <div className={styles.videoWrapper} style={{ aspectRatio: (typeof section.aspectRatio === 'string' ? section.aspectRatio : '16:9').replace(':', '/') }}>
+                    {embed ? (
                         <iframe
-                            src={embedUrl}
+                            src={embed.embedUrl}
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
                             className={styles.videoIframe}

@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+  schedule:
+    # Advisories appear without anyone touching the code, so check on a timer
+    # too rather than only when someone opens a pull request.
+    - cron: '17 6 * * 1'
+
+# Cancel superseded runs on the same ref so a busy PR does not queue up.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # Fails on high and critical. This project's whole pitch is that it is
+      # safe to point at a live WordPress, and nothing here checked for known
+      # vulnerabilities before — which is how 25 of them accumulated, two
+      # critical, in a tree nobody had deliberately neglected.
+      #
+      # A new advisory in a transitive dependency can turn this red without any
+      # code change. That is the intended behaviour: it is a prompt to upgrade,
+      # and the full report below says what to upgrade. Use
+      # `npm audit --omit=dev` locally if a dev-only advisory is blocking
+      # unrelated work, and raise the fix in its own pull request.
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Full advisory report
+        if: always()
+        run: npm audit || true
+
+  quality:
+    name: Lint & typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+  test:
+    name: Test (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The suite relies on Node's unflagged TypeScript stripping (22.18+).
+        node: ['22.18', '24']
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+  build:
+    name: Build (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20.9 is the floor declared in package.json engines.
+        node: ['20.9', '22', '24']
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+
+      - name: Production build
+        run: npm run build
+        env:
+          # Builds must not depend on a reachable WordPress instance.
+          NEXT_PUBLIC_SITE_URL: https://example.com

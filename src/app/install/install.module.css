@@ -118,7 +118,9 @@
 
 .stepCircle.inactive {
     background: #1a1a1a;
-    color: #666;
+    /* #666 here was 3.0:1. A step the operator has not reached yet is still
+       information, not a disabled control, so it owes the same 4.5:1. */
+    color: #8a8a8a;
     border: 1px solid #333;
 }
 
@@ -136,7 +138,8 @@
 
 .stepLabel {
     font-size: 0.75rem;
-    color: #666;
+    /* 3.4:1 before; same reasoning as the circle it labels. */
+    color: #8a8a8a;
     font-weight: 500;
 }
 
@@ -227,13 +230,18 @@
 
 .inputHint {
     font-size: 0.75rem;
-    color: #666;
+    /* #666 on this background is 3.4:1; WCAG AA wants 4.5:1 for body text. */
+    color: #808080;
     margin: 0;
 }
 
 .inputHint a {
-    color: #0070f3;
-    text-decoration: none;
+    /* #0070f3 came to 4.3:1 here, just under the same threshold. */
+    color: #3b8eff;
+    /* Underlined rather than distinguished by colour alone: the link sits
+       inside a paragraph it has only 1.3:1 of contrast against, so colour
+       on its own leaves it invisible to a colour-blind reader. */
+    text-decoration: underline;
 }
 
 .inputHint a:hover {
@@ -609,7 +617,8 @@
 .installFooter p {
     margin: 0;
     font-size: 0.8rem;
-    color: #555;
+    /* #555 on black is 2.8:1 -- the worst contrast on the page. */
+    color: #808080;
 }
 
 .installFooter strong {

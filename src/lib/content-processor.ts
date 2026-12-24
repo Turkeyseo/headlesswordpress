@@ -31,31 +31,22 @@ export function processContentForGalleries(content: string): string {
     // This detects 2+ consecutive paragraphs that each contain only an image
     const singleImageParagraph = String.raw`<p\b[^>]*>\s*(?:<a[^>]*>)?\s*<img[^>]+>\s*(?:<\/a>)?\s*<\/p>`;
     const whitespace = String.raw`\s*`;
-    const consecutiveImageParagraphs = new RegExp(`(?:${singleImageParagraph}${whitespace}){2,}`, 'gi');
+    // The lookbehind is what keeps this idempotent. The guard that used to do
+    // the job tested `match.includes('detected-gallery')`, which can never be
+    // true here: this pattern matches the run of paragraphs, and the wrapper
+    // sits outside that match, so processing already-processed content nested
+    // one gallery inside another.
+    const alreadyWrapped = String.raw`(?<!<div class="detected-gallery">)`;
+    const consecutiveImageParagraphs = new RegExp(
+        `${alreadyWrapped}(?:${singleImageParagraph}${whitespace}){2,}`,
+        'gi'
+    );
 
-    processed = processed.replace(consecutiveImageParagraphs, (match) => {
-        // Avoid double-wrapping
-        if (match.includes('detected-gallery')) {
-            return match;
-        }
-        return `<div class="detected-gallery">${match}</div>`;
-    });
+    processed = processed.replace(
+        consecutiveImageParagraphs,
+        (match) => `<div class="detected-gallery">${match}</div>`
+    );
 
     return processed;
 }
 
-/**
- * Strips HTML tags from content (useful for excerpts)
- */
-export function stripHtmlTags(content: string): string {
-    if (!content) return '';
-    return content.replace(/<[^>]*>/g, '').trim();
-}
-
-/**
- * Truncates text to a specified length with ellipsis
- */
-export function truncateText(text: string, maxLength: number = 160): string {
-    if (!text || text.length <= maxLength) return text;
-    return text.substring(0, maxLength).trim() + '...';
-}

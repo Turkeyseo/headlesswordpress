@@ -1,17 +1,24 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback , useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import { getUiStrings } from '@/lib/ui-strings';
 import { Search, Menu, X, Loader2, Circle, Twitter, Facebook, Instagram, Youtube, Linkedin, ChevronDown } from 'lucide-react';
-import { SiteConfig, MenuItem } from '@/lib/config';
+import { MenuItem } from '@/lib/config';
+import type { PublicSiteConfig } from '@/lib/public-config';
 import { debounce, stripHtml, truncate } from '@/lib/utils';
 import styles from './Header.module.css';
 
 import AdUnit from '@/components/AdUnit';
 
 interface HeaderProps {
-    config: SiteConfig;
+    /**
+     * The configuration minus its secrets. This is a client component, so
+     * whatever arrives here is serialised into the HTML of every page; see
+     * `toPublicConfig`.
+     */
+    config: PublicSiteConfig;
 }
 
 interface SearchResult {
@@ -23,6 +30,7 @@ interface SearchResult {
 }
 
 export default function Header({ config }: HeaderProps) {
+    const strings = getUiStrings(config);
     const [showSearch, setShowSearch] = useState(false);
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
@@ -50,9 +58,12 @@ export default function Header({ config }: HeaderProps) {
         }
     }, []);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    const debouncedSearch = useCallback(
-        debounce((query: string) => performSearch(query), 300),
+    // `useMemo`, not `useCallback`: the value being memoised is the result of
+    // calling `debounce`, not a function literal. Passing a call expression to
+    // `useCallback` builds a fresh debouncer on every render and memoises the
+    // result afterwards, which defeats the debounce it is meant to preserve.
+    const debouncedSearch = useMemo(
+        () => debounce((query: string) => performSearch(query), 300),
         [performSearch]
     );
 
@@ -78,6 +89,15 @@ export default function Header({ config }: HeaderProps) {
 
     return (
         <>
+            {/* First focusable thing on every public page. Without it a keyboard
+                user tabs the whole navigation on every page before reaching the
+                content -- WCAG 2.4.1. It lives here rather than in the layout
+                because the layout also wraps the manager, where #main-content
+                does not exist and the anchor would go nowhere. */}
+            <a href="#main-content" className={styles.skipLink}>
+                {strings.skipToContent}
+            </a>
+                    <>
             {/* Header Top Ad */}
             <AdUnit
                 slotId="header_top"
@@ -86,13 +106,30 @@ export default function Header({ config }: HeaderProps) {
             />
 
             {/* Top Status Bar */}
-            {config.topBar?.enabled !== false && (
+            {/* Only when there is something in it. The fallback text below used
+                to put "New features available! Explore now." on every brand-new
+                site, above social icons pointing at bare twitter.com and
+                facebook.com -- an announcement the operator never wrote, next to
+                profiles that are not theirs. */}
+            {config.topBar?.enabled !== false &&
+                Boolean(config.topBar?.statusText || (config.socialLinks || []).length) && (
                 <div className={styles.topBar}>
                     <div className={styles.topBarInner}>
                         <div className={styles.topBarLeft}>
                             <span className={styles.topBarText}>
-                                {config.topBar?.statusText || '✨ New features available! Explore now.'}
+                                {config.topBar?.statusText}
                             </span>
+                            {/* The manager has always edited these two fields and the bar
+                                never rendered the link, so the label and URL an operator
+                                typed went nowhere. */}
+                            {config.topBar?.statusLinkUrl && config.topBar?.statusLinkText && (
+                                <Link
+                                    href={config.topBar.statusLinkUrl}
+                                    className={styles.topBarLink}
+                                >
+                                    {config.topBar.statusLinkText}
+                                </Link>
+                            )}
                         </div>
                         <div className={styles.socialLinks}>
                             {(config.socialLinks || []).map((social, index) => {
@@ -127,8 +164,9 @@ export default function Header({ config }: HeaderProps) {
                 <div className={styles.headerInner}>
                     <Link href="/" className={styles.logo}>
                         {config.logoUrl ? (
-                            <Image
+                            <SafeImage
                                 src={config.logoUrl}
+                                wordpressUrl={config.wordpressUrl}
                                 alt={config.siteName}
                                 width={120}
                                 height={36}
@@ -166,7 +204,9 @@ export default function Header({ config }: HeaderProps) {
                     </nav>
 
                     <div className={styles.headerActions}>
-                        {config.headerCta && (
+                        {/* A CTA with no URL is a dead button: the default pointed
+                            at /contact, which a fresh site does not have. */}
+                        {config.headerCta?.url && config.headerCta.text && (
                             <Link
                                 href={config.headerCta.url}
                                 className={styles.ctaButton}
@@ -177,8 +217,8 @@ export default function Header({ config }: HeaderProps) {
                         <button
                             className={styles.searchButton}
                             onClick={() => setShowSearch(true)}
-                            aria-label="Search (Ctrl+K)"
-                            title="Search (Ctrl+K)"
+                            aria-label={`${strings.search} (Ctrl+K)`}
+                            title={`${strings.search} (Ctrl+K)`}
                         >
                             <Search size={18} />
                         </button>
@@ -187,7 +227,7 @@ export default function Header({ config }: HeaderProps) {
 
                         <button
                             className={styles.mobileMenuButton}
-                            aria-label="Menu"
+                            aria-label={strings.openMenu}
                             onClick={() => setShowMobileMenu(!showMobileMenu)}
                         >
                             {showMobileMenu ? <X size={20} /> : <Menu size={20} />}
@@ -226,7 +266,7 @@ export default function Header({ config }: HeaderProps) {
                             <input
                                 type="text"
                                 className={styles.searchInput}
-                                placeholder="Search posts..."
+                                placeholder={strings.searchPlaceholder}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 autoFocus
@@ -259,7 +299,7 @@ export default function Header({ config }: HeaderProps) {
                                     ))
                                 ) : !isSearching ? (
                                     <div className={styles.searchNoResults}>
-                                        No results found for &quot;{searchQuery}&quot;
+                                        {strings.noResults} &mdash; &quot;{searchQuery}&quot;
                                     </div>
                                 ) : null}
                             </div>
@@ -267,6 +307,7 @@ export default function Header({ config }: HeaderProps) {
                     </div>
                 </div>
             )}
+        </>
         </>
     );
 }

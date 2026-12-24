@@ -11,6 +11,16 @@
     --manager-foreground: #ededed;
     --manager-muted: #888888;
     --manager-accent: #0070f3;
+    /*
+     * Accent text needs its own value. #0070f3 carries white text at 4.55:1,
+     * so it works as a button background, but as a text colour on the
+     * manager's own surfaces it measures 4.35:1 on the card and 4.15:1 on a
+     * section header -- under AA. Lightening the one token would fix the text
+     * and drop white-on-accent to 3.23:1, so the roles are split: this value
+     * is for accent-coloured text on a dark surface, measured at 6.13:1 on the
+     * card and 5.84:1 on a header.
+     */
+    --manager-accent-text: #3b8eff;
     --manager-accent-hover: #0060df;
     --manager-success: #00d47b;
     --manager-error: #ff4d4d;
@@ -89,6 +99,13 @@
 }
 
 .navItem {
+    /* The nav items are buttons now, so reset the button chrome: they looked
+       like this as <li> elements and must keep looking like it. */
+    width: 100%;
+    background: none;
+    border: none;
+    text-align: left;
+    font-family: inherit;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -449,7 +466,7 @@
 .formGroup select:focus,
 .formGroup .input:focus {
     outline: none;
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
     box-shadow: 0 0 0 3px rgba(0, 112, 243, 0.1);
 }
 
@@ -457,7 +474,19 @@
     color: var(--manager-muted);
 }
 
-.formGroup .hint {
+/*
+ * The markup writes className="hint", a global class, so a CSS module rule has
+ * to reach it with :global(). The previous selector was `.formGroup .hint`,
+ * which CSS Modules hashes on BOTH names -- nothing in the manager uses
+ * styles.hint, so that rule matched no element at all and every hint in the
+ * manager fell through to the rule in globals.css. That one paints
+ * var(--muted-foreground), which belongs to the public site's light theme, so
+ * six hint paragraphs rendered rgb(24,24,27) on the manager's rgb(17,17,17)
+ * panel: 1.07:1, which is text you cannot read.
+ *
+ * Scoped to .managerPage so the public site keeps its own hint colour.
+ */
+.managerPage :global(.hint) {
     font-size: 0.75rem;
     color: var(--manager-muted);
     margin-top: 0.5rem;
@@ -504,7 +533,7 @@
 }
 
 .templateCard.selected {
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
@@ -547,7 +576,7 @@
 }
 
 .themeCard.selected {
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
@@ -625,7 +654,7 @@
 .menuItemInputs input:focus,
 .menuItemInputs select:focus {
     outline: none;
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
 }
 
 .menuItemDelete {
@@ -671,14 +700,14 @@
 }
 
 .addMenuItem:hover {
-    border-color: var(--manager-accent);
-    color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
+    color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
 .addMenuItem:hover {
-    border-color: var(--manager-accent);
-    color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
+    color: var(--manager-accent-text);
     background: rgba(0, 112, 243, 0.05);
 }
 
@@ -700,7 +729,7 @@
 
 .languageSelect:focus {
     outline: none;
-    border-color: var(--manager-accent);
+    border-color: var(--manager-accent-text);
 }
 
 .headerLogoutButton {
@@ -773,6 +802,30 @@
     background: var(--manager-card);
     border: 1px solid var(--manager-success);
     color: var(--manager-success);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    animation: slideIn 0.3s ease;
+    z-index: 1000;
+}
+
+/* The same toast in the colour of a refusal. A failed save used to be
+   indistinguishable from a successful one: updateSettings reports a refusal by
+   returning rather than throwing, and the manager showed the success toast
+   either way. This one has no timer -- it stays until the next save attempt. */
+.toastError {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    max-width: 28rem;
+    padding: 0.75rem 1rem;
+    background: var(--manager-card);
+    border: 1px solid var(--manager-error);
+    color: var(--manager-error);
     border-radius: 8px;
     display: flex;
     align-items: center;
@@ -931,4 +984,97 @@
 .managerPage :global(.btn-sm) {
     padding: 0.375rem 0.75rem;
     font-size: 0.75rem;
+}
+/* Toggle switch.
+   DashboardClient.tsx carries the standard markup for one --
+   <label class="switch"><input type="checkbox"><span class="slider"></label> --
+   at two places, but this stylesheet never had the rules behind it, so
+   `styles.switch` and `styles.slider` were undefined and the control rendered
+   as a bare checkbox followed by an empty span. It worked; it just did not
+   look like a switch. Colours come from this file's own theme tokens. */
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 44px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.slider {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
+    background: var(--manager-border);
+    border-radius: 24px;
+    transition: background 0.2s ease;
+}
+
+.slider::before {
+    content: '';
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    bottom: 3px;
+    background: var(--manager-card);
+    border-radius: 50%;
+    transition: transform 0.2s ease;
+}
+
+.switch input:checked + .slider {
+    background: var(--manager-accent);
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(20px);
+}
+
+/* Keyboard focus has to stay visible: the checkbox itself is invisible, so
+   without this a keyboard user cannot tell which control is focused. */
+.switch input:focus-visible + .slider {
+    outline: 2px solid var(--manager-accent);
+    outline-offset: 2px;
+}
+
+.helperText {
+    margin-top: 0.5rem;
+    color: var(--manager-muted);
+    font-size: 0.8rem;
+}
+
+.sectionDescription {
+    color: var(--manager-muted);
+    font-size: 0.9rem;
+    margin: 0.25rem 0 1rem;
+}
+
+.helpBlock {
+    background: var(--manager-hover);
+    border: 1px solid var(--manager-border-subtle);
+    border-radius: 8px;
+    padding: 1rem;
+    color: var(--manager-muted);
+    font-size: 0.875rem;
+}
+
+/* Explains the counts above: loading, unavailable, or not configured. Without
+   it the numbers sat at zero both while WordPress was being waited on and when
+   it never answered, with nothing to distinguish the two. */
+.statsNotice {
+    margin: 0 0 1rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--manager-border, rgba(127, 127, 127, 0.25));
+    border-radius: 8px;
+    background: var(--manager-surface-2, rgba(127, 127, 127, 0.06));
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--manager-text-muted, #71717a);
 }

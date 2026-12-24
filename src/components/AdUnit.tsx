@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { reservedAdHeight } from '@/lib/ad-size';
 
 interface AdUnitProps {
     slotId: string;
@@ -9,6 +10,11 @@ interface AdUnitProps {
         id: string;
         code: string;
         active: boolean;
+        /**
+         * The slot's declared size, e.g. "728x90". Used to reserve the right
+         * amount of space before the ad fills in; see reservedAdHeight.
+         */
+        size?: string;
     } | undefined;
 }
 
@@ -51,7 +57,13 @@ export default function AdUnit({ slotId, className = '', config }: AdUnitProps) 
                 justifyContent: 'center',
                 alignItems: 'center',
                 margin: '1.5rem 0',
-                minHeight: '90px',
+                // Reserve the slot's own height rather than a flat 90px. The box
+                // used to reserve 90px whatever the slot said, so a 300x250 unit
+                // pushed everything below it down 160px as it filled: measured at
+                // CLS 0.0901 on the homepage and 0.0927 on a post, against 0 with
+                // no ads. A "Responsive" slot has no height to reserve, so it
+                // keeps the 90px fallback.
+                minHeight: `${reservedAdHeight(config.size)}px`,
                 overflow: 'hidden'
             }}
         />

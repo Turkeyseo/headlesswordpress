@@ -1,20 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
+import { UI_STRING_DEFAULTS } from '@/lib/ui-strings';
+import SafeImage from '@/components/ui/SafeImage';
 import { Clock, ImageIcon, ArrowRight } from 'lucide-react';
 import { WPPost } from '@/lib/wordpress';
 import { formatDate, stripHtml, truncate, calculateReadingTime } from '@/lib/utils';
 import styles from './PostCard.module.css';
 
 interface PostCardProps {
+    /** Label after the minute count. Server callers pass getUiStrings(config).readingTime. */
+    readingTimeLabel?: string;
+    /** Overlay cards' call to action. Server callers pass getUiStrings(config).readStory. */
+    readStoryLabel?: string;
     post: WPPost;
     layout?: string;
     featured?: boolean;
     locale?: string;
 }
 
-export default function PostCard({ post, layout = 'grid', featured = false, locale = 'en' }: PostCardProps) {
+export default function PostCard({ post, layout = 'grid', featured = false, locale = 'en', readingTimeLabel = UI_STRING_DEFAULTS.readingTime, readStoryLabel = UI_STRING_DEFAULTS.readStory }: PostCardProps) {
     const readingTime = calculateReadingTime(post.content || post.excerpt);
     const category = post.categories?.nodes?.[0];
 
@@ -31,10 +36,14 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
 
     return (
         <article className={cardClass}>
-            <Link href={post.uri || `/${post.slug}`}>
+            {/* By slug, not by WordPress's `uri`. On a site with a dated permalink
+                structure `uri` is /2026/03/04/a-post/, which this app does not serve:
+                it answers a post at /<slug> only, so every card linked to a 404.
+                The sitemap and the canonical have always used the slug. */}
+            <Link href={`/${post.slug}`}>
                 <div className={styles.cardImage}>
                     {post.featuredImage?.node?.sourceUrl ? (
-                        <Image
+                        <SafeImage
                             src={post.featuredImage.node.sourceUrl}
                             alt={post.featuredImage.node.altText || post.title}
                             fill
@@ -70,7 +79,7 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
                     {/* Read Story link for featured magazine */}
                     {isOverlay && featured && (
                         <span className={styles.readStory}>
-                            Read Story <ArrowRight size={16} />
+                            {readStoryLabel} <ArrowRight size={16} />
                         </span>
                     )}
 
@@ -80,7 +89,7 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
                             {post.author?.node && (
                                 <div className={styles.cardAuthor}>
                                     {post.author.node.avatar?.url && (
-                                        <Image
+                                        <SafeImage
                                             src={post.author.node.avatar.url}
                                             alt={post.author.node.name}
                                             width={28}
@@ -93,7 +102,7 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
                             )}
                             <span className={styles.readTime}>
                                 <Clock size={14} />
-                                {readingTime} min
+                                {readingTime} {readingTimeLabel}
                             </span>
                         </div>
                     )}

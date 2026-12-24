@@ -1,0 +1,104 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+title: '[Bug]: '
+labels: ['bug', 'needs triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please do **not** use this form for security
+        vulnerabilities — see [SECURITY.md](../blob/master/SECURITY.md).
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What went wrong, and what did you expect instead?
+      placeholder: Category pages return a 500 after I changed the category base.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: >
+        The error from your server console or browser devtools. This is usually
+        the single most useful part of a report. Rendered as code — no backticks
+        needed.
+      render: shell
+
+  - type: input
+    id: version
+    attributes:
+      label: Project version
+      description: From `version.json`, or the commit SHA you are on.
+      placeholder: 1.2.0
+    validations:
+      required: true
+
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      description: Output of `node -v`
+      placeholder: v22.18.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Where is it running?
+      options:
+        - Local development (npm run dev)
+        - Local production build (npm run build && npm start)
+        - Vercel
+        - Netlify
+        - Self-hosted Node server / VPS
+        - Docker / container
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: wpgraphql
+    attributes:
+      label: Is WPGraphQL installed and active on the WordPress site?
+      options:
+        - 'Yes'
+        - 'No'
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: >
+        Relevant plugins (Yoast, ACF, Elementor, Contact Form 7), your
+        `site-config.json` with credentials removed, screenshots.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues for a duplicate
+          required: true
+        - label: I am on the latest release, or have checked the issue still exists there
+          required: true
+        - label: I removed all passwords, hashes, secrets and tokens from everything I pasted
+          required: true

@@ -1,10 +1,24 @@
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
+import { execSync, execFileSync } from 'child_process';
 
 const VERSION_FILE = path.join(process.cwd(), 'version.json');
 const CONFIG_FILE = path.join(process.cwd(), 'site-config.json');
 const BACKUP_DIR = path.join(process.cwd(), '.update-backup');
+
+/**
+ * How long to wait on GitHub before giving up.
+ *
+ * Both calls below are made from the manager's update panel, inside a
+ * Promise.all with three local checks, so a request that never answers leaves
+ * the panel spinning and hides the other three results with it. A self-hosted
+ * install whose egress is firewalled -- common, and this project is built to be
+ * self-hosted -- reaches exactly that state. The catch blocks already turn a
+ * failure into the message the panel displays, so aborting is enough.
+ *
+ * Matches the WordPress fetches, which take WORDPRESS_TIMEOUT_MS the same way.
+ */
+const GITHUB_REQUEST_TIMEOUT_MS = Number(process.env.GITHUB_TIMEOUT_MS || 15000);
 
 // Critical files that must be preserved during updates
 const PRESERVED_FILES = [
@@ -19,6 +33,18 @@ const PRESERVED_FILES = [
 const PRESERVED_DIRS = [
     'src/data',  // Local pages, custom data
 ];
+
+/**
+ * A git commit id and nothing else.
+ *
+ * `restoreFromBackup` reads this out of the backup directory and hands it to
+ * git. Writing that file needs write access to the app's own directory, so it
+ * is not a way in on its own, but a truncated or hand-edited file should fail
+ * the restore rather than become part of a command.
+ */
+export function isCommitId(value: string): boolean {
+    return /^[0-9a-f]{7,40}$/.test(value);
+}
 
 export interface VersionInfo {
     version: string;
@@ -80,18 +106,81 @@ export function getCurrentVersion(): VersionInfo {
 }
 
 /**
- * Compare semantic versions
- * Returns: 1 if v1 > v2, -1 if v1 < v2, 0 if equal
+ * Split a version string into its numeric release parts and its pre-release
+ * tag. `v1.2.3-beta.1` -> `{ release: [1, 2, 3], prerelease: 'beta.1' }`.
+ *
+ * The previous implementation ran `Number()` over the raw dot-separated parts,
+ * so `1.2.0-beta` produced `[1, 2, NaN]`. Every NaN comparison is false, which
+ * made `compareVersions` report "equal" and silently hide available updates
+ * for any install running a tagged pre-release.
+ */
+function parseVersion(version: string): { release: number[]; prerelease: string } {
+    const cleaned = String(version).trim().replace(/^v/i, '');
+    // Build metadata (`+sha`) never affects precedence – drop it first.
+    const [core, ...prereleaseParts] = cleaned.split('+')[0].split('-');
+    const release = core.split('.').map((part) => {
+        const n = Number.parseInt(part, 10);
+        return Number.isFinite(n) ? n : 0;
+    });
+    return { release, prerelease: prereleaseParts.join('-') };
+}
+
+/**
+ * Compare two semantic versions.
+ * Returns: 1 if v1 > v2, -1 if v1 < v2, 0 if equal.
+ *
+ * Follows semver precedence: a pre-release sorts *below* its release
+ * (`1.2.0-beta` < `1.2.0`), so upgrading from a pre-release to the final
+ * release is correctly reported as an available update.
  */
 export function compareVersions(v1: string, v2: string): number {
-    const parts1 = v1.replace(/^v/, '').split('.').map(Number);
-    const parts2 = v2.replace(/^v/, '').split('.').map(Number);
+    const a = parseVersion(v1);
+    const b = parseVersion(v2);
 
-    for (let i = 0; i < Math.max(parts1.length, parts2.length); i++) {
-        const p1 = parts1[i] || 0;
-        const p2 = parts2[i] || 0;
+    const length = Math.max(a.release.length, b.release.length);
+    for (let i = 0; i < length; i++) {
+        const p1 = a.release[i] ?? 0;
+        const p2 = b.release[i] ?? 0;
         if (p1 > p2) return 1;
         if (p1 < p2) return -1;
+    }
+
+    // Equal release numbers: absence of a pre-release tag ranks higher.
+    if (!a.prerelease && !b.prerelease) return 0;
+    if (!a.prerelease) return 1;
+    if (!b.prerelease) return -1;
+
+    return comparePrerelease(a.prerelease, b.prerelease);
+}
+
+/**
+ * Compare two pre-release tags by semver precedence rule 11.4, which a plain
+ * string comparison gets wrong: identifiers are split on dots, numeric ones are
+ * compared as numbers, a numeric identifier ranks below an alphanumeric one, and
+ * when everything matches the tag with more identifiers ranks higher.
+ *
+ * Comparing the strings instead made `rc.9` outrank `rc.11`, so an operator on
+ * rc.11 could be offered rc.9 as an update and an operator on rc.9 would never
+ * be offered rc.11 at all.
+ */
+function comparePrerelease(p1: string, p2: string): number {
+    const a = p1.split('.');
+    const b = p2.split('.');
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        // A tag that ran out of identifiers ranks lower: alpha < alpha.1.
+        if (a[i] === undefined) return -1;
+        if (b[i] === undefined) return 1;
+        if (a[i] === b[i]) continue;
+
+        const isNumeric = (v: string) => /^[0-9]+$/.test(v);
+        const aNum = isNumeric(a[i]);
+        const bNum = isNumeric(b[i]);
+        if (aNum && bNum) {
+            // Parsed, not compared as text, so 11 outranks 9.
+            return Number(a[i]) < Number(b[i]) ? -1 : 1;
+        }
+        if (aNum !== bNum) return aNum ? -1 : 1;
+        return a[i] < b[i] ? -1 : 1;
     }
     return 0;
 }
@@ -108,6 +197,7 @@ export async function checkForUpdates(): Promise<UpdateCheckResult> {
                 'Accept': 'application/vnd.github.v3+json',
                 'User-Agent': 'Headless-WordPress-Updater'
             },
+            signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
             next: { revalidate: 0 }
         });
 
@@ -198,7 +288,12 @@ export function preflightCheck(): PreflightResult {
     try {
         const status = execSync('git status --porcelain', { cwd: process.cwd(), stdio: 'pipe' }).toString();
         if (status.trim()) {
-            warnings.push('You have uncommitted local changes that may be lost');
+            warnings.push(
+                'You have uncommitted local changes. The update sets them aside with ' +
+                    '`git stash` before replacing the files. They stay recoverable file ' +
+                    'by file with `git checkout stash@{0} -- <file>`, but they will not ' +
+                    'be in the updated tree.',
+            );
         }
     } catch {
         // Ignore
@@ -209,6 +304,34 @@ export function preflightCheck(): PreflightResult {
         issues,
         warnings
     };
+}
+
+/**
+ * The backup directories, newest first.
+ *
+ * createBackup names each one after an ISO timestamp, which sorts
+ * lexicographically, so sorting the names orders them by age. Entries that are
+ * not such a directory are ignored rather than treated as the newest backup: a
+ * stray file in `.update-backup` sorts above a 2-prefixed timestamp on any
+ * letter, and selecting it made a rollback restore nothing while reporting that
+ * it had completed.
+ */
+const BACKUP_NAME = /^\d{4}-\d{2}-\d{2}T[\d-]+Z$/;
+
+function listBackupNames(): string[] {
+    if (!fs.existsSync(BACKUP_DIR)) return [];
+    return fs
+        .readdirSync(BACKUP_DIR)
+        .filter((name) => {
+            if (!BACKUP_NAME.test(name)) return false;
+            try {
+                return fs.statSync(path.join(BACKUP_DIR, name)).isDirectory();
+            } catch {
+                return false;
+            }
+        })
+        .sort()
+        .reverse();
 }
 
 /**
@@ -272,7 +395,7 @@ export function restoreFromBackup(backupPath?: string): { success: boolean; erro
             if (!fs.existsSync(BACKUP_DIR)) {
                 return { success: false, error: 'No backup directory found' };
             }
-            const backups = fs.readdirSync(BACKUP_DIR).sort().reverse();
+            const backups = listBackupNames();
             if (backups.length === 0) {
                 return { success: false, error: 'No backups available' };
             }
@@ -288,17 +411,30 @@ export function restoreFromBackup(backupPath?: string): { success: boolean; erro
         if (fs.existsSync(commitFile)) {
             const commit = fs.readFileSync(commitFile, 'utf-8').trim();
             try {
-                execSync(`git reset --hard ${commit}`, { cwd: process.cwd(), stdio: 'pipe' });
+                // The value comes off disk, so it is checked before it is used and
+                // passed as an argument rather than inside a shell string. Writing
+                // this file needs write access to the app's own directory, so it is
+                // not a way in on its own -- but a truncated or edited file should
+                // fail here rather than hand a shell something to interpret.
+                if (!isCommitId(commit)) {
+                    throw new Error(`Backup holds no usable commit id: ${commit.slice(0, 20)}`);
+                }
+                execFileSync('git', ['reset', '--hard', commit], {
+                    cwd: process.cwd(),
+                    stdio: 'pipe',
+                });
             } catch {
                 // Git rollback failed, but we can still restore files
             }
         }
 
         // Restore files
+        let restored = 0;
         for (const file of PRESERVED_FILES) {
             const backedUpFile = path.join(backupPath, file);
             if (fs.existsSync(backedUpFile)) {
                 fs.copyFileSync(backedUpFile, path.join(process.cwd(), file));
+                restored++;
             }
         }
 
@@ -309,7 +445,19 @@ export function restoreFromBackup(backupPath?: string): { success: boolean; erro
                 const targetDir = path.join(process.cwd(), dir);
                 fs.mkdirSync(targetDir, { recursive: true });
                 copyDirSync(backedUpDir, targetDir);
+                restored++;
             }
+        }
+
+        // Every loop above skips what the backup does not hold, so a backup that
+        // holds nothing walks through all of them and reaches here having changed
+        // no file. Reporting success there tells an operator the rollback is done
+        // and lets them restart onto the version they were trying to leave.
+        if (restored === 0) {
+            return {
+                success: false,
+                error: `Backup at ${backupPath} holds none of the files this app restores`,
+            };
         }
 
         return { success: true };
@@ -381,8 +529,31 @@ export async function performUpdate(): Promise<UpdateResult> {
         }
 
         // Step 4: Stash local changes (safety measure)
+        //
+        // Note this stash is never popped or dropped, and that is not an
+        // oversight in the data path: everything that matters comes back
+        // without it -- PRESERVED_FILES from memory in step 8, PRESERVED_DIRS
+        // from the backup in step 9.
+        //
+        // It does mean each update leaves an entry in `git stash list`, and
+        // those entries hold the untracked files as they were, site-config.json
+        // among them -- so an old admin password hash and session secret stay
+        // recoverable from .git after the operator rotates them. Dropping it
+        // automatically would need to identify this stash rather than whatever
+        // the operator had stashed already, so it is documented in SECURITY.md
+        // instead of guessed at here.
+        // Whether this actually set anything aside decides what we tell the
+        // operator at the end. `git stash` on a clean tree says "No local
+        // changes to save" and creates nothing, and an operator who customised
+        // a component needs to hear where that work went -- not just that the
+        // update worked.
+        let stashedWork = false;
         try {
-            execSync('git stash --include-untracked', { cwd: process.cwd(), stdio: 'pipe' });
+            const stashOut = execSync('git stash --include-untracked', {
+                cwd: process.cwd(),
+                stdio: 'pipe',
+            }).toString();
+            stashedWork = !/No local changes to save/i.test(stashOut);
         } catch {
             // Stash may fail if no changes, that's okay
         }
@@ -420,7 +591,12 @@ export async function performUpdate(): Promise<UpdateResult> {
 
         // Step 7: Apply update
         try {
-            execSync(`git reset --hard origin/${branch}`, { cwd: process.cwd(), stdio: 'pipe' });
+            // `branch` is one of two literals decided just above, but the shell
+            // buys nothing here either.
+            execFileSync('git', ['reset', '--hard', `origin/${branch}`], {
+                cwd: process.cwd(),
+                stdio: 'pipe',
+            });
         } catch (error) {
             restoreFromBackup(backup.backupPath);
             return {
@@ -460,7 +636,16 @@ export async function performUpdate(): Promise<UpdateResult> {
 
         return {
             success: true,
-            message: `Update completed successfully!${npmWarning} Please restart the application.`,
+            message:
+                `Update completed successfully!${npmWarning} Please restart the application.` +
+                (stashedWork
+                    ? ' Your uncommitted changes were set aside first and are still' +
+                      ' there: `git stash show -p` lists them, and' +
+                      ' `git checkout stash@{0} -- <file>` takes one back.' +
+                      ' Prefer that over `git stash pop`: the stash also holds' +
+                      ' site-config.json and src/data as they were before the update,' +
+                      ' so a pop can be refused for files this update already restored.'
+                    : ''),
             previousVersion,
             newVersion: newInfo.version,
             canRollback: true
@@ -510,7 +695,8 @@ export async function getReleaseNotes(): Promise<{ notes: string; version: strin
             headers: {
                 'Accept': 'application/vnd.github.v3+json',
                 'User-Agent': 'Headless-WordPress-Updater'
-            }
+            },
+            signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS)
         });
 
         if (!response.ok) return null;
@@ -529,9 +715,9 @@ export async function getReleaseNotes(): Promise<{ notes: string; version: strin
  * Check if rollback is available
  */
 export function hasBackup(): boolean {
-    if (!fs.existsSync(BACKUP_DIR)) return false;
-    const backups = fs.readdirSync(BACKUP_DIR);
-    return backups.length > 0;
+    // The same listing the restore uses, so the dashboard cannot offer a rollback
+    // that restoreFromBackup would then refuse for want of a real backup.
+    return listBackupNames().length > 0;
 }
 
 /**
@@ -540,9 +726,7 @@ export function hasBackup(): boolean {
 export function listBackups(): { path: string; date: string; version?: string }[] {
     if (!fs.existsSync(BACKUP_DIR)) return [];
 
-    return fs.readdirSync(BACKUP_DIR)
-        .sort()
-        .reverse()
+    return listBackupNames()
         .map(name => {
             const backupPath = path.join(BACKUP_DIR, name);
             const versionInfoPath = path.join(backupPath, 'version-info.json');

@@ -115,6 +115,15 @@ export const getLanguageByCode = (code: string): Language | undefined => {
     return supportedLanguages.find(lang => lang.code === code);
 };
 
+/**
+ * Whether a language is written right-to-left, so the document's `dir` can be
+ * set from it.
+ *
+ * `ku` is deliberately NOT here. This list offers Kurdish as "Kurdî" — Kurmanji,
+ * written in the Latin alphabet, which reads left-to-right. Sorani Kurdish
+ * (`ckb`) is the right-to-left variant and is not offered, so flagging `ku`
+ * would flip the layout for the one that is.
+ */
 export const isRTL = (code: string): boolean => {
-    return ['ar', 'he', 'fa', 'ur', 'ku'].includes(code);
+    return ['ar', 'he', 'fa', 'ur', 'ps', 'sd', 'ug', 'yi', 'dv', 'ckb'].includes(code);
 };

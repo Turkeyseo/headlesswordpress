@@ -1,8 +1,11 @@
 import React from 'react';
 import Link from 'next/link';
-import { Element, Text, domToReact, HTMLReactParserOptions, DOMNode } from 'html-react-parser';
+import { Element, Text, domToReact, attributesToProps, HTMLReactParserOptions, DOMNode } from 'html-react-parser';
 import ImageWithLightbox from '@/components/ui/ImageWithLightbox';
 import GalleryGrid, { GalleryImage } from '@/components/ui/GalleryGrid';
+import { isOptimizableSrc } from '@/lib/image-src';
+import { isOptimizableImageHost, hostOf } from '@/lib/image-hosts';
+import { getOptimizableImageHosts } from '@/lib/image-hosts.server';
 
 /**
  * Extracts column count from gallery classes
@@ -32,11 +35,27 @@ function findAllImages(node: DOMNode): Element[] {
 }
 
 /**
+ * Whether this src can go to `next/image` at all.
+ *
+ * It throws — during render, so the page 500s — both on a src it cannot parse
+ * and on a host missing from `images.remotePatterns`. Content referencing
+ * another domain is ordinary, so such images render as a plain `<img>`.
+ */
+function canOptimize(src: string): boolean {
+    if (!isOptimizableSrc(src)) return false;
+    if (src.startsWith('/')) return true; // same-origin, always fine
+    const host = hostOf(src);
+    return host !== null && isOptimizableImageHost(host, getOptimizableImageHosts());
+}
+
+/**
  * Extracts image data from an img node
  */
 function extractImageData(img: Element): GalleryImage {
+    const src = img.attribs.src || '';
     return {
-        src: img.attribs.src || '',
+        src,
+        unoptimized: !canOptimize(src),
         alt: img.attribs.alt || '',
         width: img.attribs.width ? parseInt(img.attribs.width) : 800,
         height: img.attribs.height ? parseInt(img.attribs.height) : 600
@@ -123,6 +142,19 @@ export const gutenbergOptions: HTMLReactParserOptions = {
             const w = width ? parseInt(width) : 800;
             const h = height ? parseInt(height) : 600;
 
+            // A src next/image cannot take would throw and 500 the page.
+            if (!canOptimize(src)) {
+                return (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        src={src}
+                        alt={alt || ''}
+                        className={className}
+                        style={{ width: '100%', height: 'auto', maxWidth: '100%' }}
+                    />
+                );
+            }
+
             return (
                 <ImageWithLightbox
                     src={src}
@@ -160,8 +192,17 @@ export const gutenbergOptions: HTMLReactParserOptions = {
             return (
                 <div className="my-8">
                     <div className="relative w-full aspect-video overflow-hidden rounded-lg">
+                        {/*
+                          * `attributesToProps` rather than spreading attribs
+                          * directly: WordPress embeds carry HTML-cased
+                          * attributes (frameborder, allowfullscreen) which React
+                          * does not recognise, and each one logs an "Invalid DOM
+                          * property" error in the browser console on every page
+                          * with an embed. Lighthouse counts those against Best
+                          * Practices.
+                          */}
                         <iframe
-                            {...domNode.attribs}
+                            {...attributesToProps(domNode.attribs)}
                             className="absolute top-0 left-0 w-full h-full"
                         />
                     </div>
@@ -175,7 +216,7 @@ export const gutenbergOptions: HTMLReactParserOptions = {
                 <div className="my-8">
                     <div className="relative w-full aspect-video overflow-hidden rounded-lg">
                         <iframe
-                            {...domNode.attribs}
+                            {...attributesToProps(domNode.attribs)}
                             className="absolute top-0 left-0 w-full h-full"
                         />
                     </div>

@@ -45,6 +45,17 @@
   --muted: #f4f4f5;
   --muted-foreground: #71717a;
   --border: #e4e4e7;
+
+  /* The boundary of a form control, which is the only thing that shows where the
+     field is: its fill matches the page. --border is a hairline for dividers and
+     measures 1.27:1 against white, far below the 3:1 WCAG 1.4.11 asks for
+     "visual information required to identify user interface components", so
+     controls get their own, derived from whatever palette the operator set
+     rather than hard-coded. Measured at 55%: 4.42:1 on the light default, 6.07:1
+     on a dark palette and 3.84:1 on a mid grey one. The plain value first is the
+     fallback for a browser without color-mix. */
+  --control-border: #767676;
+  --control-border: color-mix(in srgb, var(--foreground) 55%, var(--background));
   --card: #ffffff;
   --card-foreground: #0a0a0a;
   --destructive: #ef4444;
@@ -263,7 +274,7 @@ p {
   width: 100%;
   padding: 0.75rem 1rem;
   font-size: 1rem;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius);
   background: var(--background);
   color: var(--foreground);
@@ -606,3 +617,19 @@ p {
 
 
 /* Utility Classes (Handled by Tailwind CSS v4) */
+/* Nothing in this project honoured the system's reduced-motion setting: the hero
+   slider advanced itself, the hero video looped, and every transition ran at full
+   length. The slider and the video are handled in their components; this covers
+   everything else at once -- a reader who has asked for less motion gets none of
+   the decorative kind, while transitions still complete instantly so no state
+   change goes unnoticed. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

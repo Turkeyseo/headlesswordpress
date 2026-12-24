@@ -45,6 +45,18 @@
     flex-shrink: 0;
 }
 
+/*
+ * The heading label beside the icon. The component referenced `.tocTitle` but
+ * the class was never defined, so the label rendered unstyled next to a styled
+ * sibling.
+ */
+.tocTitle {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--foreground);
+    white-space: nowrap;
+}
+
 .tocActiveTitle {
     font-size: 0.85rem;
     font-weight: 400;
