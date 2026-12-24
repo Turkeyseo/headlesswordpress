@@ -38,6 +38,7 @@ export const UI_STRING_DEFAULTS = {
     commentPlaceholder: 'Write your comment here...',
     commentFormTitle: 'Leave a Comment',
     commentsEmpty: 'No comments yet. Be the first to share your thoughts!',
+    topCategories: 'Top Categories',
     closeImage: 'Close image',
     openMenu: 'Menu',
 } as const;
@@ -71,6 +72,7 @@ export const UI_STRING_LABELS: Record<keyof typeof UI_STRING_DEFAULTS, string> =
     commentPlaceholder: 'Comment Form: Message',
     commentFormTitle: 'Comment Form: Heading',
     commentsEmpty: 'Empty: No Comments Yet',
+    topCategories: 'Footer: Top Categories Heading',
     closeImage: 'Image Viewer: Close',
     openMenu: 'Mobile Menu',
 };

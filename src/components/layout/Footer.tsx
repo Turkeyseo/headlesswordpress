@@ -122,7 +122,7 @@ export default async function Footer({ config }: FooterProps) {
 
                     {/* Column 2: Latest Posts */}
                     <div className={styles.footerNavColumn}>
-                        <h4>{strings.latestPosts}</h4>
+                        <h3>{strings.latestPosts}</h3>
                         <ul className={styles.footerRecentPosts}>
                             {latestPosts.length > 0 ? (
                                 latestPosts.map(post => (
@@ -141,7 +141,7 @@ export default async function Footer({ config }: FooterProps) {
 
                     {/* Column 3: Top Categories */}
                     <div className={styles.footerNavColumn}>
-                        <h4>Top Categories</h4>
+                        <h3>{strings.topCategories}</h3>
                         <ul className={styles.footerNavList}>
                             {topCategories.length > 0 ? (
                                 topCategories.map((cat: WPCategory) => (

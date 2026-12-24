@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A homepage served more than one `<h1>`. Every hero type rendered one
+  unconditionally, and the hero slider rendered one per slide -- all of them in
+  the document at once, since inactive slides are hidden with CSS rather than
+  removed. A hero plus a three-slide slider measured four. The page's single
+  `<h1>` now belongs to the first hero section the operator placed, and in a
+  slider to its first slide; the rest render `<h2>` with the same styling, so
+  nothing looks different. Measured: four became one, and a homepage whose only
+  section is a slider still has exactly one.
+- The footer's two widget headings were `<h4>` directly after the page's `<h2>`
+  sections, skipping a level, and one of them ("Top Categories") was hardcoded
+  English. Both are `<h3>` now, and the heading reads from the new
+  `topCategories` key.
+
+
 - Four strings on public pages were English in the markup whatever language the
   site was set to, while the translation system they belong to was working around
   them: the comment form's heading and its "no comments yet" line, and the empty

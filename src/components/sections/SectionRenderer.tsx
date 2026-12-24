@@ -56,12 +56,23 @@ interface SectionRendererProps {
     categories?: WPCategory[];
     /** Interface strings, so an empty category reads in the site's language. */
     strings?: Pick<UiStrings, 'noPostsInCategory'>;
+    /**
+     * Whether this section owns the page's single `<h1>`.
+     *
+     * Every hero type used to render one unconditionally, and the slider rendered
+     * one per slide -- all of them in the document at once, since inactive slides
+     * are hidden with CSS rather than removed. A homepage with a hero and a
+     * three-slide slider served four `<h1>` elements. The caller decides which
+     * section gets it; the rest render `<h2>` with the same styling.
+     */
+    ownsPageHeading?: boolean;
 }
 
-export default function SectionRenderer({ section, posts = [], categories = [], strings }: SectionRendererProps) {
+export default function SectionRenderer({ section, posts = [], categories = [], strings, ownsPageHeading = false }: SectionRendererProps) {
+
     switch (section.type) {
         case 'hero':
-            return <HeroRenderer section={section} />;
+            return <HeroRenderer section={section} ownsPageHeading={ownsPageHeading} />;
         case 'posts-grid':
         case 'posts-list':
         case 'posts-magazine':
@@ -83,8 +94,8 @@ export default function SectionRenderer({ section, posts = [], categories = [], 
             return <TestimonialsRenderer section={section} />;
         case 'category-tabs':
             return <CategoryTabsRenderer section={section} posts={posts} categories={categories} strings={strings} />;
-        case 'hero-video': return <HeroVideoRenderer section={section} />;
-        case 'hero-slider': return <HeroSliderRenderer section={section} />;
+        case 'hero-video': return <HeroVideoRenderer section={section} ownsPageHeading={ownsPageHeading} />;
+        case 'hero-slider': return <HeroSliderRenderer section={section} ownsPageHeading={ownsPageHeading} />;
         case 'cta-split': return <CtaSplitRenderer section={section} />;
         case 'cta-newsletter': return <CtaNewsletterRenderer section={section} />;
         case 'features-icons': return <FeaturesIconsRenderer section={section} />;
@@ -105,7 +116,9 @@ export default function SectionRenderer({ section, posts = [], categories = [], 
 }
 
 // Hero Section
-function HeroRenderer({ section }: { section: HeroSection }) {
+function HeroRenderer({ section, ownsPageHeading = false }: { section: HeroSection; ownsPageHeading?: boolean }) {
+    // Same class either way: the level changes, the look does not.
+    const HeroHeading = ownsPageHeading ? 'h1' : 'h2';
     // Centre is what the editor offers first, and what the CSS falls back to.
     const alignment = section.alignment ?? 'center';
     return (
@@ -115,7 +128,7 @@ function HeroRenderer({ section }: { section: HeroSection }) {
         >
             <div className={styles.heroOverlay} />
             <div className={`${styles.heroContent} ${styles[`align${alignment.charAt(0).toUpperCase() + alignment.slice(1)}`]}`}>
-                <h1 className={styles.heroTitle}>{section.title}</h1>
+                <HeroHeading className={styles.heroTitle}>{section.title}</HeroHeading>
                 {section.subtitle && (
                     <p className={styles.heroSubtitle}>{section.subtitle}</p>
                 )}
@@ -357,7 +370,9 @@ function CategoryTabsRenderer({ section, posts, categories, strings }: { section
 }
 
 // Hero With Video Section
-function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
+function HeroVideoRenderer({ section, ownsPageHeading = false }: { section: HeroVideoSection; ownsPageHeading?: boolean }) {
+    // Same class either way: the level changes, the look does not.
+    const HeroHeading = ownsPageHeading ? 'h1' : 'h2';
     return (
         <section className={styles.heroVideoSection}>
             <div className={styles.videoBackground}>
@@ -370,7 +385,7 @@ function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
             </div>
             <div className={styles.container}>
                 <div className={styles.heroContent}>
-                    <h1 className={styles.heroTitle}>{section.title}</h1>
+                    <HeroHeading className={styles.heroTitle}>{section.title}</HeroHeading>
                     {section.subtitle && <p className={styles.heroSubtitle}>{section.subtitle}</p>}
                     {section.buttonText && section.buttonUrl && (
                         <Link href={section.buttonUrl} className={styles.heroButton}>
@@ -384,7 +399,9 @@ function HeroVideoRenderer({ section }: { section: HeroVideoSection }) {
 }
 
 // Hero Slider Section
-function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
+function HeroSliderRenderer({ section, ownsPageHeading = false }: { section: HeroSliderSection; ownsPageHeading?: boolean }) {
+    // Same class either way: the level changes, the look does not.
+    const HeroHeading = ownsPageHeading ? 'h1' : 'h2';
     const [currentSlide, setCurrentSlide] = useState(0);
     const slideCount = asArray(section.slides).length;
 
@@ -409,7 +426,11 @@ function HeroSliderRenderer({ section }: { section: HeroSliderSection }) {
                     <div className={styles.heroOverlay} />
                     <div className={styles.container}>
                         <div className={styles.heroContent}>
-                            <h1 className={styles.heroTitle}>{slide.title}</h1>
+                            {index === 0 ? (
+                                    <HeroHeading className={styles.heroTitle}>{slide.title}</HeroHeading>
+                                ) : (
+                                    <h2 className={styles.heroTitle}>{slide.title}</h2>
+                                )}
                             {slide.subtitle && <p className={styles.heroSubtitle}>{slide.subtitle}</p>}
                             {slide.buttonText && slide.buttonUrl && (
                                 <Link href={slide.buttonUrl} className={styles.heroButton}>

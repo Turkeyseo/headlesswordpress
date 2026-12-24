@@ -127,6 +127,16 @@ export default async function HomePage() {
 
   // If sections are configured, use them
   const sections = asArray(config.homepageSections);
+
+  // Exactly one `<h1>` on the page, and it belongs to the first hero the
+  // operator placed -- not to whatever happens to be section zero, which may
+  // be a divider or a spacer, and not to every slide of a slider. Every hero
+  // type rendered an unconditional `<h1>`, and the slider rendered one per
+  // slide, all of them in the document at once since inactive slides are
+  // hidden with CSS rather than removed.
+  const heroHeadingSectionId = sections.find(
+    (s) => s.type === 'hero' || s.type === 'hero-video' || s.type === 'hero-slider'
+  )?.id;
     if (sections.length > 0) {
     // Fetch posts for all post sections
     const postsMap = await fetchAllSectionPosts(config.wordpressUrl, sections);
@@ -152,6 +162,7 @@ export default async function HomePage() {
                 posts={postsMap.get(section.id) || []}
                 categories={categories}
                 strings={strings}
+                ownsPageHeading={section.id === heroHeadingSectionId}
               />
               {index === 0 && (
                 <AdUnit
