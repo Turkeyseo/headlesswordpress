@@ -84,6 +84,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             changeFrequency: 'daily',
             priority: 1,
         },
+        {
+            // The category index, which robots.txt allows and not-found.tsx links
+            // to. It is served from /category whatever `seo.categoryBase` says --
+            // the base governs the archives themselves, which are added below.
+            url: `${baseUrl}/category`,
+            lastModified: new Date(),
+            changeFrequency: 'weekly',
+            priority: 0.5,
+        },
     ];
 
     // Locally authored pages are served from this app rather than WordPress, so

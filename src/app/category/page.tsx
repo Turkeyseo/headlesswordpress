@@ -26,7 +26,6 @@ import { withFeed } from '@/lib/metadata-alternates';
  */
 export async function generateMetadata(): Promise<Metadata> {
     const config = getSiteConfig();
-    const base = config.seo?.categoryBase || 'category';
     const description = clampDescription(
         `Every category on ${config.siteName || 'this site'}, with the number of posts in each.`,
     );
@@ -34,8 +33,14 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
         title: pageTitle('Categories', config.siteName || 'Categories'),
         description,
-        alternates: withFeed(`/${base}`),
-        openGraph: { type: 'website', title: 'Categories', description, url: `/${base}` },
+        // This page's own address, which is /category whatever `categoryBase`
+        // says: the base governs where the archives live, and readArchivePath
+        // only treats a path as an archive at two segments, so `/<base>` alone is
+        // not a route. Pointing the canonical at `/<base>` told a crawler the
+        // index was a duplicate of a URL that 404s under a custom base, which is
+        // how a page gets dropped from an index altogether.
+        alternates: withFeed('/category'),
+        openGraph: { type: 'website', title: 'Categories', description, url: '/category' },
         twitter: { card: 'summary', title: 'Categories', description },
     };
 }

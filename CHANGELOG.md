@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The category index declared a canonical URL that does not exist when
+  `seo.categoryBase` is set. The index is served from `/category` whatever the
+  base says, but its canonical and `og:url` were built from the base, so a site
+  using `konu` told crawlers the index was a duplicate of `/konu` -- a path that
+  is not a route and answers 404. Both now name `/category`, and the index is
+  listed in the sitemap, where it was missing.
+
+
 - The two GitHub requests in the updater had no timeout. They run inside the
   dashboard's `Promise.all` with three local checks, so an install whose egress
   is firewalled left the update panel spinning with the version, backup state and
