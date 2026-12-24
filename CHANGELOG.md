@@ -959,6 +959,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Added
 
+- Tests for the backup and restore round trip, the one path in the project that
+  can destroy an operator's work. They run for real -- `createBackup` and
+  `restoreFromBackup` inside a throwaway git repository, in a child process, so
+  nothing touches the checkout -- and check that the config and locally authored
+  pages survive a hard reset that would otherwise return `src/data/pages.json` to
+  the empty array the repository commits. Also that a missing backup and a
+  non-existent backup path are reported rather than thrown, that a dirty tree is
+  a warning naming `git stash` rather than a refusal, that a clean tree raises no
+  such warning, and that an unparseable config is reported before an update
+  begins. All pass against the current code: the path was sound, and is now
+  covered against a change to the preserved-file lists.
+
+
 - `tests/api-error-leaks.test.ts`, which reads every API route and fails if one
   with no session or secret check hands an upstream error message to the caller.
 
