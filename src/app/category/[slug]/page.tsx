@@ -142,10 +142,11 @@ export default async function CategoryPage({ params }: PageProps) {
                     <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} />
                 ) : (
                     <div className={styles.notFound}>
-                        <h2 className={styles.notFoundTitle}>No posts yet</h2>
-                        <p className={styles.notFoundDesc}>
-                            There are no posts in this category yet.
-                        </p>
+                        {/* `strings` is already in scope and used for the load-more
+                            label a few lines up; this empty state was English in the
+                            markup regardless of the site's language. */}
+                        <h2 className={styles.notFoundTitle}>{strings.noPostsFound}</h2>
+                        <p className={styles.notFoundDesc}>{strings.noPostsInCategory}</p>
                     </div>
                 )}
             </main>

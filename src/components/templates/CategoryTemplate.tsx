@@ -5,6 +5,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PostGrid from '@/components/ui/PostGrid';
 import styles from '@/app/category/[slug]/category.module.css'; // Importing via absolute path alias might be safer if supported, or relative. Or move CSS.
+import { getUiStrings } from '@/lib/ui-strings';
 
 interface CategoryTemplateProps {
     category: WPCategory | WPTag; // Accept WPTag as well (they share similar structure)
@@ -14,6 +15,12 @@ interface CategoryTemplateProps {
 }
 
 export default function CategoryTemplate({ category, posts, config, type = 'Category' }: CategoryTemplateProps) {
+    // This template had its empty state written in English in the markup, while
+    // the key for it already existed and everything around it reads from the
+    // operator's chosen strings. On a site set to any other language, a category
+    // with no posts in it answered in English.
+    const strings = getUiStrings(config);
+
     return (
         <div className={styles.categoryPage}>
             <Header config={config} />
@@ -40,9 +47,9 @@ export default function CategoryTemplate({ category, posts, config, type = 'Cate
                     <PostGrid posts={posts} layout="grid" />
                 ) : (
                     <div className={styles.notFound}>
-                        <h2 className={styles.notFoundTitle}>No posts yet</h2>
+                        <h2 className={styles.notFoundTitle}>{strings.noPostsFound}</h2>
                         <p className={styles.notFoundDesc}>
-                            There are no posts in this category yet.
+                            {type === 'Tag' ? strings.noPostsFound : strings.noPostsInCategory}
                         </p>
                     </div>
                 )}

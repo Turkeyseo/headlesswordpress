@@ -10,6 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Four strings on public pages were English in the markup whatever language the
+  site was set to, while the translation system they belong to was working around
+  them: the comment form's heading and its "no comments yet" line, and the empty
+  state of a category, which existed twice -- once in `CategoryTemplate` and once
+  in the `/category/[slug]` route, where `strings` was already in scope and in use
+  one line above. `commentFormTitle` and `commentsEmpty` are new keys, editable
+  from the manager like the rest; the category states use the `noPostsFound` and
+  `noPostsInCategory` keys that already existed. Measured with Turkish strings
+  configured: all four render in Turkish with no English left on either page, and
+  with `uiStrings` removed they fall back to the English defaults.
+
+
 - A contact form submission was relayed to WordPress with no bound on its size
   or field count. `submitCF7Action` needs no credentials, and neither it nor
   `submitContactForm7` limited anything: measured against a mock that logs what

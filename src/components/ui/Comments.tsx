@@ -15,7 +15,10 @@ interface CommentsProps {
     postId: number;
     comments: WPComment[];
     /** Interface strings, so the form reads in the site's language. */
-    strings?: Pick<UiStrings, 'commentName' | 'commentEmail' | 'commentPlaceholder'>;
+    strings?: Pick<
+        UiStrings,
+        'commentName' | 'commentEmail' | 'commentPlaceholder' | 'commentFormTitle' | 'commentsEmpty'
+    >;
 }
 
 export default function Comments({ postId, comments: initialComments, strings }: CommentsProps) {
@@ -70,7 +73,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
 
             <div className={styles.commentsList}>
                 {comments.length === 0 ? (
-                    <p className={styles.noComments}>No comments yet. Be the first to share your thoughts!</p>
+                    <p className={styles.noComments}>{strings?.commentsEmpty ?? UI_STRING_DEFAULTS.commentsEmpty}</p>
                 ) : (
                     comments.map(comment => (
                         <div key={comment.id} className={styles.comment}>
@@ -113,7 +116,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
             </div>
 
             <form onSubmit={handleSubmit} className={styles.commentForm}>
-                <h4 className={styles.formTitle}>Leave a Comment</h4>
+                <h4 className={styles.formTitle}>{strings?.commentFormTitle ?? UI_STRING_DEFAULTS.commentFormTitle}</h4>
                 {error && <div className={styles.error}>{error}</div>}
                 {success && <div className={styles.success}>{success}</div>}
 
