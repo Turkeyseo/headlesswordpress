@@ -6,6 +6,7 @@ import { testConnection, checkForElementor, getSiteCounts, getCategories, getSaf
 } from './wordpress.ts';
 import { assertSafeWordPressUrlWithDns } from './url-guard.ts';
 import { validateCommentInput } from './comment-input.ts';
+import { findUnsafeMenuUrls } from './menu-url.ts';
 import { revalidatePath } from 'next/cache';
 import {
     hashPassword,
@@ -339,6 +340,28 @@ export async function updateSettings(data: Partial<SiteConfig>): Promise<{
         // the SSRF guard cannot be sidestepped via the settings form.
         if (typeof safeData.wordpressUrl === 'string' && safeData.wordpressUrl.trim()) {
             safeData.wordpressUrl = getSafeWordPressBaseUrl(safeData.wordpressUrl);
+        }
+
+        // A menu item has to point at something a browser will follow. The editor
+        // used to store anything typed, and the header rendered it as an ordinary
+        // link: measured on a running build, a `javascript:` item was rewritten by
+        // React into a throwing stub and a `data:text/html` item was refused by the
+        // browser ("Not allowed to navigate top frame to data URL"). Neither is a
+        // way in -- but both leave a normal-looking link in the site's navigation
+        // that does nothing, saved without a word of warning. Refusing it here
+        // tells whoever typed it, while they are still looking at the editor.
+        if (safeData.menus !== undefined) {
+            const unusable = findUnsafeMenuUrls(safeData.menus);
+            if (unusable.length > 0) {
+                const named = unusable.map((item) => `"${item.label}"`).join(', ');
+                return {
+                    success: false,
+                    message:
+                        `These menu links cannot work and were not saved: ${named}. ` +
+                        'A menu item may point at a path on this site, an anchor, or an ' +
+                        'http, https, mailto or tel address.',
+                };
+            }
         }
 
         updateSiteConfig(safeData);

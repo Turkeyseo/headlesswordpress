@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The menu editor accepted link targets that cannot work. A `javascript:` or
+  `data:` URL typed into a menu item was stored and rendered in the header as an
+  ordinary link; measured on a running build, React rewrote the first into a
+  throwing stub and the browser refused the second outright, so neither is a way
+  in -- but both leave a normal-looking navigation link that does nothing, saved
+  without a word. `updateSettings` now refuses a menu whose items cannot be
+  followed, naming each one, and the stored menu is left as it was. Relative
+  paths, anchors, queries, schemeless words and http/https/mailto/tel are all
+  accepted, matching the policy already used for links in comments.
+
+
 - The admin login page and the setup wizard asked search engines to index them.
   `manager/page.tsx` carried `robots: { index: false }`, but
   `manager/login/page.tsx` is a client component and cannot export metadata, and

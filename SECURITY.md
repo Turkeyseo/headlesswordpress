@@ -440,3 +440,23 @@ editor is ever exposed to a less privileged role.
 
 If you dismiss it in **Security → Code scanning**, dismiss that one alert with a
 note pointing here, not the rule.
+
+## A link in the navigation is checked where it is typed
+
+Menu items are written by someone who has already signed in to the manager, so
+this is not a boundary against an outsider. It is about not storing a link that
+cannot work.
+
+Two hostile URLs were measured in a menu on a running build. A `javascript:` item
+was rewritten by React into a stub that throws when followed, and a
+`data:text/html` item was refused by the browser, which logged "Not allowed to
+navigate top frame to data URL" and left the page where it was. Nothing executed
+in either case; the platform holds this line without our help.
+
+What was left was worse as a product than as a risk: the editor saved both
+without comment and the header rendered them as ordinary links, so the site
+carried navigation that silently did nothing. `updateSettings` now rejects such a
+menu and names the offending items, and `src/lib/menu-url.ts` states the policy
+once -- the same one `isSafeCommentHref` applies to links in comments, so the
+answer does not depend on which screen produced the link.
+
