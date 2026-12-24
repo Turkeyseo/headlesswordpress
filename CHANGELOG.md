@@ -1201,6 +1201,12 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Added
 
+- Normalisation tests for upstream fields that arrive with the wrong type, not
+  just null or absent. `str` returning `String(value)` would put
+  `[object Object]` in a page title and meta description without failing any
+  earlier test; two tests now catch that.
+
+
 - Tests for `scripts/set-github-metadata.sh`, which runs in a maintainer's
   terminal where a mistake surfaces after the session that wrote it has ended.
   They check the twenty topics and the description against GitHub's documented

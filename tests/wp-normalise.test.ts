@@ -48,6 +48,42 @@ describe('post and page normalisation at the fetch boundary', () => {
         assert.equal(post.author, undefined);
     });
 
+    test('a field of the wrong type becomes empty, not "[object Object]"', () => {
+        // The tests above are about null and absent fields. Nothing guarded the
+        // other way a field arrives wrong: with a value of the wrong type. An
+        // upstream behind a plugin, a proxy or a schema change can send an object
+        // or a number where the schema promises a string, and `str` returning
+        // String(value) instead of '' would put "[object Object]" in a page title
+        // and a meta description without failing a single test here.
+        const post = normalisePost({
+            id: 'p1',
+            title: { rendered: 'nested' } as unknown as string,
+            content: ['<p>an array</p>'] as unknown as string,
+            slug: 12345 as unknown as string,
+            excerpt: true as unknown as string,
+            date: (() => '2026-01-01') as unknown as string,
+            databaseId: '99' as unknown as number,
+        });
+        assert.ok(post);
+        for (const field of ['title', 'content', 'slug', 'excerpt', 'date'] as const) {
+            assert.equal(post[field], '', `${field} should be empty, got ${JSON.stringify(post[field])}`);
+        }
+        // A databaseId that is not a number is 0, so a caller comparing ids never
+        // matches a string against a number and silently misses.
+        assert.equal(post.databaseId, 0);
+    });
+
+    test('a wrong-typed page is treated the same way', () => {
+        const page = normalisePage({
+            id: 'g1',
+            title: { rendered: 'nested' } as unknown as string,
+            content: 42 as unknown as string,
+        });
+        assert.ok(page);
+        assert.equal(page.title, '');
+        assert.equal(page.content, '');
+    });
+
     test('real values are passed through untouched', () => {
         const post = normalisePost({
             id: 'p1', databaseId: 7, title: 'Gerçek başlık', slug: 'gercek',
