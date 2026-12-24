@@ -1164,6 +1164,12 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Added
 
+- A test pins the `next/link` guard that two sections were missing, so the
+  build-ending shape cannot come back unnoticed. It reads the source the way the
+  neighbouring section guards do, and was checked by removing the guard again:
+  the suite fails, and passes once it is restored.
+
+
 - Archives paginate. Category archives at `/category/<slug>` carry the cursor in a
   query string; tag archives, and categories under a custom base, carry it in a
   path segment (`/tag/nextjs/after/<token>`) because their route is ISR-cached and

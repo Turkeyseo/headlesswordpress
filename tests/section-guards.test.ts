@@ -67,6 +67,43 @@ describe('homepage sections tolerate a config that is missing fields', () => {
         assert.deepEqual(unguarded, [], `Found: ${unguarded.join(', ')}`);
     });
 
+    test('no Link takes an href straight off a config field', () => {
+        // A different shape of the same defect, and a worse one: next/link throws
+        // on an undefined href, and the error it raises names an internal frame
+        // rather than the section or the field, so a build dies with "Cannot
+        // destructure property 'auth'". Two of these existed at once, in the cta
+        // section and the pricing plan button, while six other buttons in the same
+        // file guarded correctly. The guard is always the line above, so look for
+        // the field named in the href being tested just before it.
+        const source = withoutComments(readFileSync(
+            'src/components/sections/SectionRenderer.tsx', 'utf8'));
+        const unguarded: string[] = [];
+        for (const m of source.matchAll(
+            /href=\{(section|plan|slide|item)\.([a-zA-Z]+)\}/g
+        )) {
+            const [, holder, field] = m;
+            const before = source.slice(Math.max(0, m.index - 400), m.index);
+            if (!before.includes(`${holder}.${field} &&`)) {
+                unguarded.push(`${holder}.${field}`);
+            }
+        }
+        assert.deepEqual(
+            unguarded,
+            [],
+            `next/link throws on an undefined href and ends the build with an ` +
+                `error naming neither the section nor the field. Guard it the way ` +
+                `the rest of this file does: {x.buttonText && x.buttonUrl && (...)}. ` +
+                `Found: ${unguarded.join(', ')}`,
+        );
+    });
+
+    test('that Link scan sees the hrefs it is meant to check', () => {
+        // Without this, a renamed prop would make the test above vacuous.
+        const source = readFileSync('src/components/sections/SectionRenderer.tsx', 'utf8');
+        const found = [...source.matchAll(/href=\{(section|plan|slide|item)\.[a-zA-Z]+\}/g)];
+        assert.ok(found.length >= 6, `expected several section hrefs, saw ${found.length}`);
+    });
+
     test('the scan reaches real source', () => {
         for (const file of FILES) {
             const source = readFileSync(file, 'utf8');
