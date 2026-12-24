@@ -211,10 +211,16 @@ export const getEnhancedSiteConfig = async (): Promise<SiteConfig> => {
         .sort((a, b) => (b.count || 0) - (a.count || 0))
         .slice(0, 5);
 
+      // The base is configurable, and this used to hardcode "category": an
+      // operator who renamed it got an automatic menu whose every link went
+      // through a redirect, or -- before that redirect existed -- to a
+      // duplicate of the archive.
+      const categoryBase = config.seo?.categoryBase || 'category';
+
       const autoMenu: MenuItem[] = topCategories.map(cat => ({
         id: `cat-${cat.databaseId}`,
         label: cat.name,
-        url: `/category/${cat.slug}`,
+        url: `/${categoryBase}/${cat.slug}`,
       }));
 
       return {

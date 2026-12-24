@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import { getSiteConfig, getEnhancedSiteConfig } from '@/lib/config';
@@ -58,6 +58,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CategoryPage({ params }: PageProps) {
     const { slug } = await params;
+
+    // This route is the archive at the built-in base. When the operator has
+    // renamed the base, the catch-all serves the archive at the new one and this
+    // path becomes a second URL for the same content -- measured with
+    // categoryBase "konu": /konu/architecture and /category/architecture both
+    // answered 200 and each declared ITSELF canonical, so they competed instead
+    // of being consolidated, and only the first was in the sitemap.
+    //
+    // A permanent redirect keeps links published under the old base working and
+    // leaves one URL for the content.
+    const configuredBase = getSiteConfig().seo?.categoryBase;
+    if (configuredBase && configuredBase !== 'category') {
+        permanentRedirect(`/${configuredBase}/${slug}`);
+    }
     const config = await getEnhancedSiteConfig();
     const strings = getUiStrings(config);
 

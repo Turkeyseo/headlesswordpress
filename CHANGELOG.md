@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Renaming the category base produced a second URL for every archive instead of
+  moving it. `/category/[slug]` is a dedicated route and ignored
+  `seo.categoryBase`, so with the base set to `konu` both `/konu/architecture`
+  and `/category/architecture` answered 200 and each declared *itself* canonical
+  -- competing rather than consolidating, with only the first in the sitemap.
+  The built-in path now answers a permanent redirect to the configured base, so
+  links published under the old base keep working and the content has one URL.
+  With the default base, or none, the route still serves directly: measured at
+  200 with zero redirects in both cases.
+- The automatic menu, built from the top categories when no menu is configured,
+  hardcoded `/category/`. On a site with a renamed base every one of its links
+  pointed at the duplicate; it now uses the configured base.
+
+
 - A relative image URL from WordPress was resolved against the front end instead
   of WordPress. WPGraphQL does not promise an absolute `sourceUrl`, and a
   root-relative one is valid for `next/image` -- which is the trap, because it
