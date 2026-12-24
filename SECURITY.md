@@ -191,7 +191,6 @@ installs, and the request in wordpress.ts runs behind getSafeWordPressBaseUrl on
 every path.
 
 ### About the open CodeQL alert
-### About the open CodeQL alert
 
 CodeQL reports `js/request-forgery` on the REST helper in `src/lib/wordpress.ts`,
 where a configured site URL reaches `fetch`. The flow is real and the report is
