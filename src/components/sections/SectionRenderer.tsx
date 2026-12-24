@@ -43,6 +43,7 @@ import {
     Code, Terminal, Layout, Activity, TrendingUp, BarChart, PieChart,
     Users, User, Rocket, Target, Award
 } from 'lucide-react';
+import { parseVideoEmbed, isPlayableMediaUrl } from '@/lib/video-embed';
 
 const iconMap: Record<string, React.ElementType> = {
     Zap, Shield, Smartphone, Globe, Lock, Server, Database, Cloud, Cpu,
@@ -821,30 +822,27 @@ function VideoRenderer({ section }: { section: VideoSection }) {
     // throw during render, and because the homepage is one render, a single
     // missing field took the whole page -- and the production build -- down.
     const videoUrl = section.videoUrl ?? '';
-    const isYoutube = videoUrl.includes('youtube.com') || videoUrl.includes('youtu.be');
-    const isVimeo = videoUrl.includes('vimeo.com');
 
-    let embedUrl = videoUrl;
-    if (isYoutube) {
-        if (videoUrl.includes('watch?v=')) {
-            embedUrl = videoUrl.replace('watch?v=', 'embed/');
-        } else if (videoUrl.includes('youtu.be/')) {
-            embedUrl = videoUrl.replace('youtu.be/', 'www.youtube.com/embed/');
-        }
-    } else if (isVimeo) {
-        embedUrl = videoUrl.replace('vimeo.com/', 'player.vimeo.com/video/');
-    }
+    // Which host a link belongs to is decided by parsing it, not by searching it
+    // for a substring: `https://evil.example/?youtube.com` contains "youtube.com"
+    // and used to be embedded as though it were one, in an iframe carrying
+    // autoplay, clipboard-write and sensor permissions. parseVideoEmbed matches
+    // the hostname exactly and rebuilds the URL from the extracted id, so a
+    // timestamp no longer runs into it either.
+    const embed = parseVideoEmbed(videoUrl);
 
-    if (!videoUrl) return null;
+    // Nothing to show for a link that is neither embeddable nor playable: a
+    // `<video>` pointing at a data: document or a file: path can only fail.
+    if (!embed && !isPlayableMediaUrl(videoUrl)) return null;
 
     return (
         <section className={styles.videoEmbedSection}>
             <div className={`${styles.container} ${section.fullWidth ? styles.fullWidthContainer : ''}`}>
                 {section.title && <h2 className={styles.sectionTitle}>{section.title}</h2>}
                 <div className={styles.videoWrapper} style={{ aspectRatio: (typeof section.aspectRatio === 'string' ? section.aspectRatio : '16:9').replace(':', '/') }}>
-                    {(isYoutube || isVimeo) ? (
+                    {embed ? (
                         <iframe
-                            src={embedUrl}
+                            src={embed.embedUrl}
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
                             className={styles.videoIframe}

@@ -138,6 +138,44 @@ attributes, JSON-LD and the RSS feed.
 - `/api/health` and `/api/updates` withhold deployment detail from anonymous
   callers.
 
+### What CodeQL reports on this branch, alert by alert
+
+The run on the current head reports nine alerts. They are not one kind of thing,
+and a maintainer deciding what to do with them needs them separated:
+
+**Fixed in code, not dismissed:**
+
+- `src/components/sections/SectionRenderer.tsx` -- incomplete URL substring
+  sanitization, twice. The video section decided what a link was with
+  `videoUrl.includes('youtube.com')`, which `https://evil.example/?youtube.com`
+  satisfies, and then put the link in an `<iframe>` carrying autoplay,
+  clipboard-write and sensor permissions. Replaced with `parseVideoEmbed()`,
+  which matches the hostname exactly and rebuilds the URL from the extracted
+  video id. See `src/lib/video-embed.ts`.
+- `tests/updater-backup.test.ts` -- insecure temporary file. The probe script
+  used a predictable name in the shared temp directory, which another local user
+  can pre-create as a symlink. It gets its own `mkdtemp` directory now. The alert
+  was in a test rather than shipped code and was still worth fixing, which is why
+  the tests are not excluded from analysis.
+
+**False positives, for a maintainer to dismiss as such:**
+
+- `tests/image-hosts-server.test.ts`, twice -- `hosts.includes('secure.gravatar.com')`
+  is `Array.prototype.includes` on a list of hostnames, an exact membership test,
+  not substring matching on a URL.
+- `tests/share-urls.test.ts`, twice -- `decoded.includes(URL_)` asserts that a
+  share link carries the page URL. That is what the test is for.
+
+**Standing, with their own sections below:**
+
+- `src/lib/wordpress.ts` -- server-side request forgery.
+- `src/lib/auth-crypto.ts` -- insufficient password hash.
+
+The summary line says "alerts not introduced by this pull request might have been
+detected because the code changes were too large", which is the case here: the
+branch carries many commits and the last two in that list predate all of them.
+
+### About the open CodeQL alert
 ### About the open CodeQL alert
 
 CodeQL reports `js/request-forgery` on the REST helper in `src/lib/wordpress.ts`,

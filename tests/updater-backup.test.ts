@@ -28,7 +28,14 @@ function inTempRepo(snippet: string): string {
     // Outside the repository on purpose: a probe script written inside it is an
     // untracked file, which makes `git status --porcelain` report a dirty tree
     // and quietly breaks any test about a clean one.
-    const script = path.join(os.tmpdir(), `updater-probe-${process.pid}-${Date.now()}.mts`);
+    // The probe script lives outside the repository on purpose -- written inside
+    // it, `git status --porcelain` reports a dirty tree and the clean-tree test
+    // fails on its own fixture. It gets its own mkdtemp directory rather than a
+    // predictable name in the shared temp directory: CodeQL reports the latter as
+    // an insecure temporary file, and it is right, since another local user can
+    // pre-create that path as a symlink and the write follows it.
+    const scriptDir = fs.mkdtempSync(path.join(os.tmpdir(), 'updater-probe-'));
+    const script = path.join(scriptDir, 'probe.mts');
     try {
         execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'pipe' });
         execFileSync('git', ['config', 'user.email', 'test@example.com'], { cwd: dir, stdio: 'pipe' });
@@ -53,7 +60,7 @@ function inTempRepo(snippet: string): string {
         });
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
-        fs.rmSync(script, { force: true });
+        fs.rmSync(scriptDir, { recursive: true, force: true });
     }
 }
 

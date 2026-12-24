@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The video section embedded whatever a link's text contained. It decided the
+  provider with `videoUrl.includes('youtube.com')`, so
+  `https://evil.example/?youtube.com` was treated as a YouTube link and placed in
+  an `<iframe>` with autoplay, clipboard-write and sensor permissions. The new
+  `parseVideoEmbed()` matches the hostname exactly and rebuilds the embed URL from
+  the extracted id, which also fixes `watch?v=ABC&t=30` -- the old string
+  replacement produced `embed/ABC&t=30`, running the id into the query string.
+  A link that is neither embeddable nor an http(s) media URL now renders nothing
+  instead of a `<video>` pointing at a `data:` document.
+
+
 - **The administrator's password hash was served in the HTML of every public
   page.** `Header` is a client component and received the whole site
   configuration, so Next.js serialised `auth.passwordHash` -- and
