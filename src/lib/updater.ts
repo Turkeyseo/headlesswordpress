@@ -136,7 +136,39 @@ export function compareVersions(v1: string, v2: string): number {
     if (!a.prerelease) return 1;
     if (!b.prerelease) return -1;
 
-    return a.prerelease.localeCompare(b.prerelease, 'en');
+    return comparePrerelease(a.prerelease, b.prerelease);
+}
+
+/**
+ * Compare two pre-release tags by semver precedence rule 11.4, which a plain
+ * string comparison gets wrong: identifiers are split on dots, numeric ones are
+ * compared as numbers, a numeric identifier ranks below an alphanumeric one, and
+ * when everything matches the tag with more identifiers ranks higher.
+ *
+ * Comparing the strings instead made `rc.9` outrank `rc.11`, so an operator on
+ * rc.11 could be offered rc.9 as an update and an operator on rc.9 would never
+ * be offered rc.11 at all.
+ */
+function comparePrerelease(p1: string, p2: string): number {
+    const a = p1.split('.');
+    const b = p2.split('.');
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        // A tag that ran out of identifiers ranks lower: alpha < alpha.1.
+        if (a[i] === undefined) return -1;
+        if (b[i] === undefined) return 1;
+        if (a[i] === b[i]) continue;
+
+        const isNumeric = (v: string) => /^[0-9]+$/.test(v);
+        const aNum = isNumeric(a[i]);
+        const bNum = isNumeric(b[i]);
+        if (aNum && bNum) {
+            // Parsed, not compared as text, so 11 outranks 9.
+            return Number(a[i]) < Number(b[i]) ? -1 : 1;
+        }
+        if (aNum !== bNum) return aNum ? -1 : 1;
+        return a[i] < b[i] ? -1 : 1;
+    }
+    return 0;
 }
 
 /**

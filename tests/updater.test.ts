@@ -21,6 +21,41 @@ describe('compareVersions', () => {
         assert.equal(compareVersions('1.3', '1.2.9'), 1);
     });
 
+    test('orders numeric pre-release identifiers as numbers, not as text', () => {
+        // Comparing the tags as strings put rc.9 above rc.11, because '9' > '1'.
+        // An operator on rc.11 would then be offered rc.9 as an update, and one
+        // on rc.9 would never see rc.11 at all.
+        assert.equal(compareVersions('1.0.0-rc.11', '1.0.0-rc.9'), 1);
+        assert.equal(compareVersions('1.0.0-rc.9', '1.0.0-rc.11'), -1);
+        assert.equal(compareVersions('1.0.0-beta.10', '1.0.0-beta.2'), 1);
+        assert.equal(compareVersions('1.0.0-rc.2', '1.0.0-rc.2'), 0);
+    });
+
+    test('follows the ordering the semver spec sets out in 11.4', () => {
+        const ascending = [
+            '1.0.0-alpha',
+            '1.0.0-alpha.1',
+            '1.0.0-alpha.beta',
+            '1.0.0-beta',
+            '1.0.0-beta.2',
+            '1.0.0-beta.11',
+            '1.0.0-rc.1',
+            '1.0.0',
+        ];
+        for (let i = 0; i < ascending.length - 1; i++) {
+            const lower = ascending[i];
+            const higher = ascending[i + 1];
+            assert.equal(compareVersions(lower, higher), -1, `${lower} < ${higher}`);
+            assert.equal(compareVersions(higher, lower), 1, `${higher} > ${lower}`);
+        }
+    });
+
+    test('a numeric identifier ranks below an alphanumeric one', () => {
+        // Spec rule: 1.0.0-1 < 1.0.0-alpha, and more identifiers rank higher.
+        assert.equal(compareVersions('1.0.0-1', '1.0.0-alpha'), -1);
+        assert.equal(compareVersions('1.0.0-alpha', '1.0.0-alpha.1'), -1);
+    });
+
     test('ranks a pre-release below its final release', () => {
         // Regression: these previously compared as equal because Number('0-beta')
         // is NaN, so pre-release installs never saw the stable update.

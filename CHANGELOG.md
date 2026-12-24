@@ -10,6 +10,12 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The self-updater compared pre-release tags as text, so `rc.9` outranked
+  `rc.11`. A site on rc.11 could be offered rc.9 as an update, and one on rc.9
+  would never be offered rc.11. Pre-release identifiers are now compared the way
+  the semver spec sets out, and the spec's own ordering example is a test.
+
+
 - The revalidation webhook refused ordinary post paths that merely began with
   the letters of an excluded route: `/installing-wordpress` and
   `/manager-notlari` could never be purged, which on a site about running
