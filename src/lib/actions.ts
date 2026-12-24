@@ -5,6 +5,7 @@ import { testConnection, checkForElementor, getSiteCounts, getCategories, getSaf
     describeWordPressError,
 } from './wordpress.ts';
 import { assertSafeWordPressUrlWithDns } from './url-guard.ts';
+import { validateCommentInput } from './comment-input.ts';
 import { revalidatePath } from 'next/cache';
 import {
     hashPassword,
@@ -596,8 +597,16 @@ export async function postCommentAction(postId: number, content: string, author:
         return { success: false, message: 'WordPress URL not configured' };
     }
 
+    // This is a server action, so it is a public endpoint: the form's `required`
+    // and `type="email"` do not constrain what arrives here. Without this check
+    // the front end forwarded any size of anything straight to WordPress.
+    const validated = validateCommentInput({ postId, content, author, email, url, parentId });
+    if (!validated.ok) {
+        return { success: false, message: validated.message };
+    }
+
     try {
-        return await createComment(config.wordpressUrl, { postId, content, author, email, url, parentId });
+        return await createComment(config.wordpressUrl, validated.value);
     } catch (e) {
         // This action is reachable by any anonymous visitor, so the exception
         // text must not travel back to them. A thrown GraphQL error carries the

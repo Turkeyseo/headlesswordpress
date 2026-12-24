@@ -10,6 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Comment submission had no server-side validation or size limit. `postCommentAction`
+  is a server action, so it is a public endpoint any visitor can call directly --
+  the form's `required` and `type="email"` constrain nothing there -- and it
+  forwarded content, author, email, url, postId and parentId straight to
+  WordPress whatever their size or shape. Submissions are now checked and
+  trimmed first: a comment is at most 10,000 characters, a name 100, an email
+  254 and in a shape that can be an address, a website must be http(s), the post
+  id must be a positive integer, and empty or whitespace-only content is
+  refused. The form carries the same limits so a visitor sees the cap rather
+  than a rejection. WordPress still applies its own rules afterwards.
+
+
 - **A damaged `site-config.json` opened the installer.** A parse failure was
   logged and then ignored, leaving the defaults -- which carry
   `installed: false` -- so a half-written config looked like a site that had

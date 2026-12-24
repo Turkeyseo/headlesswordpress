@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { sanitizeCommentHtml } from '@/lib/sanitize-comment';
+import { MAX_AUTHOR_LENGTH, MAX_COMMENT_LENGTH, MAX_EMAIL_LENGTH } from '@/lib/comment-input';
 import SafeImage from '@/components/ui/SafeImage';
 import { WPComment } from '@/lib/wordpress';
 import { postCommentAction } from '@/lib/actions';
@@ -123,6 +124,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
                         value={author}
                         onChange={e => setAuthor(e.target.value)}
                         required
+                        maxLength={MAX_AUTHOR_LENGTH}
                         className={styles.input}
                     />
                     <input
@@ -131,6 +133,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
                         value={email}
                         onChange={e => setEmail(e.target.value)}
                         required
+                        maxLength={MAX_EMAIL_LENGTH}
                         className={styles.input}
                     />
                 </div>
@@ -139,6 +142,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
                     value={content}
                     onChange={e => setContent(e.target.value)}
                     required
+                    maxLength={MAX_COMMENT_LENGTH}
                     className={styles.textarea}
                     rows={4}
                 />
