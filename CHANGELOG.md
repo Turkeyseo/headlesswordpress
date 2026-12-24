@@ -10,6 +10,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A contact form submission was relayed to WordPress with no bound on its size
+  or field count. `submitCF7Action` needs no credentials, and neither it nor
+  `submitContactForm7` limited anything: measured against a mock that logs what
+  it receives, a body carrying one 2 MiB field and 200 invented fields was
+  forwarded in full -- 2,136,713 bytes -- and reported success, making the site a
+  relay for pushing volume at the operator's own WordPress. The action now checks
+  a total size, a field count and a per-field size first, and says which limit
+  was reached. Contact Form 7 still decides what the form's own fields mean,
+  since only the operator knows that; an attachment is allowed past the per-field
+  ceiling because the total is what bounds it. Measured after: an ordinary
+  submission relays 376 bytes and succeeds, the payload above is refused.
+
+
 - Every ad slot reserved 90px of space regardless of the size it declared, so an
   ad taller than that pushed the page down as it filled. `AdSlot` has carried a
   `size` field ("728x90", "300x250") all along; `AdUnit` ignored it. Measured in

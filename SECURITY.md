@@ -460,3 +460,23 @@ menu and names the offending items, and `src/lib/menu-url.ts` states the policy
 once -- the same one `isSafeCommentHref` applies to links in comments, so the
 answer does not depend on which screen produced the link.
 
+## A contact form is bounded, not interpreted
+
+`submitCF7Action` is a server action, so any visitor can invoke it, and its whole
+job is to forward a submission to the operator's WordPress. Measured against a
+mock that logged what arrived: a body carrying one 2 MiB field and 200 invented
+fields went through untouched, 2,136,713 bytes of it, and came back a success.
+Nothing in this project bounded it, and Contact Form 7 was never asked.
+
+The submission is now checked against three limits before it travels -- a total
+size, a field count, and a per-field size -- and a submission that exceeds one is
+refused with the limit named. An uploaded file is exempt from the per-field
+ceiling, because an attachment is meant to be large and the total already bounds
+it.
+
+What this deliberately does not do is validate the fields. A Contact Form 7 form
+is defined by the operator in WordPress, so this code cannot know which fields
+belong to it; Contact Form 7's own validation answers that, and its messages and
+`invalid_fields` reach the visitor through the normal return path. The limits are
+about how much travels, not about what it means.
+

@@ -7,6 +7,7 @@ import { testConnection, checkForElementor, getSiteCounts, getCategories, getSaf
 import { assertSafeWordPressUrlWithDns } from './url-guard.ts';
 import { validateCommentInput } from './comment-input.ts';
 import { findUnsafeMenuUrls } from './menu-url.ts';
+import { checkFormDataLimits } from './form-limits.ts';
 import { revalidatePath } from 'next/cache';
 import {
     hashPassword,
@@ -647,6 +648,17 @@ export async function submitCF7Action(formId: string, formData: FormData): Promi
     const config = getSiteConfig();
     if (!config.wordpressUrl) {
         return { success: false, message: 'WordPress URL not configured' };
+    }
+
+    // Bound the submission before it is relayed. This action needs no
+    // credentials, and both it and submitContactForm7 forwarded whatever arrived:
+    // measured against a mock that logs what it receives, a body carrying one
+    // 2 MiB field and 200 invented fields went through in full -- 2,136,713 bytes
+    // -- and reported success. Contact Form 7 still decides what the form's own
+    // fields mean; this only decides how much of it travels.
+    const withinLimits = checkFormDataLimits(formData);
+    if (!withinLimits.ok) {
+        return { success: false, message: withinLimits.message };
     }
 
     try {
