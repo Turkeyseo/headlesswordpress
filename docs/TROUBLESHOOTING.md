@@ -242,3 +242,44 @@ What this does and does not affect:
   because it carries `max-image-preview: large` and `max-snippet: -1`, which are
   worth having on every real page.
 
+## An archive stops at twelve posts and there is no way to the rest
+
+A category or tag listing fetches twelve posts and shows them. If the category
+holds more, nothing on the page leads to the thirteenth: there is no next link,
+no page numbers, and no load-more button. The homepage's latest-posts section
+stops at ten the same way, and search at twenty.
+
+This is not a setting you have missed. It is unfinished work, and the evidence is
+in the code rather than a guess:
+
+- `getPosts()` already takes an `after` cursor and already returns
+  `pageInfo { hasNextPage, endCursor }`. The three archive routes
+  (`/category/[slug]`, and the category and tag branches of `[...slug]`)
+  destructure only `posts` and throw `pageInfo` away.
+- `PostGrid` already renders a load-more button -- but only when given both
+  `hasMore` and `onLoadMore`, and no caller anywhere passes either. The button
+  cannot appear.
+- Four pages nonetheless pass `loadMoreText` to it. Measured on a running build:
+  the string `"loadMoreText":"Load More"` is in the page's serialised payload,
+  the rendered page has no such button, and the only `<button>` on a category
+  page is the header's mobile menu toggle.
+- `?after=<cursor>` is accepted and answers 200, but the parameter is not read:
+  the page serves the same twelve posts.
+
+**What this does and does not cost you.** Search engines are unaffected: the
+sitemap lists posts directly, up to 5,000 of them, so every post is reachable and
+indexable whatever the archives show. The cost is to a human reading your site --
+on a category with fifty posts, thirty-eight of them cannot be reached by
+browsing, only by search or a direct link.
+
+**If you need the archives to go deeper now,** raise the number each route asks
+for. `first: 12` appears at `src/app/category/[slug]/page.tsx` and twice in
+`src/app/[...slug]/page.tsx`; `first: 10` is the homepage's latest-posts section
+in `src/app/page.tsx`. A larger number costs a larger WordPress query and a
+slower page, which is the trade pagination exists to avoid, so treat it as a
+stopgap.
+
+Real pagination is a design decision -- crawlable next/previous links with the
+cursor in the URL, numbered pages, or a load-more button that fetches as you
+scroll -- and each shapes URLs and canonicals differently. It is deliberately
+left to the project's maintainer rather than decided here.
