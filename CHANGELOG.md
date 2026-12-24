@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Every push to the repository recorded a failed check. The
+  "Apply repository metadata" workflow asked for `administration: write`, which
+  is not a permission `GITHUB_TOKEN` can be granted, so Actions rejected the file
+  before it could start -- and that rejection is recorded against the pushed
+  commit, even though the workflow is dispatch-only and never ran. CI and CodeQL
+  were green beside it the whole time. The invalid scope is gone, and the job now
+  requires `REPO_ADMIN_TOKEN` explicitly instead of falling back to a built-in
+  token that cannot change repository settings at all.
+
+
 - Comment submission had no server-side validation or size limit. `postCommentAction`
   is a server action, so it is a public endpoint any visitor can call directly --
   the form's `required` and `type="email"` constrain nothing there -- and it

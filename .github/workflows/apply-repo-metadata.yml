@@ -11,10 +11,19 @@ name: Apply repository metadata
 on:
   workflow_dispatch:
 
+# `contents: read` and nothing else.
+#
+# This asked for `administration: write`, which is NOT a permission that
+# GITHUB_TOKEN can be granted -- there is no such scope. Actions rejected the
+# file before it could start, and because that rejection is recorded against the
+# pushed commit, every push to this repository got a failed check for a workflow
+# that is dispatch-only and never ran. CI and CodeQL were green beside it.
+#
+# Repository settings cannot be changed by the built-in token at all, which is
+# the same reason a direct API call answers 403, so the job below requires a
+# fine-grained PAT rather than pretending otherwise.
 permissions:
   contents: read
-  # Needed to change repository settings. Nothing else is granted.
-  administration: write
 
 jobs:
   apply:
@@ -25,15 +34,24 @@ jobs:
 
       - name: Apply metadata
         env:
-          # A fine-grained PAT with Administration: read and write, if the
-          # built-in token is refused. The step below says when that happens.
-          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN || secrets.GITHUB_TOKEN }}
+          # Must be a fine-grained PAT with "Administration: read and write". The
+          # built-in GITHUB_TOKEN cannot change repository settings, so falling back
+          # to it only produced a confusing 403.
+          GH_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN }}
         run: |
-          if [ -n "${{ secrets.REPO_ADMIN_TOKEN }}" ]; then
-            echo "Using REPO_ADMIN_TOKEN."
-          else
-            echo "Using the built-in GITHUB_TOKEN."
+          if [ -z "${GH_TOKEN}" ]; then
+            cat >&2 <<'NEEDTOKEN'
+          No REPO_ADMIN_TOKEN is set, and the built-in GITHUB_TOKEN cannot change
+          repository settings -- no token permission grants it. Add a repository
+          secret named REPO_ADMIN_TOKEN holding a fine-grained personal access token
+          scoped to this repository with "Administration: read and write", then run
+          this workflow again. Or set them by hand: repository home -> the gear icon
+          beside "About". The exact values are in scripts/set-github-metadata.sh.
+          NEEDTOKEN
+            exit 1
           fi
+
+          echo "Using REPO_ADMIN_TOKEN."
           echo
 
           # `if`, not `&&`: Actions runs this with `bash -e`, so a short-circuit
@@ -44,18 +62,16 @@ jobs:
 
           cat >&2 <<'MSG'
 
-          The script could not apply the metadata with this token.
+          REPO_ADMIN_TOKEN was present but the metadata could not be applied.
 
-          If the failure above is a 403 or "Resource not accessible by
-          integration", the built-in GITHUB_TOKEN is not permitted to change
-          repository settings here. Two ways on:
+          A 403 or "Resource not accessible by integration" here means the token
+          itself is the problem, not its absence: check that it is scoped to THIS
+          repository and grants "Administration: read and write", and that it has
+          not expired. An organization can also block fine-grained tokens until an
+          owner approves them.
 
-            1. Add a repository secret named REPO_ADMIN_TOKEN holding a
-               fine-grained personal access token scoped to this repository with
-               "Administration: read and write", then run this workflow again.
-
-            2. Set them by hand: repository home -> the gear icon beside
-               "About" -> Description and Topics. The exact values are in
-               scripts/set-github-metadata.sh.
+          Failing that, set the values by hand: repository home -> the gear icon
+          beside "About" -> Description and Topics. They are all in
+          scripts/set-github-metadata.sh, which is what this job runs.
           MSG
           exit 1
