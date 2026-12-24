@@ -66,8 +66,8 @@ read and extend.
 - Incremental Static Regeneration, scoped image optimization
 - Self-update from GitHub releases with automatic backup and rollback
 - Zero-dependency test suite (`node --test`), CI on Node 20/22/24, CodeQL
-- Measured on a production build: Performance 96, Accessibility 100, SEO 100,
-  CLS 0, 246 KiB transferred -- see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
+- Measured on a production build: Performance 98, Accessibility 100, SEO 100,
+  CLS 0, 281 KiB transferred -- see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
 
 ---
 

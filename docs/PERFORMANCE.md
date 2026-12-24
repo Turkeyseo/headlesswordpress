@@ -4,44 +4,67 @@ A baseline, so a regression is visible as a number rather than a feeling. Taken
 against a **production build** (`next build` + `next start`), not `next dev`,
 which serves unminified bundles and reports scores that mean nothing.
 
-Measured 2026-12-23, Lighthouse 12, headless Chromium, on a single post page
-backed by a local mock WordPress.
+Measured 2026-12-24, Lighthouse 12, headless Chromium, on a single post page
+backed by a local mock WordPress. Every figure below comes from that one run, so
+they can be read against each other.
 
 | Category | Score |
 | --- | --- |
 | Performance | 98 |
 | Accessibility | 100 |
 | SEO | 100 |
-| Best Practices | 100 |
+| Best Practices | 96 |
 
 | Metric | Value |
 | --- | --- |
 | First Contentful Paint | 0.9 s |
-| Largest Contentful Paint | 2.7 s |
-| Total Blocking Time | 80 ms |
-| Cumulative Layout Shift | 0 |
+| Largest Contentful Paint | 2.2 s |
+| Total Blocking Time | 70 ms |
+| Cumulative Layout Shift | 0.008 |
 | Speed Index | 0.9 s |
-| Total transfer | 246 KiB |
-| DOM | 209 elements, depth 13 |
+| Server response | 200 ms |
+| Total transfer | 281 KiB |
+| DOM | 215 elements |
 
 ## Reading these honestly
 
-**Best Practices 82 is the harness, not the app.** The only failing audit is
-`is-on-https`: the mock WordPress serves images over plain HTTP. Against a real
-HTTPS origin this is 96, which is what `next dev` reported.
+**The four Best Practices points are the harness, not the app.** The only failing
+audit is `errors-in-console`, and all four entries are the same thing: a 400 from
+the image optimizer. Next refuses to optimize an image whose host resolves to a
+private address, and the mock WordPress binds to 192.0.2.2, so every
+`/_next/image` request answers `"url" parameter is not allowed`. Confirmed
+directly:
 
-**LCP 2.7 s is above Google's 2.5 s threshold**, and worth watching rather than
-dismissing. 83% of it is render delay, not network: TTFB is 459 ms and the
-element is the hero `<h1>`, already in the server-rendered HTML. Lighthouse
+```
+/_next/image?url=http%3A%2F%2F192.0.2.2%3A8099%2F...  400
+"url" parameter is not allowed
+```
+
+Against a WordPress on a routable host there is no such refusal and nothing is
+logged. Note also that `is-on-https` passes here, which an earlier version of
+this file blamed for the lost points: the mock serves images over plain HTTP, but
+those requests never leave the optimizer, so there is no insecure request left to
+flag. Both facts move together, and both are about the mock.
+
+**LCP 2.2 s is inside Google's 2.5 s threshold**, with little margin, so it is
+worth watching rather than filing as solved -- an earlier run of this same page
+measured 2.7 s, which is outside it. Most of it is render delay rather than
+network: the element is the hero `<h1>`, already in the server-rendered HTML, and
+the server answered the root document in 200 ms. Lighthouse
 applies 4x CPU throttling and simulated slow 4G, so this is the main thread
 becoming free to paint under deliberate load, not a blocked resource --
 `render-blocking-resources` and `font-display` both pass and the server
 responds in 30 ms. Real-world LCP on real hardware is lower. A regression here
 would show as render delay climbing further.
 
-**CLS 0** is worth protecting. Every image goes through `SafeImage` or the
-Gutenberg converter, both of which carry explicit dimensions; dropping a
-`width`/`height` pair is the usual way a project loses this.
+**CLS 0.008 in this run, and 0 when measured directly in a browser** on both the
+homepage and a post. The difference is run-to-run noise at the bottom of the
+scale, not a regression; treat anything above about 0.02 as one. Every image goes
+through `SafeImage` or the Gutenberg converter, both of which carry explicit
+dimensions, and every ad slot reserves the height its `size` field declares --
+dropping a `width`/`height` pair, or an ad box that reserves less than the ad
+takes, are the two usual ways a project loses this. A 300x250 ad in a box that
+reserved a flat 90px measured CLS 0.0901 on its own.
 
 Fonts are set up correctly and need no attention: `next/font/google` declares
 each Inter subset with its own `unicode-range` and preloads only latin (48 KiB),
