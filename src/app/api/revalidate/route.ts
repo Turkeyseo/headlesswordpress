@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { timingSafeEqual } from 'crypto';
+import { isAllowedRevalidatePath } from '@/lib/revalidate-path-allowlist';
 import { revalidateSitePaths } from '@/lib/revalidate';
 
 export const dynamic = 'force-dynamic';
@@ -10,18 +11,6 @@ function secretMatches(provided: string, expected: string): boolean {
     const b = Buffer.from(expected);
     if (a.length !== b.length) return false;
     return timingSafeEqual(a, b);
-}
-
-/**
- * Only allow revalidating paths this app actually serves. An unconstrained
- * value lets a caller probe or churn arbitrary route keys.
- */
-function isAllowedPath(path: string): boolean {
-    if (!path.startsWith('/')) return false;
-    if (path.includes('..')) return false;
-    if (path.startsWith('/api/')) return false;
-    if (path.startsWith('/manager') || path.startsWith('/install')) return false;
-    return path.length <= 512;
 }
 
 /**
@@ -63,7 +52,7 @@ export async function POST(request: Request) {
     }
 
     const path = typeof body.path === 'string' ? body.path : undefined;
-    if (path && !isAllowedPath(path)) {
+    if (path && !isAllowedRevalidatePath(path)) {
         return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
     }
 

@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The revalidation webhook refused ordinary post paths that merely began with
+  the letters of an excluded route: `/installing-wordpress` and
+  `/manager-notlari` could never be purged, which on a site about running
+  WordPress are likely titles. The exclusion now names the routes and anything
+  under them. `/manager`, `/manager/login`, `/install` and the API stay
+  excluded, and the allowlist moved into a tested module.
+
+
 - Server bundles no longer carry the test suite and the documentation. The
   updater builds its paths at runtime from `process.cwd()`, which the build's
   static analysis cannot follow, so it traced the whole project into every server
