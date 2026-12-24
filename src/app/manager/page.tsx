@@ -4,10 +4,9 @@ import DashboardClient from './DashboardClient';
 
 export const dynamic = 'force-dynamic';
 
-// Keep the manager out of search results even if robots.txt is ignored.
-export const metadata = {
-    robots: { index: false, follow: false },
-};
+// Robots metadata for everything under /manager lives in ./layout.tsx, so that
+// the login page -- a client component, which cannot export metadata -- is
+// covered by the same rule rather than inheriting the site-wide default.
 
 export default async function ManagerPage() {
     const access = await getManagerAccess();

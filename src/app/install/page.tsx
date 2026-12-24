@@ -22,6 +22,15 @@ import styles from './install.module.css';
 // it -- measured, and the opposite failure to the one above.
 export const dynamic = 'force-dynamic';
 
+/**
+ * The setup wizard should not be in search results either. It inherited the
+ * site-wide default and served `index, follow`; robots.txt disallows /install,
+ * but that only asks a crawler not to fetch it.
+ */
+export const metadata = {
+    robots: { index: false, follow: false },
+};
+
 export default function InstallPage() {
     if (isConfigUnreadable()) {
         return (

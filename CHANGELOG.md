@@ -10,6 +10,19 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The admin login page and the setup wizard asked search engines to index them.
+  `manager/page.tsx` carried `robots: { index: false }`, but
+  `manager/login/page.tsx` is a client component and cannot export metadata, and
+  `install/page.tsx` had none, so both inherited the site-wide default and served
+  `<meta name="robots" content="index, follow">`. robots.txt disallows both
+  paths, which stops a well-behaved crawler fetching them, but a disallowed URL
+  can still be indexed from an external link. A new `app/manager/layout.tsx`
+  declares the rule once for everything under /manager, login included, and the
+  install route declares its own. Measured after: /manager, /manager/login and
+  /install all `noindex, nofollow`; /search unchanged at `noindex, follow`; posts
+  and the homepage unchanged at `index, follow`.
+
+
 - Writing a page in the manager and pressing the obvious save button stored
   nothing. The Pages tab renders its own "Save Page" button, but the global
   "Save Changes" bar -- which saves the site config and knows nothing about

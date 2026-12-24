@@ -221,3 +221,24 @@ Two things worth knowing if you are waiting it out:
 - `sitemap.xml` has its own ten-minute cache and reads the page file directly, so
   for a few minutes the sitemap and the route can legitimately disagree.
 
+## My 404 page looks empty when I fetch it with curl
+
+It is not empty; the content is in the streamed payload rather than the initial
+HTML. `notFound()` is thrown part-way through rendering the catch-all route, so
+the 404 interface arrives with the stream and is put on the page by React.
+Measured on a production build: a real post serves one server-rendered `<h1>` in
+its HTML, a missing URL serves none, and "Page Not Found" appears in the response
+only inside the escaped payload -- while a browser shows the full page, heading,
+explanation and both links, with no JavaScript errors.
+
+What this does and does not affect:
+
+- The HTTP status is 404 either way, which is what search engines act on. Google
+  also runs JavaScript, so it sees the page as a visitor does.
+- A visitor with JavaScript switched off sees the site name and little else.
+- A 404 response also carries two robots values, `noindex` from Next and the
+  site-wide `index, follow`. Crawlers resolve a conflict to the most restrictive,
+  and the 404 status already settles it. The site-wide value is not removed
+  because it carries `max-image-preview: large` and `max-snippet: -1`, which are
+  worth having on every real page.
+
