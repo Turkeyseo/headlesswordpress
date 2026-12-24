@@ -10,6 +10,7 @@ import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
 import CodeInjection from "@/components/layout/CodeInjection";
 import "./globals.css";
+import { withFeed } from '@/lib/metadata-alternates';
 
 const inter = Inter({
   variable: "--font-inter",
@@ -42,11 +43,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: clampDescription(description),
     applicationName: siteName,
-    alternates: {
-      canonical: "/",
-      // Advertises the feed to readers and crawlers.
-      types: { "application/rss+xml": `${siteUrl}/rss.xml` },
-    },
+    // Through the same helper as every page, so the feed is advertised in one
+    // place rather than seven that can drift apart -- and six of them had.
+    alternates: withFeed("/"),
     openGraph: {
       type: "website",
       siteName,

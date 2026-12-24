@@ -18,6 +18,7 @@ import {
 import styles from './category.module.css';
 import { toPublicConfig } from '@/lib/public-config';
 import { nextArchiveHref, readAfterParam, isPaginated } from '@/lib/archive-pagination';
+import { withFeed } from '@/lib/metadata-alternates';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -46,7 +47,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
             // category has none, in which case pageTitle avoids a dangling "| Site".
             title: pageTitle(category.name, config.siteName),
             description,
-            alternates: { canonical: `/category/${category.slug}` },
+            alternates: withFeed(`/category/${category.slug}`),
             openGraph: {
                 type: 'website',
                 title: category.name,

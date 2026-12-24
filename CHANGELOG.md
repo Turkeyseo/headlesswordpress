@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Every page advertises the feed, not just the homepage. The root layout declared
+  `alternates.types` with the RSS URL, but a page's own `alternates` replaces the
+  parent's instead of merging, and seven routes set `alternates: { canonical }`
+  and nothing else -- so posts, pages, category and tag archives all hid a feed
+  that was being served the whole time. All eight declarations now go through one
+  `withFeed()` helper. Measured on a running build: the feed link is present on
+  the homepage, a post and a category archive, each keeping its own canonical.
+
+
 - A call-to-action or pricing plan with no link no longer ends the build. Both
   passed a possibly-absent URL straight to `next/link`, which throws on an
   undefined `href` -- and the error it raises, "Cannot destructure property 'auth'

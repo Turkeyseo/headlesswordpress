@@ -9,6 +9,7 @@ import JsonLd from '@/components/JsonLd';
 import { buildBreadcrumbSchema, clampDescription, pageTitle } from '@/lib/seo';
 import styles from './[slug]/category.module.css';
 import { toPublicConfig } from '@/lib/public-config';
+import { withFeed } from '@/lib/metadata-alternates';
 
 /**
  * The category index.
@@ -33,7 +34,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
         title: pageTitle('Categories', config.siteName || 'Categories'),
         description,
-        alternates: { canonical: `/${base}` },
+        alternates: withFeed(`/${base}`),
         openGraph: { type: 'website', title: 'Categories', description, url: `/${base}` },
         twitter: { card: 'summary', title: 'Categories', description },
     };

@@ -34,6 +34,7 @@ import { readLocalPages, publishedOnly } from '@/lib/local-pages';
 import { toPublicConfig } from '@/lib/public-config';
 import { nextArchivePath, decodeCursorSegment } from '@/lib/archive-pagination';
 import { asParsableHtml } from '@/lib/parsable-html';
+import { withFeed } from '@/lib/metadata-alternates';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -134,7 +135,7 @@ async function buildMetadata({ params }: PageProps): Promise<Metadata> {
             return {
                 title: pageTitle(category.name, config.siteName),
                 description,
-                alternates: { canonical: url },
+                alternates: withFeed(url),
                 openGraph: { type: 'website', title: category.name, description, url },
                 twitter: { card: 'summary', title: category.name, description },
             };
@@ -152,7 +153,7 @@ async function buildMetadata({ params }: PageProps): Promise<Metadata> {
             return {
                 title: pageTitle(tag.name, config.siteName),
                 description,
-                alternates: { canonical: url },
+                alternates: withFeed(url),
                 openGraph: { type: 'website', title: tag.name, description, url },
                 twitter: { card: 'summary', title: tag.name, description },
             };
@@ -177,7 +178,7 @@ async function buildMetadata({ params }: PageProps): Promise<Metadata> {
         return {
             title: pageTitle(localPage.seo?.title || localPage.title, config.siteName),
             description,
-            alternates: { canonical: `/${localPage.slug}` },
+            alternates: withFeed(`/${localPage.slug}`),
             openGraph: {
                 type: 'website',
                 title: localPage.seo?.title || localPage.title,
@@ -211,7 +212,7 @@ async function buildMetadata({ params }: PageProps): Promise<Metadata> {
             // including it here would duplicate it ("Post - Site | Site").
             title: pageTitle(post.seo?.title || post.title, config.siteName),
             description,
-            alternates: { canonical: `/${post.slug}` },
+            alternates: withFeed(`/${post.slug}`),
             openGraph: {
                 type: 'article',
                 title: post.seo?.opengraphTitle || post.title,
@@ -244,7 +245,7 @@ async function buildMetadata({ params }: PageProps): Promise<Metadata> {
         return {
             title: page.seo?.title || page.title,
             description,
-            alternates: { canonical: `/${page.slug}` },
+            alternates: withFeed(`/${page.slug}`),
             openGraph: {
                 type: 'website',
                 title: page.title,
