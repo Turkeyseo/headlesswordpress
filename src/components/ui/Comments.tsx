@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { sanitizeCommentHtml } from '@/lib/sanitize-comment';
 import { MAX_AUTHOR_LENGTH, MAX_COMMENT_LENGTH, MAX_EMAIL_LENGTH } from '@/lib/comment-input';
 import SafeImage from '@/components/ui/SafeImage';
@@ -10,6 +10,7 @@ import { formatDate } from '@/lib/utils';
 import styles from './Comments.module.css';
 import { User, MessageSquare, Send } from 'lucide-react';
 import { UI_STRING_DEFAULTS, type UiStrings } from '@/lib/ui-strings';
+import { buildCommentTree, flattenCommentTree } from '@/lib/comment-tree';
 
 interface CommentsProps {
     postId: number;
@@ -17,8 +18,7 @@ interface CommentsProps {
     /** Interface strings, so the form reads in the site's language. */
     strings?: Pick<
         UiStrings,
-        'commentName' | 'commentEmail' | 'commentPlaceholder' | 'commentFormTitle' | 'commentsEmpty'
-    >;
+        'commentName' | 'commentEmail' | 'commentPlaceholder' | 'commentFormTitle' | 'commentsEmpty' | 'commentsHeading' | 'commentReplyingTo'>;
 }
 
 export default function Comments({ postId, comments: initialComments, strings }: CommentsProps) {
@@ -26,6 +26,20 @@ export default function Comments({ postId, comments: initialComments, strings }:
     const [author, setAuthor] = useState('');
     const [email, setEmail] = useState('');
     const [content, setContent] = useState('');
+
+    // parentId has been in the query, the fragment and the type since the start;
+    // nothing read it, so the list rendered flat in date order.
+    const threaded = useMemo(() => {
+        const byId = new Map(comments.map((c) => [c.id, c]));
+        return flattenCommentTree(buildCommentTree(comments)).map((node) => ({
+            comment: node.comment,
+            depth: node.depth,
+            parentAuthor: node.depth > 0 && node.comment.parentId
+                ? byId.get(node.comment.parentId)?.author?.node?.name ?? null
+                : null,
+        }));
+    }, [comments]);
+
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
@@ -68,15 +82,25 @@ export default function Comments({ postId, comments: initialComments, strings }:
         <div className={styles.commentsSection}>
             <h3 className={styles.heading}>
                 <MessageSquare size={24} />
-                {comments.length} Comments
+                {comments.length} {strings?.commentsHeading ?? UI_STRING_DEFAULTS.commentsHeading}
             </h3>
 
             <div className={styles.commentsList}>
                 {comments.length === 0 ? (
                     <p className={styles.noComments}>{strings?.commentsEmpty ?? UI_STRING_DEFAULTS.commentsEmpty}</p>
                 ) : (
-                    comments.map(comment => (
-                        <div key={comment.id} className={styles.comment}>
+                    threaded.map(({ comment, depth, parentAuthor }) => (
+                        <div
+                            key={comment.id}
+                            className={styles.comment}
+                            // Replies used to render wherever the clock put them,
+                            // detached from what they answered, even though the
+                            // query has always fetched parentId. The indent shows
+                            // the thread, and the line below names the comment
+                            // being answered so the relationship survives for a
+                            // reader who cannot see the indent.
+                            style={depth > 0 ? { marginInlineStart: `${Math.min(depth, 4) * 1.5}rem` } : undefined}
+                        >
                             <div className={styles.commentHeader}>
                                 <div className={styles.avatar}>
                                     {comment.author?.node?.avatar?.url ? (
@@ -92,6 +116,11 @@ export default function Comments({ postId, comments: initialComments, strings }:
                                 </div>
                                 <div className={styles.meta}>
                                     <span className={styles.authorName}>{comment.author?.node?.name || 'Anonymous'}</span>
+                                    {parentAuthor ? (
+                                        <span className={styles.replyingTo}>
+                                            {strings?.commentReplyingTo ?? UI_STRING_DEFAULTS.commentReplyingTo} {parentAuthor}
+                                        </span>
+                                    ) : null}
                                     {/* formatDate, not toLocaleDateString: with no locale argument the
                                         browser's own locale decides, so the same comment read
                                         06.01.2026 in Turkish, 1/6/2026 in US English and 6.1.2026

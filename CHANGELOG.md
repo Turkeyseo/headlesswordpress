@@ -10,6 +10,21 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Comment replies are shown under the comment they answer. The query has always
+  asked WordPress for `parentId` -- it is in the fragment, the type and the payload
+  of every post page -- but nothing read it, so comments rendered as one flat list
+  in date order. Measured in a browser on a post with two top-level comments and
+  three replies: the second reply to the first comment appeared below the *second*
+  comment, reading as though it answered that one, and the reply-to-a-reply
+  trailed at the end detached from both. Replies now nest, indented by depth (to a
+  cap of four), and each names the comment it answers so the thread survives for a
+  reader who cannot see the indent. A reply whose parent is missing from the first
+  100 comments is still shown rather than dropped, and a looping parent chain
+  cannot hang the render.
+- The comment count heading ("5 Comments") was English whatever the site's
+  language. It now reads from `uiStrings` like the rest of the interface.
+
+
 - Custom code pasted into the manager's head/body boxes now runs even when the
   snippet wraps its `<script>` in another element. Only top-level scripts were
   re-created, so `<div><script>...</script></div>` was inserted into the page and
