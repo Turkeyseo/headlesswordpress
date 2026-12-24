@@ -232,6 +232,29 @@ records localhost. If you deploy with `npm ci && npm run build && npm start`,
 the variable has to be in the environment of the `build` step too, not only in
 the service definition that runs `start`.
 
+### Archive URLs
+
+The manager's SEO settings carry a base for each archive type, used verbatim in
+every archive URL, in `sitemap.xml` and in the links on posts:
+
+| Setting | Default | Archives served from |
+| --- | --- | --- |
+| `categoryBase` | `category` | `/<categoryBase>/<slug>` |
+| `tagBase` | `tag` | `/<tagBase>/<slug>` |
+
+Two things are worth knowing before changing either, both measured against a
+production build:
+
+- **The category index stays at `/category`.** The base governs the archives
+  themselves, not the page that lists them, so `/category` is the index whatever
+  the base says and `/<categoryBase>` on its own is not a route.
+- **Changing a base does not redirect the old URLs, except for categories.**
+  `/category/<slug>` answers `308` to the configured base, because that route
+  exists for the default. Tags have no such route -- they are served by the
+  catch-all -- so old `/tag/<slug>` URLs answer `404` after a change. If you
+  change `tagBase` on a site that has been crawled, add redirects at your proxy
+  or CDN for the paths you are leaving behind.
+
 ---
 
 ## Architecture
