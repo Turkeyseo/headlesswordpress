@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Server bundles no longer carry the test suite and the documentation. The
+  updater builds its paths at runtime from `process.cwd()`, which the build's
+  static analysis cannot follow, so it traced the whole project into every server
+  bundle: measured on `/api/updates`, 306 files, including all 45 test files, the
+  scripts and the docs markdown. `outputFileTracingExcludes` now keeps
+  development-only directories out; the same route traces 254 files, with the
+  tests, scripts and docs categories gone entirely and `src` untouched. The
+  build's 14 warnings remain, since they describe the dynamic access itself
+  rather than what is bundled.
+
+
 - The setup wizard says what actually went wrong. Its connection step discarded
   the server's message and always printed "Connection failed. Check URL and
   WPGraphQL plugin." -- so someone who typed a private address, an `ftp://` URL,

@@ -30,6 +30,16 @@ const serverActionOrigins = (process.env.SERVER_ACTION_ORIGINS || '')
 const imageHostsAreKnown = getWordPressImageHost() !== null;
 
 const nextConfig: NextConfig = {
+  // The updater works on paths built at runtime from process.cwd(), which the
+  // build's static analysis cannot follow, so it traces the entire project into
+  // every server bundle: measured on /api/updates, 306 files, among them all 45
+  // test files, the scripts, and the documentation markdown. None of that is a
+  // runtime input. Excluding it does not touch the updater's own job -- on a
+  // self-hosted install, the one deployment where it can run at all, it reads the
+  // real checkout on disk rather than anything the trace copied.
+  outputFileTracingExcludes: {
+    '/*': ['tests/**/*', 'scripts/**/*', 'docs/**/*', '.github/**/*'],
+  },
   images: {
     remotePatterns: buildRemotePatterns(),
     // Next 16 refuses any `quality` not listed here. The post hero asks for 90
