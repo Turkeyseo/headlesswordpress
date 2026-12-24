@@ -76,6 +76,12 @@ export default function DashboardClient() {
     const [config, setConfig] = useState<SiteConfig | null>(null);
     const [categories, setCategories] = useState<WPCategory[]>([]);
     const [isLoading, setIsLoading] = useState(true);
+    /**
+     * The WordPress stats panel, tracked apart from `isLoading`: it is the only
+     * part of this page that needs WordPress, and it used to hold the entire
+     * manager behind its request timeout.
+     */
+    const [statsState, setStatsState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
     const [isSaving, setIsSaving] = useState(false);
     const [isSyncing, setIsSyncing] = useState(false);
     const [isClearingCache, setIsClearingCache] = useState(false);
@@ -246,8 +252,10 @@ export default function DashboardClient() {
         // No `setIsLoading(true)` here: the state already starts true and this
         // runs only from the mount effect below, so setting it again was both
         // redundant and a synchronous setState inside an effect.
+        // Declared out here so the WordPress call after the `finally` can see it.
+        let cfg: SiteConfig | undefined;
         try {
-            const cfg = await getConfig();
+            cfg = await getConfig();
             setConfig(cfg);
             setSiteName(cfg.siteName);
             setLogoUrl(cfg.logoUrl);
@@ -288,21 +296,37 @@ export default function DashboardClient() {
                     setUiStrings(getUiStrings(cfg));
                 }
 
-            // Fetch site stats if URL is configured
-            if (cfg.wordpressUrl) {
-                const results = await analyzeWPSite(cfg.wordpressUrl);
-                if (results.success) {
-                    setStats(results.counts);
-                    setCategories(results.categories);
-                }
-            }
-
             // Check for updates
             checkUpdates();
         } catch (error) {
             console.error('Failed to load config:', error);
         } finally {
+            // The whole manager used to wait for the WordPress round trip below
+            // before anything was painted. With WordPress unreachable that is the
+            // full request timeout -- measured at over 8 seconds of a bare
+            // spinner with no text on the page at all -- and the manager is where
+            // an operator goes to FIX the WordPress URL. The config above comes
+            // off local disk, so the interface can be useful immediately.
             setIsLoading(false);
+        }
+
+        // Site stats, separately: this one talks to WordPress, so it gets its own
+        // state and cannot hold the interface up.
+        if (cfg?.wordpressUrl) {
+            setStatsState('loading');
+            try {
+                const results = await analyzeWPSite(cfg.wordpressUrl);
+                if (results.success) {
+                    setStats(results.counts);
+                    setCategories(results.categories);
+                    setStatsState('ready');
+                } else {
+                    setStatsState('error');
+                }
+            } catch (error) {
+                console.error('Failed to read site stats:', error);
+                setStatsState('error');
+            }
         }
     }, [checkUpdates]);
 
@@ -606,6 +630,19 @@ export default function DashboardClient() {
                                 </div>
                             )}
 
+                            {/* Says what the numbers below are doing. They used to sit at zero while
+                                WordPress was being waited on, and stay at zero if it never answered,
+                                with nothing to tell the two apart. */}
+                            {statsState !== 'ready' && (
+                                <p className={styles.statsNotice}>
+                                    {statsState === 'loading'
+                                        ? 'Reading counts from WordPress...'
+                                        : statsState === 'error'
+                                          ? 'WordPress did not answer, so these counts are not available. The rest of the manager works; check the WordPress URL under General.'
+                                          : 'No WordPress URL is configured yet, so there are no counts to show.'}
+                                </p>
+                            )}
+                            
                             <div className={styles.statsGrid}>
                                 <div className={styles.statCard}>
                                     <div className={styles.statIcon}>

@@ -1064,3 +1064,17 @@
     color: var(--manager-muted);
     font-size: 0.875rem;
 }
+
+/* Explains the counts above: loading, unavailable, or not configured. Without
+   it the numbers sat at zero both while WordPress was being waited on and when
+   it never answered, with nothing to distinguish the two. */
+.statsNotice {
+    margin: 0 0 1rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--manager-border, rgba(127, 127, 127, 0.25));
+    border-radius: 8px;
+    background: var(--manager-surface-2, rgba(127, 127, 127, 0.06));
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--manager-text-muted, #71717a);
+}

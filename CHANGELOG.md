@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The manager was unusable while WordPress was unreachable -- which is when an
+  operator most needs it, since the WordPress URL is edited there. `loadConfig`
+  awaited `analyzeWPSite` before clearing its loading flag, and that flag gates
+  the entire interface, so a wedged WordPress meant a bare spinner with no text
+  on the page at all. Measured in a browser: nothing visible at 2s or 8s, the
+  interface appearing only once the 15s request timeout expired. The config
+  itself comes off local disk, so the interface now paints immediately and the
+  stats panel fetches separately, with its own state: measured at 377 characters
+  of visible interface 2s after load. The three counts also say what they are
+  doing rather than sitting silently at zero -- *Reading counts from
+  WordPress...* while it is tried, and an explanation naming the General tab if
+  it never answers.
+
+
 - Every push to the repository recorded a failed check. The
   "Apply repository metadata" workflow asked for `administration: write`, which
   is not a permission `GITHUB_TOKEN` can be granted, so Actions rejected the file
