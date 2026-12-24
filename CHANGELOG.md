@@ -8,6 +8,8 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
 ### Fixed
 
 - The category index declared a canonical URL that does not exist when
@@ -1359,5 +1361,6 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 ### Changed
 - Resolved all ESLint errors and warnings and replaced loose `any` types with concrete types across the codebase.
 
-[Unreleased]: https://github.com/Turkeyseo/headlesswordpress/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Turkeyseo/headlesswordpress/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/Turkeyseo/headlesswordpress/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/Turkeyseo/headlesswordpress/releases/tag/v1.2.0

@@ -1,6 +1,6 @@
 {
   "name": "headless-wordpress",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Turn any WordPress site into a fast, SEO-ready Next.js front end. Headless WordPress starter with WPGraphQL, an admin dashboard, a homepage builder, themes and 80+ languages.",
   "keywords": [
