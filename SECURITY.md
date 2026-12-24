@@ -225,7 +225,7 @@ Both halves are fixed:
   refuses outright in that state -- there is nothing to authenticate against --
   and `/install` says so rather than showing the wizard. A later successful read
   clears it, so restoring the file restores the wizard without a restart.
-- `site-config.json` and `src/data/local-pages.json` are written to a temporary
+- `site-config.json` and `src/data/pages.json` are written to a temporary
   file in the same directory, flushed, and renamed over the target. On POSIX a
   reader sees either the old file or the new one, never half of either.
 

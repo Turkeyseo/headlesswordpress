@@ -89,7 +89,7 @@ Prefer taking files back one at a time over `git stash pop`. That stash also
 holds `site-config.json` and `src/data` as they were before the update, and the
 updater has already put the current ones back, so a pop can collide with them:
 in one measured run it was refused with "local changes would be overwritten by
-merge" on `src/data/local-pages.json` and restored nothing, while in another it
+merge" on `src/data/pages.json` and restored nothing, while in another it
 went through. Which you get depends on whether what the update restored matches
 what the stash holds, so do not rely on it either way.
 
@@ -108,6 +108,24 @@ rotate them.
 
 To avoid the whole situation, commit your customisations to your own branch
 before updating.
+
+## A page I wrote in the manager hides a WordPress post
+
+If a locally authored page and a WordPress post share a slug, the local page
+wins: both the metadata and the body are resolved from `src/data/pages.json`
+first, so `/your-slug` serves the page you wrote here and the post becomes
+unreachable at that URL.
+
+That is the intended order -- a page you wrote in this manager is the more
+specific thing -- but it has one visible edge: the footer's recent-posts list is
+built from WordPress, so it can still show the post's title linking to a URL that
+now serves your page. Measured with a deliberate collision: the `<h1>` and the
+content were the local page's, the canonical was correct, the sitemap listed the
+URL once, and the footer link still carried the post's title.
+
+If that is not what you wanted, rename one of the two. The manager's Pages tab
+does not currently warn about a collision with a WordPress slug, because it would
+have to query WordPress for every keystroke to do it reliably.
 
 ## My sitemap.xml returns 500
 
