@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Form fields are visible to a low-vision reader. Inputs, textareas and selects
+  drew their boundary with `--border`, a hairline meant for dividers that measures
+  1.27:1 against the default background -- and since a field's fill matches the
+  page, that border is the only thing showing where the field is, which is what
+  WCAG 1.4.11 asks 3:1 for. Controls now use a `--control-border` derived from the
+  operator's own palette rather than a hard-coded grey, so it holds under any
+  theme: measured 4.42:1 on the light default, 6.07:1 on a dark palette and 3.84:1
+  on a mid grey one, and confirmed in a browser at 4.40:1. Dividers keep the
+  hairline. A plain value precedes the `color-mix()` as a fallback.
+
+
 - The comment form's three fields had no labels, only placeholders. A placeholder
   disappears as soon as someone types, a screen reader may never announce it, and
   voice control cannot target a field that has no name. Each field now has a
