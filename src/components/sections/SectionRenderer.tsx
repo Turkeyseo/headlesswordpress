@@ -251,9 +251,15 @@ function CtaRenderer({ section }: { section: CtaSection }) {
                     {section.subtitle && (
                         <p className={styles.ctaSubtitle}>{section.subtitle}</p>
                     )}
-                    <Link href={section.buttonUrl} className={styles.ctaButton}>
-                        {section.buttonText}
-                    </Link>
+                    {/* Guarded like every other button in this file. Next's Link
+                        throws on an undefined href, and the message it produces
+                        names neither this section nor the field, so a config
+                        missing one key took the whole page down with it. */}
+                    {section.buttonText && section.buttonUrl && (
+                        <Link href={section.buttonUrl} className={styles.ctaButton}>
+                            {section.buttonText}
+                        </Link>
+                    )}
                 </div>
             </div>
         </section>
@@ -702,9 +708,12 @@ function PricingRenderer({ section }: { section: PricingSection }) {
                                     </li>
                                 ))}
                             </ul>
-                            <Link href={plan.buttonUrl} className={`${styles.planButton} ${plan.highlighted ? styles.buttonPrimary : styles.buttonOutline}`}>
-                                {plan.buttonText}
-                            </Link>
+                            {/* Same guard: a plan with no URL used to end the build. */}
+                            {plan.buttonText && plan.buttonUrl && (
+                                <Link href={plan.buttonUrl} className={`${styles.planButton} ${plan.highlighted ? styles.buttonPrimary : styles.buttonOutline}`}>
+                                    {plan.buttonText}
+                                </Link>
+                            )}
                         </div>
                     ))}
                 </div>

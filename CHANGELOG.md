@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- A call-to-action or pricing plan with no link no longer ends the build. Both
+  passed a possibly-absent URL straight to `next/link`, which throws on an
+  undefined `href` -- and the error it raises, "Cannot destructure property 'auth'
+  of 'a' as it is undefined", names neither the section nor the field, so the
+  cause was invisible. Six other buttons in the same file already guarded on
+  `buttonText && buttonUrl`; these two now do too. A homepage carrying all 31
+  section types with no fields filled in builds and serves clean, where before it
+  failed outright.
+
+
 - A missing optional text field no longer takes the whole site down. The section
   renderers hand configured HTML straight to `html-react-parser`, which throws
   "First argument must be a string" on anything else -- and because this happens
