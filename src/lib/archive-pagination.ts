@@ -58,3 +58,57 @@ export function readAfterParam(searchParams: Record<string, string | string[] | 
 export function isPaginated(after: string | undefined): boolean {
     return typeof after === 'string' && after !== '';
 }
+
+/**
+ * The path segment that marks a paginated archive: `/tag/news/after/<token>`.
+ *
+ * Tag archives, and categories under a custom base, are served by the catch-all
+ * route, which carries `export const revalidate = 300`. Reading a search
+ * parameter there opts the whole route out of static rendering -- measured: every
+ * page it serves answered HTTP 500 with DYNAMIC_SERVER_USAGE -- and forcing the
+ * route dynamic would trade the ISR cache of every post on the site for a link at
+ * the bottom of an archive.
+ *
+ * A path does not have that problem. The catch-all already renders unknown paths
+ * on demand and caches each one, so a paginated archive is simply another path:
+ * same revalidation, same cache, no dynamic rendering.
+ */
+export const AFTER_SEGMENT = 'after';
+
+/**
+ * Make a WordPress cursor safe to carry in a path segment.
+ *
+ * Cursors are base64 and contain `+`, `/` and `=`. A literal `/` would split the
+ * segment, and a percent-encoded one (`%2F`) is rejected or silently normalised
+ * by many servers and proxies before a route ever sees it. Re-encoding as
+ * base64url avoids the question: the token is `[A-Za-z0-9_-]` only.
+ */
+export function encodeCursorSegment(cursor: string): string {
+    return Buffer.from(cursor, 'utf-8').toString('base64url');
+}
+
+/**
+ * The cursor a path segment carries, or null when the segment is not one.
+ *
+ * Null means treat the request as the first page rather than as an error: a
+ * truncated or mistyped link should show the archive, not a failure.
+ */
+export function decodeCursorSegment(token: string | undefined): string | null {
+    if (typeof token !== 'string' || token.trim() === '') return null;
+    if (!/^[A-Za-z0-9_-]+$/.test(token)) return null;
+    try {
+        const decoded = Buffer.from(token, 'base64url').toString('utf-8');
+        if (decoded === '' || decoded.includes('\uFFFD')) return null;
+        return decoded;
+    } catch {
+        return null;
+    }
+}
+
+/** The next page's path for an archive the catch-all serves, or null. */
+export function nextArchivePath(basePath: string, pageInfo: ArchivePageInfo | null | undefined): string | null {
+    if (!pageInfo?.hasNextPage) return null;
+    const cursor = pageInfo.endCursor;
+    if (typeof cursor !== 'string' || cursor.trim() === '') return null;
+    return `${basePath}/${AFTER_SEGMENT}/${encodeCursorSegment(cursor)}`;
+}

@@ -29,9 +29,10 @@ import {
     getSiteUrl,
 } from '@/lib/seo';
 import styles from './slug.module.css';
-import { isServableShape } from '@/lib/route-shape';
+import { isServableShape, readArchivePath } from '@/lib/route-shape';
 import { readLocalPages, publishedOnly } from '@/lib/local-pages';
 import { toPublicConfig } from '@/lib/public-config';
+import { nextArchivePath, decodeCursorSegment } from '@/lib/archive-pagination';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -116,7 +117,10 @@ async function buildMetadata({ params }: PageProps): Promise<Metadata> {
         return { title: 'Not Found', robots: { index: false, follow: false } };
     }
 
-    const archiveBase = slugSegments.length === 2 ? slugSegments[0] : undefined;
+    // Page two of an archive resolves the same archive: the title, description and
+    // canonical below are built from the term, not from the path, so a paginated
+    // page keeps the archive's own canonical rather than minting a second one.
+    const archiveBase = readArchivePath(slugSegments, config.seo)?.base;
 
     if (config.wordpressUrl && archiveBase && archiveBase === config.seo?.categoryBase) {
         const categories = await getCategories(config.wordpressUrl);
@@ -307,17 +311,30 @@ export default async function SlugPage({ params }: PageProps) {
     }
 
     // CHECK FOR CUSTOM CATEGORY BASE
-    if (config.seo?.categoryBase && slugSegments.length === 2 && slugSegments[0] === config.seo.categoryBase) {
-        const categorySlug = slugSegments[1];
+    const archivePath = readArchivePath(slugSegments, config.seo);
+    const archiveCursor = archivePath?.cursorToken ? decodeCursorSegment(archivePath.cursorToken) : null;
+
+    if (archivePath && config.seo?.categoryBase && archivePath.base === config.seo.categoryBase) {
+        const categorySlug = archivePath.slug;
         const categories = await getCategories(config.wordpressUrl);
         const category = categories.find(c => c.slug === categorySlug);
 
         if (category) {
-            const { posts } = await getPosts(config.wordpressUrl, {
+            const { posts, pageInfo } = await getPosts(config.wordpressUrl, {
                 first: 12,
+                after: archiveCursor ?? undefined,
                 categoryId: category.databaseId,
             });
-            return <CategoryTemplate category={category} posts={posts} config={config} />;
+            const base = `/${archivePath.base}/${categorySlug}`;
+            return (
+                <CategoryTemplate
+                    category={category}
+                    posts={posts}
+                    config={config}
+                    nextPageHref={nextArchivePath(base, pageInfo)}
+                    archiveHref={archiveCursor ? base : null}
+                />
+            );
         }
 
         // Returning a "not found" component here answered HTTP 200, which
@@ -327,17 +344,28 @@ export default async function SlugPage({ params }: PageProps) {
     }
 
     // CHECK FOR CUSTOM TAG BASE
-    if (config.seo?.tagBase && slugSegments.length === 2 && slugSegments[0] === config.seo.tagBase) {
-        const tagSlug = slugSegments[1];
+    if (archivePath && config.seo?.tagBase && archivePath.base === config.seo.tagBase) {
+        const tagSlug = archivePath.slug;
         const tags = await getTags(config.wordpressUrl);
         const tag = tags.find(t => t.slug === tagSlug);
 
         if (tag) {
-            const { posts } = await getPosts(config.wordpressUrl, {
+            const { posts, pageInfo } = await getPosts(config.wordpressUrl, {
                 first: 12,
+                after: archiveCursor ?? undefined,
                 tagSlugIn: [tagSlug],
             });
-            return <CategoryTemplate category={tag} posts={posts} config={config} type="Tag" />;
+            const base = `/${archivePath.base}/${tagSlug}`;
+            return (
+                <CategoryTemplate
+                    category={tag}
+                    posts={posts}
+                    config={config}
+                    type="Tag"
+                    nextPageHref={nextArchivePath(base, pageInfo)}
+                    archiveHref={archiveCursor ? base : null}
+                />
+            );
         }
 
         notFound();

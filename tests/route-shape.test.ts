@@ -12,7 +12,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { describe, test } from 'node:test';
-import { isServableShape } from '../src/lib/route-shape.ts';
+import { isServableShape, readArchivePath } from '../src/lib/route-shape.ts';
 
 const SEO = { categoryBase: 'category', tagBase: 'tag' };
 
@@ -43,4 +43,32 @@ describe('which paths the catch-all serves', () => {
         assert.equal(isServableShape(['a-post'], undefined), true);
         assert.equal(isServableShape(['category', 'architecture'], undefined), false);
     });
+});
+
+test('page two of an archive is servable, but only in that exact shape', () => {
+    const seo = { categoryBase: 'category', tagBase: 'tag' };
+    assert.equal(isServableShape(['category', 'news', 'after', 'dG9rZW4'], seo), true);
+    assert.equal(isServableShape(['tag', 'nextjs', 'after', 'dG9rZW4'], seo), true);
+
+    // The depth limit is the point: a fourth segment is allowed only here, with
+    // this marker, under a configured base. Everything else still 404s, so nobody
+    // can mint indexable URLs by inventing prefixes.
+    assert.equal(isServableShape(['category', 'news', 'page', 'dG9rZW4'], seo), false);
+    assert.equal(isServableShape(['category', 'news', 'after'], seo), false);
+    assert.equal(isServableShape(['blog', 'news', 'after', 'dG9rZW4'], seo), false);
+    assert.equal(isServableShape(['category', 'news', 'after', 'x', 'y'], seo), false);
+    assert.equal(isServableShape(['a', 'b', 'c'], seo), false);
+    assert.equal(isServableShape(['category', 'news', 'after', 'dG9rZW4'], undefined), false);
+    assert.equal(isServableShape(['category', 'news', 'after', 'dG9rZW4'], { categoryBase: 'konu' }), false);
+});
+
+test('an archive path is split into the parts a route needs', () => {
+    const seo = { categoryBase: 'category', tagBase: 'tag' };
+    assert.deepEqual(readArchivePath(['tag', 'nextjs'], seo), { base: 'tag', slug: 'nextjs' });
+    assert.deepEqual(readArchivePath(['tag', 'nextjs', 'after', 'dG9rZW4'], seo), {
+        base: 'tag', slug: 'nextjs', cursorToken: 'dG9rZW4',
+    });
+    assert.equal(readArchivePath(['a-post'], seo), null);
+    assert.equal(readArchivePath(['blog', 'news'], seo), null);
+    assert.equal(readArchivePath(['tag', 'nextjs', 'page', '2'], seo), null);
 });

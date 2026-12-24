@@ -242,37 +242,46 @@ What this does and does not affect:
   because it carries `max-image-preview: large` and `max-snippet: -1`, which are
   worth having on every real page.
 
-## A tag archive stops at twelve posts and there is no way to the rest
+## An archive stops at twelve posts
 
-Category archives under `/category/<slug>` paginate: when the category holds more
-than twelve posts the page ends with an **Older posts** link, and pages after the
-first also offer **Back to the start**. Both are plain links with the cursor in
-the URL (`?after=<cursor>`), so a crawler can follow them -- WPGraphQL paginates
-by cursor rather than by offset, which is why the URL carries a cursor and not a
-page number. Both labels are editable from the manager like the rest of the
-interface strings.
+It does not any more, on either kind of archive -- but the two carry the reader
+onwards in different ways, and the difference is visible in the URL.
 
-Tag archives, and category archives served under a **custom** category base, do
-not. They are rendered by the catch-all route, which carries
-`export const revalidate = 300` -- and in Next.js, reading a search parameter opts
-a route out of static rendering entirely. Measured while implementing this: adding
-`?after=` support there made every page the catch-all serves answer HTTP 500 with
-`DYNAMIC_SERVER_USAGE`, and the only way to keep it would have been to force the
-route dynamic, trading the ISR cache of every post on the site for a link at the
-bottom of an archive. That is the wrong trade, so those archives still show the
-first twelve.
+Category archives at `/category/<slug>` use a query string:
+`/category/news?after=<cursor>`. Tag archives, and categories under a custom base,
+use a path segment: `/tag/nextjs/after/<token>`. Both show an **Older posts** link
+when WordPress reports a next page and a **Back to the start** link on pages after
+the first, both are plain links a crawler can follow, and both labels are editable
+from the manager like the rest of the interface strings. WPGraphQL paginates by
+cursor rather than by offset, which is why neither URL carries a page number: a
+cursor is what the API can actually answer.
 
-The homepage's latest-posts section stops at ten and search at twenty, both by
-design: a homepage shows the latest and a search shows its best matches.
+**Why the two differ.** The catch-all route that serves tags carries
+`export const revalidate = 300`, and in Next.js reading a search parameter opts a
+route out of static rendering entirely. Measured while implementing this: adding
+`?after=` support there made every page the route serves answer HTTP 500 with
+`DYNAMIC_SERVER_USAGE`, and keeping it would have meant forcing the route dynamic
+-- trading the ISR cache of every post on the site for a link at the bottom of an
+archive. A path costs nothing, because the route already renders unknown paths on
+demand and caches each one: after the change the build still reports
+`* /[...slug]` as prerendered static HTML rather than server-rendered on demand.
 
-**What this costs.** Nothing for search engines: the sitemap lists posts directly,
-up to 5,000 of them, so every post stays reachable and indexable whatever the
-archives show. The cost falls on a person browsing a tag with more than twelve
-posts.
+The cursor is re-encoded as base64url for the path form. WordPress cursors are
+base64 and contain `+`, `/` and `=`; a literal `/` would split the segment, and a
+percent-encoded one is rejected or silently normalised by many servers before a
+route ever sees it.
 
-**If you need those archives deeper now,** raise the number the route asks for.
-`first: 12` appears twice in `src/app/[...slug]/page.tsx`; `first: 10` is the
-homepage's latest-posts section in `src/app/page.tsx`. A larger number costs a
-larger WordPress query and a slower page, which is the trade pagination exists to
-avoid, so treat it as a stopgap.
+**The shape stays narrow on purpose.** A fourth path segment is accepted only as
+`/<archive base>/<slug>/after/<token>`. `/tag/nextjs/page/2`, `/tag/nextjs/after`
+on its own, a wrong base and any deeper path all still answer 404, because this
+route once served the same post under any prefix and anyone could mint unlimited
+indexable URLs from it. A mistyped or truncated token shows the first page rather
+than an error.
 
+Paginated pages keep the archive's own canonical rather than minting a second one,
+so a category's page two canonicalises to `/category/news`.
+
+The homepage's latest-posts section still stops at ten and search at twenty, both
+by design: a homepage shows the latest and a search shows its best matches. The
+sitemap lists posts directly, up to 5,000, so every post is reachable and
+indexable whatever the archives show.
