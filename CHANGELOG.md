@@ -1201,6 +1201,12 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Added
 
+- Tests for `scripts/set-github-metadata.sh`, which runs in a maintainer's
+  terminal where a mistake surfaces after the session that wrote it has ended.
+  They check the twenty topics and the description against GitHub's documented
+  limits, since the topics endpoint applies none of them when one is rejected.
+
+
 - A test pins the `next/link` guard that two sections were missing, so the
   build-ending shape cannot come back unnoticed. It reads the source the way the
   neighbouring section guards do, and was checked by removing the guard again:
