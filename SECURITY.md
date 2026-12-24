@@ -406,6 +406,46 @@ an argument for both.
 
 Dismiss the single alert with a pointer here, not the rule.
 
+### The configuration is stripped before it reaches a browser
+
+`site-config.json` holds the manager's password hash and the secret used to sign
+its session tokens. Neither may reach a visitor, and the manager's own path never
+let them: `getConfig()` in `src/lib/actions.ts` has stripped `auth` from the
+moment it was written, and `config-types.ts` documents the field as "never sent
+to the client (stripped by getConfig())".
+
+The public pages never went through it. They read the configuration with
+`getSiteConfig()` and passed it whole to `<Header config={config} />`, and
+`Header` is a client component. Next.js serialises a client component's props
+into the RSC payload that ships inside the HTML, so the scrypt hash of the
+administrator's password was in the source of every page on the site --
+homepage, posts, categories, tags, search and the 404 -- for anyone who pressed
+Ctrl+U. A hash is not a password, but it is an offline guessing target that
+needs no further contact with the site, and `sessionSecret` sitting beside it is
+worse: with that, a manager session cookie can be forged without guessing
+anything.
+
+`toPublicConfig()` in `src/lib/public-config.ts` is now the only way a
+configuration reaches a client component, and `getConfig()` uses it too, so the
+public pages and the manager share one definition of what counts as a secret.
+
+The type is what enforces it. `PublicSiteConfig` declares `auth?: never` rather
+than simply omitting the field, because a full `SiteConfig` is structurally
+assignable to `Omit<SiteConfig, 'auth'>` -- the compiler would have accepted
+`config={config}` and the next client component would have reopened the hole.
+With `auth?: never` it does not compile, which is how every call site was found:
+changing the one prop type listed all ten at once.
+
+What the tests check is not "auth is gone" but that nothing a browser receives is
+*named* like a secret, recursively: `passwordHash`, `sessionSecret`, `secret`,
+`apiKey`, `token`. An API token added later under some new integration block
+fails the suite rather than quietly shipping in every page.
+
+Measured against a running production build with both fields set: before, the
+hash appeared in the HTML of the homepage, a category page and a post; after,
+neither the hash nor the signing secret appears on any page, the 404 included.
+
+
 ### Old secrets left behind by in-app updates
 
 Updating from the dashboard runs `git stash --include-untracked` before it

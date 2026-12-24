@@ -10,6 +10,22 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- **The administrator's password hash was served in the HTML of every public
+  page.** `Header` is a client component and received the whole site
+  configuration, so Next.js serialised `auth.passwordHash` -- and
+  `auth.sessionSecret` where one was set -- into the RSC payload of the homepage,
+  every post, every category and tag, search and the 404. Configurations now
+  reach client components only through `toPublicConfig()`, whose type makes a
+  config that still carries `auth` fail to compile; `getConfig()` in actions.ts
+  uses the same function. Measured before and after on a production build with
+  both fields set.
+- The reading-time label was English on every listing page. `PostCard` has taken
+  a translatable label all along and the related-posts list passes one, but
+  `PostGrid` never accepted it, so every card rendered through a grid showed the
+  English default. Threaded through all six grid call sites, with a new
+  `readStory` key for the overlay card's link.
+
+
 - A homepage served more than one `<h1>`. Every hero type rendered one
   unconditionally, and the hero slider rendered one per slide -- all of them in
   the document at once, since inactive slides are hidden with CSS rather than
