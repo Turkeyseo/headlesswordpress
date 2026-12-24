@@ -52,7 +52,7 @@ function inTempRepo(snippet: string): string {
         execFileSync('git', ['add', '.'], { cwd: dir, stdio: 'pipe' });
         execFileSync('git', ['commit', '-qm', 'initial'], { cwd: dir, stdio: 'pipe' });
 
-        fs.writeFileSync(script, `import { createBackup, restoreFromBackup, preflightCheck } from ${JSON.stringify(UPDATER)};\n${snippet}\n`);
+        fs.writeFileSync(script, `import { createBackup, restoreFromBackup, preflightCheck, listBackups, rollbackUpdate } from ${JSON.stringify(UPDATER)};\n${snippet}\n`);
         return execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', script], {
             cwd: dir,
             stdio: 'pipe',
@@ -173,3 +173,55 @@ test('a config that will not parse is reported before the update starts', () => 
     );
 });
 
+
+test('a stray file in the backup directory is not mistaken for the newest backup', () => {
+    // `.update-backup` sits in the project root, where people look and sometimes
+    // copy things aside. readdirSync returns every entry, and a name beginning
+    // with a letter sorts above an ISO timestamp, so taking the first entry gave
+    // a file. Each lookup inside it then missed, the restore changed nothing, and
+    // it reported success -- an operator restarts onto the version they were
+    // trying to leave, with the real backup sitting right there.
+    const out = inTempRepo(`
+        const fs = await import('node:fs');
+        fs.writeFileSync('site-config.json', JSON.stringify({ siteName: 'Previous' }));
+        createBackup();
+        fs.writeFileSync('.update-backup/notes.txt', 'a copy someone kept');
+        fs.writeFileSync('site-config.json', JSON.stringify({ siteName: 'BadUpdate' }));
+
+        const r = restoreFromBackup();
+        console.log(JSON.stringify({
+            ok: r.success,
+            error: r.error ?? null,
+            siteName: JSON.parse(fs.readFileSync('site-config.json', 'utf-8')).siteName,
+            listed: listBackups().map((b) => b.date),
+        }));
+    `);
+    const r = JSON.parse(out.trim().split('\n').pop()!);
+    assert.equal(r.ok, true, `restore should succeed: ${r.error}`);
+    assert.equal(r.siteName, 'Previous', 'the real backup must be the one restored');
+    assert.deepEqual(
+        r.listed.filter((name: string) => !/^\d{4}-/.test(name)),
+        [],
+        'listBackups must not offer a stray entry as a backup',
+    );
+});
+
+test('a backup holding nothing reports failure instead of a completed rollback', () => {
+    // Every restore loop skips what the backup does not hold, so an empty or
+    // truncated backup directory walked through all of them and returned success.
+    const out = inTempRepo(`
+        const fs = await import('node:fs');
+        fs.writeFileSync('site-config.json', JSON.stringify({ siteName: 'BadUpdate' }));
+        fs.mkdirSync('.update-backup/2026-01-01T00-00-00-000Z', { recursive: true });
+
+        const r = await rollbackUpdate();
+        console.log(JSON.stringify({
+            ok: r.success,
+            message: r.message,
+            siteName: JSON.parse(fs.readFileSync('site-config.json', 'utf-8')).siteName,
+        }));
+    `);
+    const r = JSON.parse(out.trim().split('\n').pop()!);
+    assert.equal(r.ok, false, 'an empty backup must not report a completed rollback');
+    assert.equal(r.siteName, 'BadUpdate', 'nothing should have been restored');
+});

@@ -10,6 +10,14 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Rollback could report that it had completed while restoring nothing. Any entry
+  in `.update-backup` counted as a backup, and a name starting with a letter
+  sorts above an ISO timestamp, so a file left in that directory was taken as the
+  newest backup; every lookup inside it missed and the restore returned success.
+  A backup holding none of the preserved files now fails with a message naming
+  the path, and only timestamped directories are treated as backups.
+
+
 - The self-updater compared pre-release tags as text, so `rc.9` outranked
   `rc.11`. A site on rc.11 could be offered rc.9 as an update, and one on rc.9
   would never be offered rc.11. Pre-release identifiers are now compared the way

@@ -292,6 +292,34 @@ export function preflightCheck(): PreflightResult {
 }
 
 /**
+ * The backup directories, newest first.
+ *
+ * createBackup names each one after an ISO timestamp, which sorts
+ * lexicographically, so sorting the names orders them by age. Entries that are
+ * not such a directory are ignored rather than treated as the newest backup: a
+ * stray file in `.update-backup` sorts above a 2-prefixed timestamp on any
+ * letter, and selecting it made a rollback restore nothing while reporting that
+ * it had completed.
+ */
+const BACKUP_NAME = /^\d{4}-\d{2}-\d{2}T[\d-]+Z$/;
+
+function listBackupNames(): string[] {
+    if (!fs.existsSync(BACKUP_DIR)) return [];
+    return fs
+        .readdirSync(BACKUP_DIR)
+        .filter((name) => {
+            if (!BACKUP_NAME.test(name)) return false;
+            try {
+                return fs.statSync(path.join(BACKUP_DIR, name)).isDirectory();
+            } catch {
+                return false;
+            }
+        })
+        .sort()
+        .reverse();
+}
+
+/**
  * Create backup of critical files
  */
 export function createBackup(): { success: boolean; backupPath?: string; error?: string } {
@@ -352,7 +380,7 @@ export function restoreFromBackup(backupPath?: string): { success: boolean; erro
             if (!fs.existsSync(BACKUP_DIR)) {
                 return { success: false, error: 'No backup directory found' };
             }
-            const backups = fs.readdirSync(BACKUP_DIR).sort().reverse();
+            const backups = listBackupNames();
             if (backups.length === 0) {
                 return { success: false, error: 'No backups available' };
             }
@@ -386,10 +414,12 @@ export function restoreFromBackup(backupPath?: string): { success: boolean; erro
         }
 
         // Restore files
+        let restored = 0;
         for (const file of PRESERVED_FILES) {
             const backedUpFile = path.join(backupPath, file);
             if (fs.existsSync(backedUpFile)) {
                 fs.copyFileSync(backedUpFile, path.join(process.cwd(), file));
+                restored++;
             }
         }
 
@@ -400,7 +430,19 @@ export function restoreFromBackup(backupPath?: string): { success: boolean; erro
                 const targetDir = path.join(process.cwd(), dir);
                 fs.mkdirSync(targetDir, { recursive: true });
                 copyDirSync(backedUpDir, targetDir);
+                restored++;
             }
+        }
+
+        // Every loop above skips what the backup does not hold, so a backup that
+        // holds nothing walks through all of them and reaches here having changed
+        // no file. Reporting success there tells an operator the rollback is done
+        // and lets them restart onto the version they were trying to leave.
+        if (restored === 0) {
+            return {
+                success: false,
+                error: `Backup at ${backupPath} holds none of the files this app restores`,
+            };
         }
 
         return { success: true };
@@ -668,9 +710,7 @@ export function hasBackup(): boolean {
 export function listBackups(): { path: string; date: string; version?: string }[] {
     if (!fs.existsSync(BACKUP_DIR)) return [];
 
-    return fs.readdirSync(BACKUP_DIR)
-        .sort()
-        .reverse()
+    return listBackupNames()
         .map(name => {
             const backupPath = path.join(BACKUP_DIR, name);
             const versionInfoPath = path.join(backupPath, 'version-info.json');
