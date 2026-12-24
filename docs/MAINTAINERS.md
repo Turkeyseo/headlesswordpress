@@ -36,6 +36,10 @@ There are three ways to apply them, in order of convenience:
    from where it was written; a dead link in the "About" panel is worse for a
    visitor than an empty field. Only you know the live URL.
 
+   As of this writing the repository already has a homepage set, so a plain run
+   is the one you want: the script leaves the field alone unless `HOMEPAGE_URL`
+   is given, and passing a value here would overwrite a working link.
+
 3. By hand: repository home → the gear icon beside **About** → fill in
    Description and Topics, using the values below.
 
