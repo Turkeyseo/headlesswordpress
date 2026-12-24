@@ -190,7 +190,39 @@ self-removing upgrade path that cannot be deleted without locking out existing
 installs, and the request in wordpress.ts runs behind getSafeWordPressBaseUrl on
 every path.
 
-### About the open CodeQL alert
+### About the open CodeQL alerts
+
+The pull request carries seventeen code-scanning comments. Thirteen are anchored
+to code that has since been replaced -- most of them to a `<[^>]*>` tag-stripping
+regex in `src/lib/utils.ts`, which is now the character scanner `textFromMarkup`,
+written precisely because no regex variant of that filter is correct. They stay
+visible because a code-scanning comment closes when its alert closes, not when
+the line changes, and these are the history of a long branch rather than open
+findings.
+
+Four describe code that is still here. Each was checked against the current
+source, and in two cases against a running build, before being called benign.
+None is a reason to hold the branch, and each needs a maintainer's dismissal
+rather than a code change:
+
+- **`js/insufficient-password-hash` in `src/lib/auth-crypto.ts`** -- the flagged
+  `createHash('sha256')` is not how passwords are stored. `hashPassword` uses
+  `scryptSync` and is the only path that writes a hash. The SHA-256 digest exists
+  so a password stored by an older version can still be verified, and
+  `verifyPassword` returns `needsUpgrade` when it matches, which
+  `actions.ts:290` acts on by re-hashing with scrypt and persisting. A legacy
+  hash is therefore replaced at the owner's next sign-in. Removing the branch
+  would lock those installs out rather than make them safer.
+
+- **`js/remote-property-injection` in `src/lib/config.ts`, twice** -- `deepMerge`
+  writes `result[key]` from parsed JSON, but refuses `__proto__`, `constructor`
+  and `prototype` first, through `FORBIDDEN_KEYS`. Measured, not assumed: a
+  `site-config.json` carrying both `"__proto__": {"zehirli": "EVET"}` and a
+  nested `constructor.prototype` payload leaves `Object.prototype` untouched and
+  the rest of the config readable. CodeQL does not model a `Set.has` check as a
+  sanitiser.
+
+- **`js/request-forgery` in `src/lib/wordpress.ts`** -- described in full below.
 
 CodeQL reports `js/request-forgery` on the REST helper in `src/lib/wordpress.ts`,
 where a configured site URL reaches `fetch`. The flow is real and the report is
