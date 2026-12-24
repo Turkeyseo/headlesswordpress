@@ -2,6 +2,7 @@
 // This file should only be imported in server components or API routes
 
 import fs from 'fs';
+import { writeFileAtomicSync } from './atomic-write.ts';
 import path from 'path';
 
 // Re-export types from config-types (safe for both client and server)
@@ -113,6 +114,21 @@ function deepMerge<T>(base: T, override: unknown): T {
   return result as T;
 }
 
+/**
+ * Set when site-config.json exists but could not be parsed -- a half-written or
+ * damaged file, as distinct from no file at all. Read it with
+ * {@link isConfigUnreadable}; the install flow uses it to refuse rather than
+ * offer a fresh setup over an existing site.
+ */
+let configUnreadable = false;
+
+/** Whether the saved config exists but is unreadable. See {@link configUnreadable}. */
+export function isConfigUnreadable(): boolean {
+  // getSiteConfig sets the flag, so make sure a read has happened.
+  getSiteConfig();
+  return configUnreadable;
+}
+
 export const getSiteConfig = (): SiteConfig => {
   // Start from a structural clone: the previous implementation assigned
   // DEFAULT_CONFIG by reference and then mutated it, so the first request that
@@ -128,8 +144,22 @@ export const getSiteConfig = (): SiteConfig => {
         throw new Error('site-config.json must contain a JSON object');
       }
       config = deepMerge(config, parsed);
+      // A later read that succeeds clears a failure the operator has since fixed.
+      configUnreadable = false;
     } catch (error) {
       console.error('Failed to parse site-config.json:', error);
+      // A file that exists but cannot be read is NOT a fresh install.
+      //
+      // Treating it as one was a takeover route: the defaults carry
+      // `installed: false`, so /install served "Set up your site" and anyone who
+      // reached the site during that window could complete the wizard and write
+      // their own administrator credentials over the real config. Measured by
+      // truncating site-config.json: every page answered 200 with the
+      // not-installed screen and /install offered the setup form.
+      //
+      // The flag below lets the installer refuse, while the rest of the app
+      // keeps serving the not-configured screen rather than crashing.
+      configUnreadable = true;
     }
   }
 
@@ -186,7 +216,8 @@ export const updateSiteConfig = (newConfig: Partial<SiteConfig>): SiteConfig => 
   const updatedConfig = mergeUpdate(currentConfig, newConfig);
 
   try {
-    fs.writeFileSync(CONFIG_PATH, JSON.stringify(updatedConfig, null, 2));
+    // Atomic: a half-written config is a site that offers its installer again.
+    writeFileAtomicSync(CONFIG_PATH, JSON.stringify(updatedConfig, null, 2));
   } catch (error) {
     console.error("Failed to write site-config.json:", error);
     throw new Error("Failed to save configuration");

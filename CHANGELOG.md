@@ -10,6 +10,21 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- **A damaged `site-config.json` opened the installer.** A parse failure was
+  logged and then ignored, leaving the defaults -- which carry
+  `installed: false` -- so a half-written config looked like a site that had
+  never been installed. Measured by truncating the file: every page answered 200
+  with the not-configured screen and `/install` offered *Set up your site*, which
+  would have written a new administrator account over the live configuration.
+  The re-install guard read the same false `installed` flag and so never fired.
+  A parse failure is now recorded and distinguished from an absent file: the
+  install action refuses, the install page explains instead of offering the
+  wizard, and a later successful read clears the state without a restart.
+- Config and local-page writes are now atomic (temp file, fsync, rename), so an
+  interrupted save cannot leave the truncated file that made the above
+  reachable. `fs.writeFileSync` truncates before it fills.
+
+
 - Renaming the category base produced a second URL for every archive instead of
   moving it. `/category/[slug]` is a dedicated route and ignored
   `seo.categoryBase`, so with the base set to `konu` both `/konu/architecture`

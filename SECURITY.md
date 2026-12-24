@@ -200,6 +200,39 @@ vulnerability fix, so it is noted here rather than made.
 CI fails the build on `high` and above, so this low one does not block, and it
 is visible in every `npm install`.
 
+## A damaged config is not a fresh install
+
+The whole site lives in one file, `site-config.json`: the WordPress endpoint, the
+administrator's password hash, the session signing secret. Two things about that
+file turned out to be wrong together.
+
+`getSiteConfig` caught a parse failure, logged it, and carried on with the
+defaults -- which carry `installed: false`. So a file that exists but cannot be
+read looked exactly like a site that has never been installed. Measured by
+truncating the file to 120 bytes: every page answered 200 with the
+not-configured screen, and `/install` offered **Set up your site**. Completing
+that wizard would have written a new administrator account over a live site's
+configuration. The re-install guard in `completeInstallation` did not help: it
+reads `existing.installed`, which was false for exactly the same reason.
+
+And `fs.writeFileSync` truncates the target before filling it, so getting into
+that state needed nothing more than a save interrupted by a crash, a container
+reclaimed mid-write, or a disk whose allowance had run out.
+
+Both halves are fixed:
+
+- A parse failure is recorded (`isConfigUnreadable`). `completeInstallation`
+  refuses outright in that state -- there is nothing to authenticate against --
+  and `/install` says so rather than showing the wizard. A later successful read
+  clears it, so restoring the file restores the wizard without a restart.
+- `site-config.json` and `src/data/local-pages.json` are written to a temporary
+  file in the same directory, flushed, and renamed over the target. On POSIX a
+  reader sees either the old file or the new one, never half of either.
+
+If you do see **Configuration unreadable**, restore the file from `backups/`
+rather than deleting it: it is the only copy of the session secret, and removing
+it signs every manager session out and opens the installer legitimately.
+
 ## A comment is not the editor's content
 
 WordPress content arrives as HTML and is rendered as HTML, which is the point of

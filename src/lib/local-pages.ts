@@ -1,4 +1,5 @@
 import fs from 'fs/promises';
+import { writeFileAtomic } from './atomic-write.ts';
 import path from 'path';
 import type { LocalPage } from './config-types.ts';
 
@@ -25,7 +26,8 @@ export async function readLocalPages(): Promise<LocalPage[]> {
 
 /** Overwrite the stored pages. Callers are responsible for authorising first. */
 export async function writeLocalPages(pages: LocalPage[]): Promise<void> {
-    await fs.writeFile(PAGES_FILE, JSON.stringify(pages, null, 2));
+    // Atomic, for the same reason the config is: a truncated file loses the pages.
+    await writeFileAtomic(PAGES_FILE, JSON.stringify(pages, null, 2));
 }
 
 /**

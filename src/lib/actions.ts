@@ -1,6 +1,6 @@
 'use server';
 
-import { updateSiteConfig, getSiteConfig, SiteConfig, MenuItem, HomepageSection } from './config.ts';
+import { updateSiteConfig, getSiteConfig, isConfigUnreadable, SiteConfig, MenuItem, HomepageSection } from './config.ts';
 import { testConnection, checkForElementor, getSiteCounts, getCategories, getSafeWordPressBaseUrl, WPCategory, createComment, submitContactForm7, WPComment, CF7InvalidField,
     describeWordPressError,
 } from './wordpress.ts';
@@ -143,6 +143,27 @@ export async function completeInstallation(data: {
     homepageSections?: HomepageSection[];
 }): Promise<{ success: boolean; message: string }> {
     try {
+        // A config that exists but cannot be parsed is refused outright.
+        //
+        // The guard below reads `existing.installed`, which comes from the
+        // defaults when the file failed to parse -- so a half-written or damaged
+        // site-config.json skipped the guard entirely and let anyone who reached
+        // /install write their own administrator credentials over a live site.
+        // Measured by truncating the file: /install served "Set up your site".
+        //
+        // There is nothing to authenticate against in that state, so the only
+        // safe answer is to stop and tell the operator to restore or remove the
+        // file.
+        if (isConfigUnreadable()) {
+            return {
+                success: false,
+                message:
+                    'site-config.json exists but could not be read. Restore it from a backup, ' +
+                    'or remove it deliberately, before installing. Installing now would ' +
+                    'overwrite a configuration that may still hold your admin account.',
+            };
+        }
+
         // Re-install guard: once a site is installed and protected by an admin
         // account, only an authenticated manager may re-run installation.
         const existing = getSiteConfig();
