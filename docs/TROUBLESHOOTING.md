@@ -109,6 +109,27 @@ rotate them.
 To avoid the whole situation, commit your customisations to your own branch
 before updating.
 
+## My sitemap.xml returns 500
+
+This is deliberate, and only happens when every WordPress query fails -- the CMS
+is unreachable, not merely empty.
+
+Serving a successful sitemap in that state is worse than failing. The entries
+that can be built without WordPress are the homepage and any locally authored
+pages, so a site with hundreds of URLs would announce one or two, and Google
+takes a 200 at face value: the URLs that disappeared leave its crawl queue. An
+error makes it retry later and keep the last sitemap it read.
+
+Before erroring, the route serves the last sitemap it built for this origin if
+it has one, even an expired one -- stale timestamps on real URLs beat both a
+false sitemap and an error. The 500 is what is left when a freshly started
+process has nothing cached and WordPress is down.
+
+So: if you see it, the fix is on the WordPress side. Check that
+`NEXT_PUBLIC_SITE_URL`'s host can reach `wordpressUrl`, and look at the server
+log for `Sitemap: WordPress unreachable`. `/rss.xml` answers 503 in the same
+situation, and has always done so.
+
 ## My canonical tags say localhost even though `NEXT_PUBLIC_SITE_URL` is set
 
 Check whether it was set when the app was **built**, not only when it was

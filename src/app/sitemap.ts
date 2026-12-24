@@ -115,6 +115,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             getTags(config.wordpressUrl),
         ]);
 
+    // Every content type failed, so WordPress is unreachable rather than empty.
+    //
+    // Serving 200 here is worse than failing. The entries built so far are the
+    // homepage and any locally authored pages, so a site with six URLs announces
+    // one -- and Google takes a successful sitemap at face value, dropping the
+    // URLs that vanished from its crawl queue. A fetch error makes it retry and
+    // keep the last sitemap it read instead. Measured against a WordPress that
+    // accepts connections and never answers: 200, one URL, after a 15s timeout.
+    const allFailed = [postsResult, pagesResult, categoriesResult, tagsResult]
+        .every((result) => result.status === 'rejected');
+    if (allFailed) {
+        // A stale sitemap for this origin is still a true one, so prefer it to an
+        // error: the crawler gets the real URLs, just with older timestamps.
+        if (cached && cached.origin === baseUrl) {
+            console.error('Sitemap: WordPress unreachable, serving the last known sitemap');
+            return cached.entries;
+        }
+        console.error('Sitemap: WordPress unreachable and nothing cached, answering with an error');
+        throw new Error(
+            'Sitemap unavailable: every WordPress query failed. Responding with an error so ' +
+            'crawlers retry and keep the previous sitemap, rather than being told this site ' +
+            'has only its homepage.',
+        );
+    }
+
     if (postsResult.status === 'fulfilled') {
         for (const post of postsResult.value) {
             entries.push({

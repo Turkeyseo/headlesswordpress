@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- An unreachable WordPress made `sitemap.xml` tell Google the site had shrunk to
+  its homepage. Every content type is fetched with `Promise.allSettled`, so a
+  total outage was logged four times and then served as HTTP 200 with a single
+  URL -- and a successful sitemap is taken at face value, so the missing URLs
+  leave the crawl queue. Measured against a WordPress that accepts connections
+  and never answers: 200, one URL, after the 15s timeout. The route now serves
+  the last sitemap it built for the origin if it has one (stale timestamps on
+  real URLs beat both), and otherwise fails, so crawlers retry and keep the
+  previous copy. `/rss.xml` already answered 503 in this situation.
+
+
 - **Stored XSS through comments.** Comment content, which is written by
   visitors, was injected with `dangerouslySetInnerHTML`. It arrives in the
   server-rendered document rather than through client-side innerHTML, so a
