@@ -11,13 +11,15 @@ import styles from './PostCard.module.css';
 interface PostCardProps {
     /** Label after the minute count. Server callers pass getUiStrings(config).readingTime. */
     readingTimeLabel?: string;
+    /** Overlay cards' call to action. Server callers pass getUiStrings(config).readStory. */
+    readStoryLabel?: string;
     post: WPPost;
     layout?: string;
     featured?: boolean;
     locale?: string;
 }
 
-export default function PostCard({ post, layout = 'grid', featured = false, locale = 'en', readingTimeLabel = UI_STRING_DEFAULTS.readingTime }: PostCardProps) {
+export default function PostCard({ post, layout = 'grid', featured = false, locale = 'en', readingTimeLabel = UI_STRING_DEFAULTS.readingTime, readStoryLabel = UI_STRING_DEFAULTS.readStory }: PostCardProps) {
     const readingTime = calculateReadingTime(post.content || post.excerpt);
     const category = post.categories?.nodes?.[0];
 
@@ -77,7 +79,7 @@ export default function PostCard({ post, layout = 'grid', featured = false, loca
                     {/* Read Story link for featured magazine */}
                     {isOverlay && featured && (
                         <span className={styles.readStory}>
-                            Read Story <ArrowRight size={16} />
+                            {readStoryLabel} <ArrowRight size={16} />
                         </span>
                     )}
 

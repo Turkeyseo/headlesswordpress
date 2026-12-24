@@ -11,6 +11,14 @@ interface PostGridProps {
     hasMore?: boolean;
     onLoadMore?: () => void;
     loadMoreText?: string;
+    /**
+     * Passed straight through to each PostCard. PostCard has taken a translatable
+     * reading-time label all along, but this grid never accepted one, so every
+     * card on every listing page showed the English default while the same label
+     * in a post's related-posts list was translated.
+     */
+    readingTimeLabel?: string;
+    readStoryLabel?: string;
 }
 
 export default function PostGrid({
@@ -20,6 +28,8 @@ export default function PostGrid({
     hasMore = false,
     onLoadMore,
     loadMoreText = 'Load More',
+    readingTimeLabel,
+    readStoryLabel,
 }: PostGridProps) {
     // Map layout prop to CSS class
     const getGridClass = () => {
@@ -76,6 +86,8 @@ export default function PostGrid({
                             post={post}
                             layout={itemLayout}
                             featured={isFeatured}
+                            readingTimeLabel={readingTimeLabel}
+                            readStoryLabel={readStoryLabel}
                         />
                     );
                 })}

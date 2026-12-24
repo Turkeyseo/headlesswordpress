@@ -39,6 +39,7 @@ export const UI_STRING_DEFAULTS = {
     commentFormTitle: 'Leave a Comment',
     commentsEmpty: 'No comments yet. Be the first to share your thoughts!',
     topCategories: 'Top Categories',
+    readStory: 'Read Story',
     closeImage: 'Close image',
     openMenu: 'Menu',
 } as const;
@@ -73,6 +74,7 @@ export const UI_STRING_LABELS: Record<keyof typeof UI_STRING_DEFAULTS, string> =
     commentFormTitle: 'Comment Form: Heading',
     commentsEmpty: 'Empty: No Comments Yet',
     topCategories: 'Footer: Top Categories Heading',
+    readStory: 'Card: Read Story Link',
     closeImage: 'Image Viewer: Close',
     openMenu: 'Mobile Menu',
 };

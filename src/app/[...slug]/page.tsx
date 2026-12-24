@@ -31,6 +31,7 @@ import {
 import styles from './slug.module.css';
 import { isServableShape } from '@/lib/route-shape';
 import { readLocalPages, publishedOnly } from '@/lib/local-pages';
+import { toPublicConfig } from '@/lib/public-config';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -277,7 +278,7 @@ export default async function SlugPage({ params }: PageProps) {
     if (!config.wordpressUrl) {
         return (
             <div className={styles.postPage}>
-                <Header config={config} />
+                <Header config={toPublicConfig(config)} />
                 <main className={styles.article}>
                     <div className={styles.notFound}>
                         <div className={styles.notFoundIcon}>
@@ -344,7 +345,7 @@ export default async function SlugPage({ params }: PageProps) {
     if (localPage) {
         return (
             <div className={styles.postPage}>
-                <Header config={config} />
+                <Header config={toPublicConfig(config)} />
                 <main className={styles.article} style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem' }}>
                     <header className={styles.postHeader} style={{ textAlign: 'center', marginBottom: '3rem' }}>
                         <h1 className={styles.postTitle} style={{ fontSize: '3rem', fontWeight: 800 }}>{localPage.title}</h1>
@@ -441,7 +442,7 @@ export default async function SlugPage({ params }: PageProps) {
     return (
         <div className={styles.postPage}>
             <JsonLd schema={[pageSchema, buildBreadcrumbSchema(breadcrumbs)]} />
-            <Header config={config} />
+            <Header config={toPublicConfig(config)} />
 
             {/* Hero Section */}
             {heroImage && (

@@ -29,10 +29,18 @@ const dashboard = withoutComments(
 );
 
 test('getConfig keeps auth out of what the client receives', () => {
-    // The password hash and the session signing secret live under `auth`.
-    // Whatever else changes, this destructuring has to stay.
-    assert.match(actions, /const \{ auth, \.\.\.safeConfig \} = config;/);
-    assert.match(actions, /return safeConfig;/);
+    // The password hash and the session signing secret live under `auth`, and
+    // getConfig must not return them. It used to strip them with its own inline
+    // destructuring, which this test pinned by its exact text; it now calls the
+    // shared toPublicConfig, so that the public pages and the manager agree on
+    // what counts as a secret instead of each deciding separately. What the
+    // stripping actually does is tested for real in tests/public-config.test.ts.
+    const fn = actions.slice(actions.indexOf('export async function getConfig'));
+    const body = fn.slice(0, fn.indexOf('\n}\n'));
+    assert.match(body, /toPublicConfig\(getSiteConfig\(\)\)/);
+    // Whichever way it is written, nothing from auth may be named in here.
+    assert.doesNotMatch(body, /passwordHash/);
+    assert.doesNotMatch(body, /sessionSecret/);
 });
 
 test('the credentials form does not read the username out of getConfig', () => {

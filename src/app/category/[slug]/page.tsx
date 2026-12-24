@@ -16,6 +16,7 @@ import {
     pageTitle,
 } from '@/lib/seo';
 import styles from './category.module.css';
+import { toPublicConfig } from '@/lib/public-config';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -78,7 +79,7 @@ export default async function CategoryPage({ params }: PageProps) {
     if (!config.wordpressUrl) {
         return (
             <div className={styles.categoryPage}>
-                <Header config={config} />
+                <Header config={toPublicConfig(config)} />
                 <main className={styles.pageContent}>
                     <div className={styles.notFound}>
                         <h1 className={styles.notFoundTitle}>Not Configured</h1>
@@ -118,7 +119,7 @@ export default async function CategoryPage({ params }: PageProps) {
                     ]),
                 ]}
             />
-            <Header config={config} />
+            <Header config={toPublicConfig(config)} />
 
             <main className={styles.pageContent}>
                 <header className={styles.categoryHeader}>
@@ -139,7 +140,7 @@ export default async function CategoryPage({ params }: PageProps) {
                 </header>
 
                 {posts.length > 0 ? (
-                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} />
+                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
                 ) : (
                     <div className={styles.notFound}>
                         {/* `strings` is already in scope and used for the load-more

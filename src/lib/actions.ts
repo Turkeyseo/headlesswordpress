@@ -8,6 +8,7 @@ import { assertSafeWordPressUrlWithDns } from './url-guard.ts';
 import { validateCommentInput } from './comment-input.ts';
 import { findUnsafeMenuUrls } from './menu-url.ts';
 import { checkFormDataLimits } from './form-limits.ts';
+import { toPublicConfig } from './public-config.ts';
 import { revalidatePath } from 'next/cache';
 import {
     hashPassword,
@@ -380,10 +381,9 @@ export async function updateSettings(data: Partial<SiteConfig>): Promise<{
 
 // Get current config (client-safe)
 export async function getConfig(): Promise<SiteConfig> {
-    const config = getSiteConfig();
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { auth, ...safeConfig } = config;
-    return safeConfig;
+    // Same stripping as the public pages, from the same place, so "what counts as
+    // a secret" has one definition rather than one per call site.
+    return toPublicConfig(getSiteConfig());
 }
 
 /**

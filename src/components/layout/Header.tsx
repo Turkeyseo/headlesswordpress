@@ -5,14 +5,20 @@ import Link from 'next/link';
 import SafeImage from '@/components/ui/SafeImage';
 import { getUiStrings } from '@/lib/ui-strings';
 import { Search, Menu, X, Loader2, Circle, Twitter, Facebook, Instagram, Youtube, Linkedin, ChevronDown } from 'lucide-react';
-import { SiteConfig, MenuItem } from '@/lib/config';
+import { MenuItem } from '@/lib/config';
+import type { PublicSiteConfig } from '@/lib/public-config';
 import { debounce, stripHtml, truncate } from '@/lib/utils';
 import styles from './Header.module.css';
 
 import AdUnit from '@/components/AdUnit';
 
 interface HeaderProps {
-    config: SiteConfig;
+    /**
+     * The configuration minus its secrets. This is a client component, so
+     * whatever arrives here is serialised into the HTML of every page; see
+     * `toPublicConfig`.
+     */
+    config: PublicSiteConfig;
 }
 
 interface SearchResult {

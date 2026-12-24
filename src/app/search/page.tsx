@@ -8,6 +8,7 @@ import { getUiStrings } from '@/lib/ui-strings';
 import Footer from '@/components/layout/Footer';
 import PostGrid from '@/components/ui/PostGrid';
 import styles from './search.module.css';
+import { toPublicConfig } from '@/lib/public-config';
 
 interface PageProps {
     searchParams: Promise<{ q?: string }>;
@@ -43,7 +44,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
 
     return (
         <div className={styles.searchPage}>
-            <Header config={config} />
+            <Header config={toPublicConfig(config)} />
 
             <main className={styles.pageContent}>
                 <header className={styles.header}>
@@ -85,7 +86,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
                 )}
 
                 {!failed && query && posts.length > 0 && (
-                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} />
+                    <PostGrid posts={posts} layout="grid" loadMoreText={strings.loadMore} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
                 )}
 
                 {!failed && query && posts.length === 0 && (

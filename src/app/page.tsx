@@ -11,6 +11,7 @@ import PostGrid from '@/components/ui/PostGrid';
 import AdUnit from '@/components/AdUnit';
 import styles from './page.module.css';
 import { asArray } from '@/lib/config-types';
+import { toPublicConfig } from '@/lib/public-config';
 
 // `force-dynamic` used to sit here alongside `revalidate`, and the two
 // contradict each other: force-dynamic wins, so the 60 was dead and the
@@ -153,7 +154,7 @@ export default async function HomePage() {
 
     return (
       <div className={styles.homePage}>
-        <Header config={config} />
+        <Header config={toPublicConfig(config)} />
         <main className={styles.main}>
           {sections.map((section, index) => (
             <div key={section.id}>
@@ -193,7 +194,7 @@ export default async function HomePage() {
 
   return (
     <div className={styles.homePage}>
-      <Header config={config} />
+      <Header config={toPublicConfig(config)} />
       <main className={styles.main}>
         {/* Default Hero */}
         <section className={styles.defaultHero}>
@@ -213,7 +214,7 @@ export default async function HomePage() {
         <section className={styles.postsSection}>
           <div className={styles.container}>
             <h2 className={styles.sectionTitle}>{strings.latestPosts}</h2>
-            <PostGrid posts={posts} layout={config.homeTemplate} loadMoreText={strings.loadMore} />
+            <PostGrid posts={posts} layout={config.homeTemplate} loadMoreText={strings.loadMore} readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
           </div>
         </section>
       </main>

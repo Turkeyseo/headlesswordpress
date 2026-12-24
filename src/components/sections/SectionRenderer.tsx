@@ -55,7 +55,7 @@ interface SectionRendererProps {
     posts?: WPPost[];
     categories?: WPCategory[];
     /** Interface strings, so an empty category reads in the site's language. */
-    strings?: Pick<UiStrings, 'noPostsInCategory'>;
+    strings?: Pick<UiStrings, 'noPostsInCategory' | 'readingTime' | 'readStory'>;
     /**
      * Whether this section owns the page's single `<h1>`.
      *
@@ -81,7 +81,7 @@ export default function SectionRenderer({ section, posts = [], categories = [], 
         case 'posts-cards':
         case 'posts-minimal':
         case 'posts-overlay':
-            return <PostsRenderer section={section} posts={posts} />;
+            return <PostsRenderer section={section} posts={posts} strings={strings} />;
         case 'image-text':
             return <ImageTextRenderer section={section} />;
         case 'html-block':
@@ -143,7 +143,7 @@ function HeroRenderer({ section, ownsPageHeading = false }: { section: HeroSecti
 }
 
 // Posts Section
-function PostsRenderer({ section, posts }: { section: PostsSection; posts: WPPost[] }) {
+function PostsRenderer({ section, posts, strings }: { section: PostsSection; posts: WPPost[]; strings?: Pick<UiStrings, 'readingTime' | 'readStory'> }) {
     const getLayout = () => {
         switch (section.type) {
             case 'posts-list': return 'list';
@@ -171,7 +171,7 @@ function PostsRenderer({ section, posts }: { section: PostsSection; posts: WPPos
                         )}
                     </div>
                 )}
-                <PostGrid posts={posts.slice(0, section.postCount)} layout={layout} />
+                <PostGrid posts={posts.slice(0, section.postCount)} layout={layout} readingTimeLabel={strings?.readingTime ?? UI_STRING_DEFAULTS.readingTime} readStoryLabel={strings?.readStory ?? UI_STRING_DEFAULTS.readStory} />
             </div>
         </section>
     );
@@ -319,7 +319,7 @@ function TestimonialsRenderer({ section }: { section: TestimonialsSection }) {
 }
 
 // Category Tabs Section
-function CategoryTabsRenderer({ section, posts, categories, strings }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[]; strings?: Pick<UiStrings, 'noPostsInCategory'> }) {
+function CategoryTabsRenderer({ section, posts, categories, strings }: { section: CategoryTabsSection; posts: WPPost[]; categories: WPCategory[]; strings?: Pick<UiStrings, 'noPostsInCategory' | 'readingTime' | 'readStory'> }) {
     const [activeTab, setActiveTab] = useState<number>(asArray(section.categories)[0] || 0);
 
     const activePosts = posts.filter(post =>
@@ -357,7 +357,7 @@ function CategoryTabsRenderer({ section, posts, categories, strings }: { section
 
                 <div className={styles.tabContent}>
                     {activePosts.length > 0 ? (
-                        <PostGrid posts={activePosts.slice(0, section.postCount)} layout={section.layout} />
+                        <PostGrid posts={activePosts.slice(0, section.postCount)} layout={section.layout} readingTimeLabel={strings?.readingTime ?? UI_STRING_DEFAULTS.readingTime} readStoryLabel={strings?.readStory ?? UI_STRING_DEFAULTS.readStory} />
                     ) : (
                         <div className={styles.emptyTab}>
                             <p>{strings?.noPostsInCategory ?? UI_STRING_DEFAULTS.noPostsInCategory}</p>

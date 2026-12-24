@@ -8,6 +8,7 @@ import Footer from '@/components/layout/Footer';
 import JsonLd from '@/components/JsonLd';
 import { buildBreadcrumbSchema, clampDescription, pageTitle } from '@/lib/seo';
 import styles from './[slug]/category.module.css';
+import { toPublicConfig } from '@/lib/public-config';
 
 /**
  * The category index.
@@ -77,7 +78,7 @@ export default async function CategoryIndexPage() {
                     ]),
                 ]}
             />
-            <Header config={config} />
+            <Header config={toPublicConfig(config)} />
 
             <main className={styles.pageContent}>
                 <header className={styles.categoryHeader}>

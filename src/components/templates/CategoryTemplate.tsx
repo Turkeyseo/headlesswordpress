@@ -6,6 +6,7 @@ import Footer from '@/components/layout/Footer';
 import PostGrid from '@/components/ui/PostGrid';
 import styles from '@/app/category/[slug]/category.module.css'; // Importing via absolute path alias might be safer if supported, or relative. Or move CSS.
 import { getUiStrings } from '@/lib/ui-strings';
+import { toPublicConfig } from '@/lib/public-config';
 
 interface CategoryTemplateProps {
     category: WPCategory | WPTag; // Accept WPTag as well (they share similar structure)
@@ -23,7 +24,7 @@ export default function CategoryTemplate({ category, posts, config, type = 'Cate
 
     return (
         <div className={styles.categoryPage}>
-            <Header config={config} />
+            <Header config={toPublicConfig(config)} />
 
             <main className={styles.pageContent}>
                 <header className={styles.categoryHeader}>
@@ -44,7 +45,7 @@ export default function CategoryTemplate({ category, posts, config, type = 'Cate
                 </header>
 
                 {posts.length > 0 ? (
-                    <PostGrid posts={posts} layout="grid" />
+                    <PostGrid posts={posts} layout="grid" readingTimeLabel={strings.readingTime} readStoryLabel={strings.readStory} />
                 ) : (
                     <div className={styles.notFound}>
                         <h2 className={styles.notFoundTitle}>{strings.noPostsFound}</h2>
