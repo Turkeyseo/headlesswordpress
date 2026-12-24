@@ -291,7 +291,7 @@ export default async function SlugPage({ params }: PageProps) {
         return (
             <div className={styles.postPage}>
                 <Header config={toPublicConfig(config)} />
-                <main className={styles.article}>
+                <main id="main-content" className={styles.article}>
                     <div className={styles.notFound}>
                         <div className={styles.notFoundIcon}>
                             <FileQuestion size={40} />
@@ -382,7 +382,7 @@ export default async function SlugPage({ params }: PageProps) {
         return (
             <div className={styles.postPage}>
                 <Header config={toPublicConfig(config)} />
-                <main className={styles.article} style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem' }}>
+                <main id="main-content" className={styles.article} style={{ maxWidth: '1200px', margin: '0 auto', padding: '2rem' }}>
                     <header className={styles.postHeader} style={{ textAlign: 'center', marginBottom: '3rem' }}>
                         <h1 className={styles.postTitle} style={{ fontSize: '3rem', fontWeight: 800 }}>{localPage.title}</h1>
                     </header>
@@ -531,9 +531,9 @@ export default async function SlugPage({ params }: PageProps) {
                 </div>
             )}
 
-            {/* <main> gives assistive technology a landmark to jump to; without
+            {/* <main id="main-content"> gives assistive technology a landmark to jump to; without
                 it the post page had none, which an accessibility audit flags. */}
-            <main>
+            <main id="main-content">
             <article className={styles.article}>
                 {/* Fallback Post Header */}
                 {!heroImage && (

@@ -46,7 +46,7 @@ export default async function CategoryIndexPage() {
     if (!config.wordpressUrl) {
         return (
             <div className={styles.categoryPage}>
-                <main className={styles.pageContent}>
+                <main id="main-content" className={styles.pageContent}>
                     <div className={styles.notFound}>
                         <h1 className={styles.notFoundTitle}>Not Configured</h1>
                         <p className={styles.notFoundDesc}>Please complete the installation first.</p>
@@ -80,7 +80,7 @@ export default async function CategoryIndexPage() {
             />
             <Header config={toPublicConfig(config)} />
 
-            <main className={styles.pageContent}>
+            <main id="main-content" className={styles.pageContent}>
                 <header className={styles.categoryHeader}>
                     <span className={styles.categoryBadge}>Browse</span>
                     <h1 className={styles.categoryTitle}>Categories</h1>

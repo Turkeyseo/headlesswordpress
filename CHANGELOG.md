@@ -10,6 +10,22 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The comment form's three fields had no labels, only placeholders. A placeholder
+  disappears as soon as someone types, a screen reader may never announce it, and
+  voice control cannot target a field that has no name. Each field now has a
+  visually hidden `<label>` tied to it, so the form looks unchanged and the fields
+  have accessible names. Measured on a built site: three unlabelled fields before,
+  none after.
+- Every public page now starts with a "Skip to content" link, the first thing a
+  Tab reaches, visible once focused and pointing at the page's `<main>`. Without
+  it a keyboard user tabbed the whole navigation on every page before reaching the
+  content (WCAG 2.4.1). It lives in `Header` rather than the layout, because the
+  layout also wraps the manager, where the target does not exist.
+- The comment form's submit button, its submitting state and its success and
+  error messages were English whatever the site's language, as was the new skip
+  link. All six now read from `uiStrings`.
+
+
 - Comment replies are shown under the comment they answer. The query has always
   asked WordPress for `parentId` -- it is in the fragment, the type and the payload
   of every post page -- but nothing read it, so comments rendered as one flat list

@@ -471,3 +471,23 @@
 .topBarLink:hover {
     opacity: 1;
 }
+
+/* Off-screen until focused, then visible at the top-left. A keyboard user would
+   otherwise tab the whole navigation on every page before reaching the content. */
+.skipLink {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 1000;
+    padding: 0.75rem 1.25rem;
+    background: var(--background, #fff);
+    color: var(--foreground, #111);
+    border: 2px solid var(--primary, #3b82f6);
+    border-radius: 0 0 6px 0;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.skipLink:focus {
+    left: 0;
+}

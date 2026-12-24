@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { sanitizeCommentHtml } from '@/lib/sanitize-comment';
 import { MAX_AUTHOR_LENGTH, MAX_COMMENT_LENGTH, MAX_EMAIL_LENGTH } from '@/lib/comment-input';
 import SafeImage from '@/components/ui/SafeImage';
@@ -18,7 +18,7 @@ interface CommentsProps {
     /** Interface strings, so the form reads in the site's language. */
     strings?: Pick<
         UiStrings,
-        'commentName' | 'commentEmail' | 'commentPlaceholder' | 'commentFormTitle' | 'commentsEmpty' | 'commentsHeading' | 'commentReplyingTo'>;
+        'commentName' | 'commentEmail' | 'commentPlaceholder' | 'commentFormTitle' | 'commentsEmpty' | 'commentsHeading' | 'commentReplyingTo' | 'commentMessage' | 'commentSubmit' | 'commentSubmitting' | 'commentSuccess' | 'commentError'>;
 }
 
 export default function Comments({ postId, comments: initialComments, strings }: CommentsProps) {
@@ -29,6 +29,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
 
     // parentId has been in the query, the fragment and the type since the start;
     // nothing read it, so the list rendered flat in date order.
+    const uid = useId();
     const threaded = useMemo(() => {
         const byId = new Map(comments.map((c) => [c.id, c]));
         return flattenCommentTree(buildCommentTree(comments)).map((node) => ({
@@ -62,7 +63,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
                         setComments([...comments, returnedComment]);
                     }
                 }
-                setSuccess('Your comment has been submitted and is awaiting moderation.');
+                setSuccess(strings?.commentSuccess ?? UI_STRING_DEFAULTS.commentSuccess);
                 setContent('');
             } else {
                 setError(res.message);
@@ -72,7 +73,7 @@ export default function Comments({ postId, comments: initialComments, strings }:
             // between the browser and the server is not something a visitor can
             // act on. The server logs the detail.
             console.error('Comment submission failed:', err);
-            setError('Your comment could not be posted. Please try again later.');
+            setError(strings?.commentError ?? UI_STRING_DEFAULTS.commentError);
         } finally {
             setIsSubmitting(false);
         }
@@ -149,8 +150,17 @@ export default function Comments({ postId, comments: initialComments, strings }:
                 {error && <div className={styles.error}>{error}</div>}
                 {success && <div className={styles.success}>{success}</div>}
 
+                {/* The three fields carried a placeholder and nothing else. A
+                    placeholder is not a label: it vanishes as soon as someone
+                    types, a screen reader may never announce it, and voice
+                    control cannot target a field that has no name. The labels are
+                    visually hidden so the form still looks as it did. */}
                 <div className={styles.formRow}>
+                    <label className={styles.srOnly} htmlFor={`${uid}-author`}>
+                        {strings?.commentName ?? UI_STRING_DEFAULTS.commentName}
+                    </label>
                     <input
+                        id={`${uid}-author`}
                         type="text"
                         placeholder={strings?.commentName ?? UI_STRING_DEFAULTS.commentName}
                         value={author}
@@ -159,7 +169,11 @@ export default function Comments({ postId, comments: initialComments, strings }:
                         maxLength={MAX_AUTHOR_LENGTH}
                         className={styles.input}
                     />
+                    <label className={styles.srOnly} htmlFor={`${uid}-email`}>
+                        {strings?.commentEmail ?? UI_STRING_DEFAULTS.commentEmail}
+                    </label>
                     <input
+                        id={`${uid}-email`}
                         type="email"
                         placeholder={strings?.commentEmail ?? UI_STRING_DEFAULTS.commentEmail}
                         value={email}
@@ -169,7 +183,11 @@ export default function Comments({ postId, comments: initialComments, strings }:
                         className={styles.input}
                     />
                 </div>
+                <label className={styles.srOnly} htmlFor={`${uid}-content`}>
+                    {strings?.commentMessage ?? UI_STRING_DEFAULTS.commentMessage}
+                </label>
                 <textarea
+                    id={`${uid}-content`}
                     placeholder={strings?.commentPlaceholder ?? UI_STRING_DEFAULTS.commentPlaceholder}
                     value={content}
                     onChange={e => setContent(e.target.value)}
@@ -179,7 +197,9 @@ export default function Comments({ postId, comments: initialComments, strings }:
                     rows={4}
                 />
                 <button type="submit" disabled={isSubmitting} className={styles.submitBtn}>
-                    {isSubmitting ? 'Posting...' : 'Post Comment'}
+                    {isSubmitting
+                        ? (strings?.commentSubmitting ?? UI_STRING_DEFAULTS.commentSubmitting)
+                        : (strings?.commentSubmit ?? UI_STRING_DEFAULTS.commentSubmit)}
                     <Send size={16} />
                 </button>
             </form>

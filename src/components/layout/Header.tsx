@@ -89,6 +89,15 @@ export default function Header({ config }: HeaderProps) {
 
     return (
         <>
+            {/* First focusable thing on every public page. Without it a keyboard
+                user tabs the whole navigation on every page before reaching the
+                content -- WCAG 2.4.1. It lives here rather than in the layout
+                because the layout also wraps the manager, where #main-content
+                does not exist and the anchor would go nowhere. */}
+            <a href="#main-content" className={styles.skipLink}>
+                {strings.skipToContent}
+            </a>
+                    <>
             {/* Header Top Ad */}
             <AdUnit
                 slotId="header_top"
@@ -298,6 +307,7 @@ export default function Header({ config }: HeaderProps) {
                     </div>
                 </div>
             )}
+        </>
         </>
     );
 }

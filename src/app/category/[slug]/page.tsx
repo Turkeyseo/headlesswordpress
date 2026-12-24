@@ -84,7 +84,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
         return (
             <div className={styles.categoryPage}>
                 <Header config={toPublicConfig(config)} />
-                <main className={styles.pageContent}>
+                <main id="main-content" className={styles.pageContent}>
                     <div className={styles.notFound}>
                         <h1 className={styles.notFoundTitle}>Not Configured</h1>
                         <p className={styles.notFoundDesc}>Please complete the installation first.</p>
@@ -128,7 +128,7 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
             />
             <Header config={toPublicConfig(config)} />
 
-            <main className={styles.pageContent}>
+            <main id="main-content" className={styles.pageContent}>
                 <header className={styles.categoryHeader}>
                     <span className={styles.categoryBadge}>Category</span>
                     <h1 className={styles.categoryTitle}>{category.name}</h1>

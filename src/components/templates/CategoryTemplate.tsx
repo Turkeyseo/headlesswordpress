@@ -31,7 +31,7 @@ export default function CategoryTemplate({ category, posts, config, type = 'Cate
         <div className={styles.categoryPage}>
             <Header config={toPublicConfig(config)} />
 
-            <main className={styles.pageContent}>
+            <main id="main-content" className={styles.pageContent}>
                 <header className={styles.categoryHeader}>
                     <span className={styles.categoryBadge}>{type}</span>
                     <h1 className={styles.categoryTitle}>{category.name}</h1>

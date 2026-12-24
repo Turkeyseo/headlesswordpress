@@ -46,7 +46,7 @@ export default async function SearchPage({ searchParams }: PageProps) {
         <div className={styles.searchPage}>
             <Header config={toPublicConfig(config)} />
 
-            <main className={styles.pageContent}>
+            <main id="main-content" className={styles.pageContent}>
                 <header className={styles.header}>
                     <h1 className={styles.title}>
                         {query ? `Search results for “${query}”` : 'Search'}

@@ -106,7 +106,7 @@ export default async function HomePage() {
   if (!config.installed || !config.wordpressUrl) {
     return (
       <div className={styles.homePage}>
-        <main className={styles.notInstalledMain}>
+        <main id="main-content" className={styles.notInstalledMain}>
           <div className={styles.notInstalledContent}>
             <div className={styles.globeIcon}>
               <Globe size={64} strokeWidth={1} />
@@ -155,7 +155,7 @@ export default async function HomePage() {
     return (
       <div className={styles.homePage}>
         <Header config={toPublicConfig(config)} />
-        <main className={styles.main}>
+        <main id="main-content" className={styles.main}>
           {sections.map((section, index) => (
             <div key={section.id}>
               <SectionRenderer
@@ -195,7 +195,7 @@ export default async function HomePage() {
   return (
     <div className={styles.homePage}>
       <Header config={toPublicConfig(config)} />
-      <main className={styles.main}>
+      <main id="main-content" className={styles.main}>
         {/* Default Hero */}
         <section className={styles.defaultHero}>
           <div className={styles.container}>
