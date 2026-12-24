@@ -107,3 +107,33 @@
     color: var(--muted-foreground);
     margin-bottom: 2rem;
 }
+/* Archive pagination. Plain links rather than a button, so a crawler can follow
+   them; see src/lib/archive-pagination.ts for why the cursor is in the URL. */
+.archiveNav {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: center;
+    margin: 2.5rem 0 1rem;
+    flex-wrap: wrap;
+}
+
+.archiveNav :last-child:not(:first-child) {
+    margin-left: auto;
+}
+
+.archiveNavLink {
+    display: inline-block;
+    padding: 0.65rem 1.25rem;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+    font-weight: 500;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.archiveNavLink:hover {
+    background: var(--surface-2, rgba(0, 0, 0, 0.04));
+    border-color: var(--primary, #3b82f6);
+}

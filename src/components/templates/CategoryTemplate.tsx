@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { FileText } from 'lucide-react';
 import { SiteConfig } from '@/lib/config-types';
 import { WPCategory, WPPost, WPTag } from '@/lib/wordpress';
@@ -13,9 +14,13 @@ interface CategoryTemplateProps {
     posts: WPPost[];
     config: SiteConfig;
     type?: 'Category' | 'Tag';
+    /** Where the next page of this archive lives, or null when it ends here. */
+    nextPageHref?: string | null;
+    /** The archive's own URL, offered as a way back when the reader is past page one. */
+    archiveHref?: string | null;
 }
 
-export default function CategoryTemplate({ category, posts, config, type = 'Category' }: CategoryTemplateProps) {
+export default function CategoryTemplate({ category, posts, config, type = 'Category', nextPageHref = null, archiveHref = null }: CategoryTemplateProps) {
     // This template had its empty state written in English in the markup, while
     // the key for it already existed and everything around it reads from the
     // operator's chosen strings. On a site set to any other language, a category
@@ -53,6 +58,24 @@ export default function CategoryTemplate({ category, posts, config, type = 'Cate
                             {type === 'Tag' ? strings.noPostsFound : strings.noPostsInCategory}
                         </p>
                     </div>
+                )}
+
+                {/* Plain links, not a button: a crawler follows a link and cannot
+                    press one, and WPGraphQL paginates by cursor so there is no
+                    honest page number to put in the URL. */}
+                {(nextPageHref || archiveHref) && (
+                    <nav className={styles.archiveNav} aria-label={type === 'Tag' ? 'Tag pages' : 'Category pages'}>
+                        {archiveHref && (
+                            <Link href={archiveHref} className={styles.archiveNavLink} rel="start">
+                                {strings.archiveStart}
+                            </Link>
+                        )}
+                        {nextPageHref && (
+                            <Link href={nextPageHref} className={styles.archiveNavLink} rel="next">
+                                {strings.nextPage}
+                            </Link>
+                        )}
+                    </nav>
                 )}
             </main>
 

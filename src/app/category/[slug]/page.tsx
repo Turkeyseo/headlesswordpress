@@ -17,9 +17,12 @@ import {
 } from '@/lib/seo';
 import styles from './category.module.css';
 import { toPublicConfig } from '@/lib/public-config';
+import { nextArchiveHref, readAfterParam, isPaginated } from '@/lib/archive-pagination';
 
 interface PageProps {
     params: Promise<{ slug: string }>;
+    /** Carries `?after=<cursor>` when the reader is past the first page. */
+    searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }
 
 // Generate metadata for SEO
@@ -57,7 +60,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: 'Category Not Found', robots: { index: false, follow: false } };
 }
 
-export default async function CategoryPage({ params }: PageProps) {
+export default async function CategoryPage({ params, searchParams }: PageProps) {
+    const after = readAfterParam(await searchParams);
     const { slug } = await params;
 
     // This route is the archive at the built-in base. When the operator has
@@ -103,10 +107,13 @@ export default async function CategoryPage({ params }: PageProps) {
     }
 
     // Fetch posts for this category
-    const { posts } = await getPosts(config.wordpressUrl, {
+    const { posts, pageInfo } = await getPosts(config.wordpressUrl, {
         first: 12,
+        after,
         categoryId: category.databaseId,
     });
+    const archiveBase = `/category/${slug}`;
+    const nextPageHref = nextArchiveHref(archiveBase, pageInfo);
 
     return (
         <div className={styles.categoryPage}>
@@ -149,6 +156,24 @@ export default async function CategoryPage({ params }: PageProps) {
                         <h2 className={styles.notFoundTitle}>{strings.noPostsFound}</h2>
                         <p className={styles.notFoundDesc}>{strings.noPostsInCategory}</p>
                     </div>
+                )}
+
+                {/* Plain links rather than a button: a crawler follows a link and
+                    cannot press one. WPGraphQL paginates by cursor, so the URL
+                    carries the cursor and not a page number. */}
+                {(nextPageHref || isPaginated(after)) && (
+                    <nav className={styles.archiveNav} aria-label="Category pages">
+                        {isPaginated(after) && (
+                            <Link href={archiveBase} className={styles.archiveNavLink} rel="start">
+                                {strings.archiveStart}
+                            </Link>
+                        )}
+                        {nextPageHref && (
+                            <Link href={nextPageHref} className={styles.archiveNavLink} rel="next">
+                                {strings.nextPage}
+                            </Link>
+                        )}
+                    </nav>
                 )}
             </main>
 

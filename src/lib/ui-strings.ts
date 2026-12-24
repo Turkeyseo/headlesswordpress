@@ -40,6 +40,8 @@ export const UI_STRING_DEFAULTS = {
     commentsEmpty: 'No comments yet. Be the first to share your thoughts!',
     topCategories: 'Top Categories',
     readStory: 'Read Story',
+    nextPage: 'Older posts',
+    archiveStart: 'Back to the start',
     closeImage: 'Close image',
     openMenu: 'Menu',
 } as const;
@@ -75,6 +77,8 @@ export const UI_STRING_LABELS: Record<keyof typeof UI_STRING_DEFAULTS, string> =
     commentsEmpty: 'Empty: No Comments Yet',
     topCategories: 'Footer: Top Categories Heading',
     readStory: 'Card: Read Story Link',
+    nextPage: 'Archive: Next Page Link',
+    archiveStart: 'Archive: Back to Start Link',
     closeImage: 'Image Viewer: Close',
     openMenu: 'Mobile Menu',
 };

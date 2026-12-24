@@ -1025,6 +1025,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Added
 
+- Category archives paginate. `/category/<slug>` ends with an **Older posts**
+  link when WordPress reports a next page, and pages past the first also offer
+  **Back to the start**; both are plain links carrying the cursor in the URL, so a
+  crawler can follow them, and both labels are editable from the manager. Tag
+  archives and categories under a custom base still show only the first twelve:
+  they are served by the catch-all route, where reading a search parameter would
+  opt every post page out of ISR. `docs/TROUBLESHOOTING.md` says so and why.
+
+
 - Tests for the backup and restore round trip, the one path in the project that
   can destroy an operator's work. They run for real -- `createBackup` and
   `restoreFromBackup` inside a throwaway git repository, in a child process, so

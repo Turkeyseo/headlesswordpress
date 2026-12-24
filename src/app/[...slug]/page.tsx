@@ -37,6 +37,14 @@ interface PageProps {
     params: Promise<{ slug: string }>;
 }
 
+// No `searchParams` here on purpose. This route carries `export const revalidate
+// = 300`, and reading a search parameter opts the whole route out of static
+// rendering: the first attempt at `?after=` pagination here made every post page
+// throw DYNAMIC_SERVER_USAGE, and forcing the route dynamic to compensate would
+// trade the ISR cache of every post on the site for a link on an archive. The
+// archives this route serves (tags, and categories under a custom base) therefore
+// do not paginate; /category/[slug] does, where there is no cache to lose.
+
 // Generate metadata for SEO
 /**
  * Metadata for every slug this catch-all serves.
