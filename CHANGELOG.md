@@ -10,6 +10,18 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Every ad slot reserved 90px of space regardless of the size it declared, so an
+  ad taller than that pushed the page down as it filled. `AdSlot` has carried a
+  `size` field ("728x90", "300x250") all along; `AdUnit` ignored it. Measured in
+  a browser with a 300x250 unit in the header and before the post content:
+  cumulative layout shift 0.0901 on the homepage and 0.0927 on a post, one shift
+  each, against 0 with no ads -- just inside Google's 0.1 threshold for a single
+  ad, and outside it for anything taller or a second slot on the same screen. The
+  box now reserves the slot's own height: same ads, CLS 0 on both pages. A slot
+  whose size is "Responsive" has no height to reserve and keeps the 90px
+  fallback, and an inactive slot still renders nothing at all.
+
+
 - The menu editor accepted link targets that cannot work. A `javascript:` or
   `data:` URL typed into a menu item was stored and rendered in the header as an
   ordinary link; measured on a running build, React rewrote the first into a
