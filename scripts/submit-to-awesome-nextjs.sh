@@ -82,8 +82,11 @@ gh pr create --repo "$UPSTREAM" \
 Thanks for maintaining this list."
 
 echo
-echo "Done. For what to expect: the list is maintained but unhurried -- it"
-echo "merged roughly one to two suggestions a month through late 2026, most"
-echo "recently in November. Nothing more is needed from you unless a"
-echo "maintainer asks for a change, and they ask you to edit this pull"
-echo "request rather than open a new one."
+echo "Done. Nothing more is needed from you unless a maintainer asks for a"
+echo "change, and when they do, they ask you to edit this pull request rather"
+echo "than open a new one."
+echo
+echo "The list is maintained but unhurried. Check its recent merge activity"
+echo "yourself if you want to know what to expect -- that pace was last looked"
+echo "at in December 2026 and is not worth repeating here as though it were"
+echo "still true."

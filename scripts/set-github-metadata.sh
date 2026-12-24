@@ -19,11 +19,33 @@ failed=0
 
 REPO="Turkeyseo/headlesswordpress"
 
-echo "==> Setting description and homepage"
-gh api -X PATCH "repos/$REPO" \
-  -f description='Turn any WordPress site into a fast, SEO-ready Next.js front end. Headless WordPress starter with WPGraphQL, an admin dashboard, homepage builder, live theming, JSON-LD structured data and 80+ languages.' \
-  -f homepage='https://headless-wordpress-flax.vercel.app' \
-  --silent || { echo '!! description/homepage not applied' >&2; failed=1; }
+DESCRIPTION='Turn any WordPress site into a fast, SEO-ready Next.js front end. Headless WordPress starter with WPGraphQL, an admin dashboard, homepage builder, live theming, JSON-LD structured data and 80+ languages.'
+
+# The homepage field is opt-in, and deliberately has no default.
+#
+# An earlier version of this script hardcoded a demo URL that appears nowhere
+# else in this project -- not the README, not a deployment config -- and that I
+# could not reach to check. Setting it would have put a link in the repository's
+# "About" panel that may well go nowhere, which is worse for a visitor than no
+# link at all. Only the maintainer knows the live URL, so only the maintainer
+# supplies it:
+#
+#   HOMEPAGE_URL=https://your-deployment.example bash scripts/set-github-metadata.sh
+#
+# Without it, the description is applied and the homepage is left untouched.
+echo "==> Setting description"
+if [ -n "${HOMEPAGE_URL:-}" ]; then
+  gh api -X PATCH "repos/$REPO" \
+    -f description="$DESCRIPTION" \
+    -f homepage="$HOMEPAGE_URL" \
+    --silent || { echo '!! description/homepage not applied' >&2; failed=1; }
+  echo "    homepage set to $HOMEPAGE_URL"
+else
+  gh api -X PATCH "repos/$REPO" \
+    -f description="$DESCRIPTION" \
+    --silent || { echo '!! description not applied' >&2; failed=1; }
+  echo '    homepage left as it is -- set HOMEPAGE_URL to change it'
+fi
 
 # GitHub caps a repository at 20 topics, so each one has to earn its slot.
 # These were checked against the number of repositories carrying each topic

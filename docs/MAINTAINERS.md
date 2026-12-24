@@ -24,6 +24,18 @@ There are three ways to apply them, in order of convenience:
    bash scripts/set-github-metadata.sh
    ```
 
+   The script sets the description and the topics. It does **not** set the
+   homepage field unless you give it one:
+
+   ```bash
+   HOMEPAGE_URL=https://your-deployment.example bash scripts/set-github-metadata.sh
+   ```
+
+   There is no default on purpose. An earlier version of the script carried a
+   demo URL that appeared nowhere else in this project and could not be checked
+   from where it was written; a dead link in the "About" panel is worse for a
+   visitor than an empty field. Only you know the live URL.
+
 3. By hand: repository home → the gear icon beside **About** → fill in
    Description and Topics, using the values below.
 
