@@ -8,6 +8,9 @@ import { WPCategory } from '@/lib/wordpress';
 import { HomepageSection, PostsSection } from '@/lib/config-types';
 import styles from './install.module.css';
 
+/** Shown only when the server gave nothing more specific. */
+const FALLBACK_CONNECTION_ERROR = 'Connection failed. Check URL and WPGraphQL plugin.';
+
 const generateDefaultSections = (categories: WPCategory[]): HomepageSection[] => {
     const sections: HomepageSection[] = [];
 
@@ -149,11 +152,18 @@ export default function InstallWizard() {
                 }
             } else {
                 setConnectionStatus('error');
-                setConnectionMessage('Connection failed. Check URL and WPGraphQL plugin.');
+                // The action distinguishes the cases and says which one it is:
+                // the address resolves somewhere private, the site is already
+                // installed so probing needs a signed-in manager, there is no
+                // GraphQL endpoint at that host. All of that used to be replaced
+                // with one sentence blaming the URL or the plugin, which sent
+                // anyone hitting the other two chasing a plugin that was fine.
+                setConnectionMessage(result.message || FALLBACK_CONNECTION_ERROR);
             }
         } catch {
+            // A thrown error has no message worth showing a site owner.
             setConnectionStatus('error');
-            setConnectionMessage('Connection failed. Check URL and WPGraphQL plugin.');
+            setConnectionMessage(FALLBACK_CONNECTION_ERROR);
         } finally {
             setIsLoading(false);
         }

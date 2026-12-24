@@ -10,6 +10,20 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- The setup wizard says what actually went wrong. Its connection step discarded
+  the server's message and always printed "Connection failed. Check URL and
+  WPGraphQL plugin." -- so someone who typed a private address, an `ftp://` URL,
+  or opened `/install` on a site that was already set up was sent to look at a
+  plugin that was fine. The action had been distinguishing these all along. Now
+  shown verbatim, measured in a browser: `Refusing to connect to "[::1]" (private,
+  loopback or link-local address)`, `Unsupported protocol "ftp:". Use http:// or
+  https://`, `Could not reach 192.0.2.2:8098...`, and for an installed site
+  `This site is already set up. Sign in to the manager to change the WordPress
+  URL.` -- that last one replacing a bare `Unauthorized`, which was accurate and
+  told the reader nothing. The old sentence remains as the fallback for a thrown
+  error, which carries nothing worth showing a site owner.
+
+
 - Every page advertises the feed, not just the homepage. The root layout declared
   `alternates.types` with the RSS URL, but a page's own `alternates` replaces the
   parent's instead of merging, and seven routes set `alternates: { canonical }`

@@ -54,7 +54,15 @@ export async function testWPConnection(url: string): Promise<{
     try {
         await assertMayProbeRemoteSite();
     } catch {
-        return { success: false, message: 'Unauthorized' };
+        // Reached by anyone who opens /install on a site that is already set up:
+        // probing arbitrary hosts from the server is for the owner only. The
+        // wizard shows this verbatim, so it says what to do rather than naming a
+        // condition the person reading it did not know applied.
+        return {
+            success: false,
+            message:
+                'This site is already set up. Sign in to the manager to change the WordPress URL.',
+        };
     }
 
     try {
