@@ -200,3 +200,24 @@ designed.
 Open an issue with the server log for the failing request, not only the browser
 console: as the first entry shows, two unrelated refusals share one browser-side
 message, and the log is what distinguishes them.
+## I edited src/data/pages.json by hand and the page is still a 404
+
+Use the manager's Pages tab instead when you can. Saving there calls
+`revalidatePath` for both the catch-all route and the page's own URL, so the page
+is live immediately -- measured: draft saved, URL 404 and absent from the
+sitemap; switched to published, URL 200 with its content; deleted, URL 404 again.
+
+Editing the file directly skips that. The catch-all route is served with
+`revalidate = 300`, so a URL that was requested before your edit can keep its
+previous answer for up to five minutes, and a URL that has never been requested
+is rendered fresh and works at once. Measured both: a slug whose 404 had been
+cached stayed a 404, while a never-requested published slug in the same file
+served 200 immediately.
+
+Two things worth knowing if you are waiting it out:
+
+- In Next 16 the on-demand cache is under `.next/server/route-cache`, not
+  `.next/cache`. Clearing the latter does nothing for this.
+- `sitemap.xml` has its own ten-minute cache and reads the page file directly, so
+  for a few minutes the sitemap and the route can legitimately disagree.
+

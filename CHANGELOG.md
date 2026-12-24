@@ -10,6 +10,16 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Writing a page in the manager and pressing the obvious save button stored
+  nothing. The Pages tab renders its own "Save Page" button, but the global
+  "Save Changes" bar -- which saves the site config and knows nothing about
+  locally authored pages -- was rendered underneath it at the same time. Pressing
+  the config one reported "Settings saved" and silently discarded the page;
+  measured with the page file still holding zero records afterwards. The save bar
+  is no longer rendered on that tab, as it already was not on Dashboard, Updates,
+  Help and Security.
+
+
 - The manager was unusable while WordPress was unreachable -- which is when an
   operator most needs it, since the WordPress URL is edited there. `loadConfig`
   awaited `analyzeWPSite` before clearing its loading flag, and that flag gates

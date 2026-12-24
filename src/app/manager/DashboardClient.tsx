@@ -2050,7 +2050,14 @@ export default function DashboardClient() {
                     Credentials buttons, each belonging to a separate component
                     instance with its own state. */}
 
-                {activeTab !== 'dashboard' && activeTab !== 'updates' && activeTab !== 'help' && activeTab !== 'security' && (
+                {/* Not on Pages either. That tab edits locally authored pages, which have
+                    their own "Save Page" button and their own action; this bar saves
+                    the site config and knows nothing about them. Both buttons were
+                    visible at once while writing a page, and the config one is the
+                    larger, more obvious target -- pressing it stored nothing, said
+                    "Settings saved", and left the typed page to be lost. Measured:
+                    the page file still held zero records afterwards. */}
+                {activeTab !== 'dashboard' && activeTab !== 'updates' && activeTab !== 'help' && activeTab !== 'security' && activeTab !== 'pages' && (
                     <div className={styles.saveBar}>
                         <button className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
                             {isSaving ? (
