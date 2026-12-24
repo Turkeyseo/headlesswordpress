@@ -699,9 +699,9 @@ export async function getReleaseNotes(): Promise<{ notes: string; version: strin
  * Check if rollback is available
  */
 export function hasBackup(): boolean {
-    if (!fs.existsSync(BACKUP_DIR)) return false;
-    const backups = fs.readdirSync(BACKUP_DIR);
-    return backups.length > 0;
+    // The same listing the restore uses, so the dashboard cannot offer a rollback
+    // that restoreFromBackup would then refuse for want of a real backup.
+    return listBackupNames().length > 0;
 }
 
 /**

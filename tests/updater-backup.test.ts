@@ -52,7 +52,7 @@ function inTempRepo(snippet: string): string {
         execFileSync('git', ['add', '.'], { cwd: dir, stdio: 'pipe' });
         execFileSync('git', ['commit', '-qm', 'initial'], { cwd: dir, stdio: 'pipe' });
 
-        fs.writeFileSync(script, `import { createBackup, restoreFromBackup, preflightCheck, listBackups, rollbackUpdate } from ${JSON.stringify(UPDATER)};\n${snippet}\n`);
+        fs.writeFileSync(script, `import { createBackup, restoreFromBackup, preflightCheck, listBackups, rollbackUpdate, hasBackup } from ${JSON.stringify(UPDATER)};\n${snippet}\n`);
         return execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', script], {
             cwd: dir,
             stdio: 'pipe',
@@ -224,4 +224,27 @@ test('a backup holding nothing reports failure instead of a completed rollback',
     const r = JSON.parse(out.trim().split('\n').pop()!);
     assert.equal(r.ok, false, 'an empty backup must not report a completed rollback');
     assert.equal(r.siteName, 'BadUpdate', 'nothing should have been restored');
+});
+
+test('hasBackup and listBackups agree on what counts as a backup', () => {
+    // hasBackup feeds canRollback on the manager dashboard. When it counted any
+    // entry, a stray file made the dashboard offer a rollback that the restore
+    // would refuse, with an empty backup list beside the button.
+    const out = inTempRepo(`
+        const fs = await import('node:fs');
+        fs.mkdirSync('.update-backup', { recursive: true });
+        fs.writeFileSync('.update-backup/notes.txt', 'a copy someone kept');
+        const strayOnly = { has: hasBackup(), listed: listBackups().length };
+
+        fs.writeFileSync('site-config.json', JSON.stringify({ siteName: 'Previous' }));
+        createBackup();
+        const withReal = { has: hasBackup(), listed: listBackups().length };
+
+        console.log(JSON.stringify({ strayOnly, withReal }));
+    `);
+    const r = JSON.parse(out.trim().split('\n').pop()!);
+    assert.equal(r.strayOnly.has, false, 'a stray file is not a backup');
+    assert.equal(r.strayOnly.listed, 0, 'and it must not be listed as one');
+    assert.equal(r.withReal.has, true, 'a real backup is one');
+    assert.equal(r.withReal.listed, 1, 'and it is the only one listed');
 });
