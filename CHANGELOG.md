@@ -10,6 +10,15 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Custom code pasted into the manager's head/body boxes now runs even when the
+  snippet wraps its `<script>` in another element. Only top-level scripts were
+  re-created, so `<div><script>...</script></div>` was inserted into the page and
+  sat there inert -- with no error and no console message, because the markup
+  itself did appear. Scripts are now revived at any depth; verified in a browser
+  for one- and two-level wrappers, with `<noscript>` left intact and no duplicates
+  after client-side navigation.
+
+
 - The video section embedded whatever a link's text contained. It decided the
   provider with `videoUrl.includes('youtube.com')`, so
   `https://evil.example/?youtube.com` was treated as a YouTube link and placed in

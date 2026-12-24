@@ -27,6 +27,21 @@ interface CodeInjectionProps {
  * same arrangement as WordPress's own custom-code boxes. It is never sourced
  * from visitors or from the upstream WordPress content API.
  */
+/**
+ * A runnable copy of a parsed <script>, attributes and all.
+ *
+ * Markup assigned through innerHTML carries its scripts already marked as
+ * started, so they never execute. Rebuilding the element clears that.
+ */
+function reviveScript(original: HTMLScriptElement): HTMLScriptElement {
+    const script = document.createElement('script');
+    for (const attr of Array.from(original.attributes)) {
+        script.setAttribute(attr.name, attr.value);
+    }
+    script.textContent = original.textContent;
+    return script;
+}
+
 export default function CodeInjection({ html, target }: CodeInjectionProps) {
     useEffect(() => {
         if (!html?.trim()) return;
@@ -39,19 +54,29 @@ export default function CodeInjection({ html, target }: CodeInjectionProps) {
 
         for (const node of Array.from(template.content.childNodes)) {
             if (node.nodeName === 'SCRIPT') {
-                // Re-create the element so the browser executes it.
-                const original = node as HTMLScriptElement;
-                const script = document.createElement('script');
-                for (const attr of Array.from(original.attributes)) {
-                    script.setAttribute(attr.name, attr.value);
-                }
-                script.textContent = original.textContent;
-                root.appendChild(script);
-                inserted.push(script);
+                root.appendChild(reviveScript(node as HTMLScriptElement));
+                inserted.push(root.lastChild as Node);
             } else {
                 const clone = node.cloneNode(true);
                 root.appendChild(clone);
                 inserted.push(clone);
+                // A script nested inside a wrapper used to be cloned along with
+                // its parent and then sit there inert: the whole point of this
+                // component is that a snippet pasted into the box runs, and
+                // `<div><script>...</script></div>` or a wrapped tag-manager
+                // snippet silently did nothing. Measured before the fix: a
+                // top-level script ran, the same script inside a div did not, and
+                // nothing reported it, because the markup itself was inserted.
+                //
+                // The clone is already in the document here, so replacing a
+                // parsed script with a fresh element connects it and the browser
+                // runs it. Scripts parsed from markup never run, however they are
+                // inserted; only ones built with createElement do.
+                if (clone instanceof Element) {
+                    for (const original of Array.from(clone.querySelectorAll('script'))) {
+                        original.replaceWith(reviveScript(original));
+                    }
+                }
             }
         }
 
