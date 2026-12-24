@@ -617,3 +617,19 @@ p {
 
 
 /* Utility Classes (Handled by Tailwind CSS v4) */
+/* Nothing in this project honoured the system's reduced-motion setting: the hero
+   slider advanced itself, the hero video looped, and every transition ran at full
+   length. The slider and the video are handled in their components; this covers
+   everything else at once -- a reader who has asked for less motion gets none of
+   the decorative kind, while transitions still complete instantly so no state
+   change goes unnoticed. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -10,6 +10,17 @@ Maintained by [Whspe](https://www.whspe.com) — free & open source.
 
 ### Fixed
 
+- Motion can be stopped. The hero slider advanced itself every few seconds with
+  no way to halt it and the hero video looped on its own, which WCAG 2.2.2 asks
+  for a pause, stop or hide mechanism for. The slider now holds still while the
+  pointer is on it or focus is inside it, and neither it nor the video starts at
+  all for a reader whose system asks for less motion; a global
+  `prefers-reduced-motion` rule shortens every other transition and animation to
+  nothing. Measured in a browser: with the preference set the slider never leaves
+  the first slide, without it the slider cycles all three, and hovering stops it
+  where it is and withdrawing resumes it.
+
+
 - Form fields are visible to a low-vision reader. Inputs, textareas and selects
   drew their boundary with `--border`, a hairline meant for dividers that measures
   1.27:1 against the default background -- and since a field's fill matches the

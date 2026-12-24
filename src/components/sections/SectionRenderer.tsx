@@ -44,6 +44,7 @@ import {
     Users, User, Rocket, Target, Award
 } from 'lucide-react';
 import { parseVideoEmbed, isPlayableMediaUrl } from '@/lib/video-embed';
+import { usePrefersReducedMotion } from '@/lib/use-reduced-motion';
 
 const iconMap: Record<string, React.ElementType> = {
     Zap, Shield, Smartphone, Globe, Lock, Server, Database, Cloud, Cpu,
@@ -374,11 +375,18 @@ function CategoryTabsRenderer({ section, posts, categories, strings }: { section
 function HeroVideoRenderer({ section, ownsPageHeading = false }: { section: HeroVideoSection; ownsPageHeading?: boolean }) {
     // Same class either way: the level changes, the look does not.
     const HeroHeading = ownsPageHeading ? 'h1' : 'h2';
+    // Same rule as the slider: a looping background video is motion nobody asked
+    // for. Someone whose system requests less of it gets the poster frame
+    // instead, and that is the whole of it -- the element carries no controls, so
+    // there is no way to start it by hand. Nothing is lost by that: this video is
+    // muted, looping decoration behind the hero text, never content, and the
+    // poster is the frame the operator chose to represent it.
+    const prefersReducedMotion = usePrefersReducedMotion();
     return (
         <section className={styles.heroVideoSection}>
             <div className={styles.videoBackground}>
                 {section.videoUrl && (
-                    <video autoPlay loop muted playsInline poster={section.posterImage}>
+                    <video autoPlay={!prefersReducedMotion} loop muted playsInline poster={section.posterImage}>
                         <source src={section.videoUrl} type="video/mp4" />
                     </video>
                 )}
@@ -406,18 +414,36 @@ function HeroSliderRenderer({ section, ownsPageHeading = false }: { section: Her
     const [currentSlide, setCurrentSlide] = useState(0);
     const slideCount = asArray(section.slides).length;
 
+    // A carousel that advances itself with no way to stop it fails WCAG 2.2.2:
+    // anything that moves on its own for more than five seconds needs a pause,
+    // stop or hide mechanism. Two were added that cost the operator's design
+    // nothing. Someone whose system asks for less motion never gets the movement
+    // at all -- they see the first slide and can still reach the rest -- and
+    // anyone can hold a slide still by putting the pointer on it or tabbing into
+    // it, which is how a reader stops a carousel that is about to move off the
+    // sentence they are reading.
+    const [paused, setPaused] = useState(false);
+    const prefersReducedMotion = usePrefersReducedMotion();
+
     useEffect(() => {
         if (!section.autoPlay || slideCount === 0) return;
+        if (prefersReducedMotion || paused) return;
         const interval = setInterval(() => {
             setCurrentSlide((prev) => (prev + 1) % slideCount);
         }, section.interval || 5000);
         return () => clearInterval(interval);
-    }, [section.autoPlay, section.interval, slideCount]);
+    }, [section.autoPlay, section.interval, slideCount, prefersReducedMotion, paused]);
 
     if (slideCount === 0) return null;
 
     return (
-        <section className={styles.heroSliderSection}>
+        <section
+            className={styles.heroSliderSection}
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+            onFocusCapture={() => setPaused(true)}
+            onBlurCapture={() => setPaused(false)}
+        >
             {asArray(section.slides).map((slide, index) => (
                 <div
                     key={index}
